@@ -37,29 +37,37 @@ export class FakeTable {
       }
       case "PutCommand": {
         const item = input.Item as Item;
+        const current = this.items.get(keyOf(item));
         if (
-          input.ConditionExpression === "attribute_not_exists(PK)" &&
-          this.items.has(keyOf(item))
+          input.ConditionExpression &&
+          !holds(input.ConditionExpression as string, current, attr, values)
         ) {
-          throw Object.assign(new Error("exists"), { name: "ConditionalCheckFailedException" });
+          throw Object.assign(new Error("condition"), { name: "ConditionalCheckFailedException" });
         }
         this.put(item);
         return {};
       }
       case "UpdateCommand": {
         const key = keyOf(input.Key as Item);
-        const item: Item = this.items.get(key) ?? { ...(input.Key as Item) };
-        const expr = input.UpdateExpression as string;
-        const add = expr.match(/ADD (.+?)(?= SET |$)/);
-        const set = expr.match(/SET (.+?)(?= ADD |$)/);
-        for (const part of add?.[1]?.split(",") ?? []) {
+        const current = this.items.get(key);
+        if (
+          input.ConditionExpression &&
+          !holds(input.ConditionExpression as string, current, attr, values)
+        ) {
+          throw Object.assign(new Error("condition"), { name: "ConditionalCheckFailedException" });
+        }
+        const item: Item = structuredClone(current) ?? { ...(input.Key as Item) };
+        const clauses = splitClauses(input.UpdateExpression as string);
+        for (const part of clauses.SET ?? []) {
+          const at = part.indexOf("=");
+          const name = attr(part.slice(0, at).trim());
+          item[name] = evaluate(part.slice(at + 1).trim(), item, attr, values);
+        }
+        for (const part of clauses.ADD ?? []) {
           const [a, v] = part.trim().split(/\s+/) as [string, string];
           item[attr(a)] = ((item[attr(a)] as number) ?? 0) + (values[v] as number);
         }
-        for (const part of set?.[1]?.split(",") ?? []) {
-          const [a, v] = part.split("=").map((s) => s.trim()) as [string, string];
-          item[attr(a)] = values[v];
-        }
+        for (const part of clauses.REMOVE ?? []) delete item[attr(part.trim())];
         this.items.set(key, item);
         return { Attributes: structuredClone(item) };
       }
@@ -105,4 +113,85 @@ function project(item: Item, expression?: string): Item {
     if (field in item) out[field] = structuredClone(item[field]);
   }
   return out;
+}
+
+// Splits "SET a = :a, b = f(x, :y) REMOVE c" into its clauses, keeping commas
+// inside brackets together.
+function splitClauses(expr: string): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  const re = /\b(SET|REMOVE|ADD)\b/g;
+  const marks = [...expr.matchAll(re)].map((m) => ({ word: m[1]!, at: m.index! }));
+  marks.forEach((m, i) => {
+    const body = expr.slice(m.at + m.word.length, marks[i + 1]?.at ?? expr.length);
+    const parts: string[] = [];
+    let depth = 0;
+    let cur = "";
+    for (const ch of body) {
+      if (ch === "(") depth++;
+      if (ch === ")") depth--;
+      if (ch === "," && depth === 0) {
+        parts.push(cur);
+        cur = "";
+      } else cur += ch;
+    }
+    if (cur.trim()) parts.push(cur);
+    out[m.word] = parts.map((p) => p.trim()).filter(Boolean);
+  });
+  return out;
+}
+
+type Attr = (token: string) => string;
+
+function evaluate(expr: string, item: Item, attr: Attr, values: Record<string, unknown>): unknown {
+  expr = expr.trim();
+  const call = expr.match(/^(list_append|if_not_exists)\((.*)\)$/);
+  if (call) {
+    const inner = splitClauses(`SET ${call[2]}`).SET!;
+    if (call[1] === "if_not_exists") {
+      const v = item[attr(inner[0]!)];
+      return v === undefined ? evaluate(inner[1]!, item, attr, values) : v;
+    }
+    return [
+      ...(evaluate(inner[0]!, item, attr, values) as unknown[]),
+      ...(evaluate(inner[1]!, item, attr, values) as unknown[]),
+    ];
+  }
+  const math = expr.match(/^(\S+)\s*([+-])\s*(\S+)$/);
+  if (math) {
+    const a = evaluate(math[1]!, item, attr, values) as number;
+    const b = evaluate(math[3]!, item, attr, values) as number;
+    return math[2] === "+" ? a + b : a - b;
+  }
+  if (expr.startsWith(":")) return structuredClone(values[expr]);
+  return item[attr(expr)];
+}
+
+function holds(
+  condition: string,
+  item: Item | undefined,
+  attr: Attr,
+  values: Record<string, unknown>,
+): boolean {
+  return condition.split(" AND ").every((c) => {
+    c = c.trim();
+    const fn = c.match(/^attribute_(not_)?exists\((.+)\)$/);
+    if (fn) return (item?.[attr(fn[2]!)] !== undefined) === !fn[1];
+    const cmp = c.match(/^(\S+)\s*(>=|<=|=|>|<)\s*(\S+)$/);
+    if (!cmp || !item) return false;
+    const a = evaluate(cmp[1]!, item, attr, values) as number | string;
+    const b = evaluate(cmp[3]!, item, attr, values) as number | string;
+    if (a === undefined || b === undefined) return false;
+    switch (cmp[2]) {
+      case "=":
+        return a === b;
+      case ">":
+        return a > b;
+      case ">=":
+        return a >= b;
+      case "<":
+        return a < b;
+      default:
+        return a <= b;
+    }
+  });
 }

@@ -47,7 +47,7 @@ async function write(ddb: DynamoDBDocumentClient, table: string, requests: Item[
   }
 }
 
-async function main() {
+export async function seedTestTable(log = console.log) {
   const source = process.env.TABLE_NAME!;
   const target = assertTestTable(process.env.TEST_TABLE_NAME);
   const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "ap-south-1" }), {
@@ -88,13 +88,13 @@ async function main() {
     target,
     puts.map((Item) => ({ PutRequest: { Item } })),
   );
-  console.log(
+  log(
     `seeded ${target} for ${night}: ${shelters.length} shelters, ${latestBeds.size} free beds, cold check ${coldCheck ? "copied" : "missing"}`,
   );
 }
 
 if (process.argv[1]?.endsWith("seed-test-table.ts")) {
-  main().catch((err) => {
+  seedTestTable().catch((err) => {
     console.error(err);
     process.exit(1);
   });
