@@ -9,10 +9,13 @@
     "lint": "eslint . && prettier --check . && tsc -p tsconfig.json",
     "test": "jest",
     "format": "prettier --write .",
-    "freeze": "tsx scripts/freeze-harvest.ts"
+    "freeze": "tsx scripts/freeze-harvest.ts",
+    "seed": "tsx scripts/seed-users.ts"
   },
   "devDependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "^3.1192.0",
     "@aws-sdk/client-s3": "^3.1192.0",
+    "@aws-sdk/client-ssm": "^3.1192.0",
     "@eslint/js": "^10.0.1",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.0.0",
