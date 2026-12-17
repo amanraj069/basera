@@ -148,6 +148,21 @@ describe("night API", () => {
     expect(res.statusCode).toBe(400);
   });
 
+  it("lets only a demo run plant a wrong count in the briefing", async () => {
+    const { table, deps } = setup();
+    const real = await route(
+      deps,
+      as("officer1", "officer", "POST", "/night/start", { demo: false, plantWrongCount: true }),
+    );
+    expect(real.statusCode).toBe(400);
+    const demo = await route(
+      deps,
+      as("officer1", "officer", "POST", "/night/start", { demo: true, plantWrongCount: true }),
+    );
+    expect(demo.statusCode).toBe(202);
+    expect(table.get(keys.nightRun(NIGHT))!.plantWrongCount).toBe(true);
+  });
+
   it("stores the caretaker's free beds as LIVE with no name", async () => {
     const { table, deps } = setup();
     const res = await route(

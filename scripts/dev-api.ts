@@ -31,7 +31,12 @@ const decideDeps = {
   now: () => new Date(),
 };
 const demoDeps = demoApi.defaultDeps();
-const nightDeps = { ...decideDeps, stateMachineArn: process.env.STATE_MACHINE_ARN! };
+const nightDeps = {
+  ...decideDeps,
+  stateMachineArn: process.env.STATE_MACHINE_ARN!,
+  // Short lived links to the crew briefing audio in the raw bucket.
+  sign: (key: string) => audioDeps.sign(audioDeps.bucket, key),
+};
 const SIGNED_IN = /^\/(stops\/|decisions$|night($|\/)|crew\/|shelter\/)/;
 const verifier = CognitoJwtVerifier.create({
   userPoolId: process.env.USER_POOL_ID!,

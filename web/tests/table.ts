@@ -38,7 +38,7 @@ export async function resetNight(shelter: string) {
       TableName: table,
       Key: { PK: `NIGHT#${night}`, SK: "META" },
       UpdateExpression:
-        "REMOVE planState, runId, outcome, outcomeTag, awaitKey, awaitKind, awaitDeadline",
+        "REMOVE planState, runId, outcome, outcomeTag, awaitKey, awaitKind, awaitDeadline, plantWrongCount",
     }),
   );
   await ddb.send(

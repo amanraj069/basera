@@ -40,6 +40,20 @@ describe("night workflow definition", () => {
     expect(check(def as unknown as { StartAt: string; States: States }, "Night")).toEqual([]);
   });
 
+  it("writes the briefing after the crew accepts, and never blocks the stops on it", () => {
+    expect(states.CrewAccept!.Next).toBe("Briefing");
+    expect(states.CrewAcceptAgain!.Next).toBe("Briefing");
+    expect(states.Briefing).toMatchObject({
+      Resource: "arn:work",
+      Parameters: { op: "briefing" },
+      ResultPath: null,
+      Next: "Stops",
+    });
+    expect(states.Briefing!.Catch).toEqual([
+      { ErrorEquals: ["States.ALL"], ResultPath: "$.briefingError", Next: "Stops" },
+    ]);
+  });
+
   it("puts a timeout on every wait for a person", () => {
     for (const name of ["OfficerApproval", "CrewAccept", "CrewAtStop", "CaretakerConfirm"]) {
       expect(states[name]).toMatchObject({ Resource: "arn:await" });

@@ -330,6 +330,7 @@ function StartRun({ busy, onStart }: { busy: boolean; onStart: (b: object) => vo
   const [demo, setDemo] = useState(true);
   const [severity, setSeverity] = useState<"" | "mild" | "cold" | "severe">("");
   const [vans, setVans] = useState(2);
+  const [plant, setPlant] = useState(false);
   return (
     <section className="flex flex-col gap-4" data-testid="start-run">
       <h2 className="type-heading">Start tonight&apos;s run</h2>
@@ -361,6 +362,17 @@ function StartRun({ busy, onStart }: { busy: boolean; onStart: (b: object) => vo
           </select>
         </label>
       )}
+      {demo && (
+        <label className="type-body-sm flex min-h-11 items-center gap-2">
+          <input
+            type="checkbox"
+            checked={plant}
+            onChange={(e) => setPlant(e.target.checked)}
+            className="size-5 accent-[var(--text)]"
+          />
+          Plant a wrong count in the briefing, to show the check
+        </label>
+      )}
       <label className="type-body-sm flex flex-col gap-1">
         Vans out tonight
         <select
@@ -375,7 +387,14 @@ function StartRun({ busy, onStart }: { busy: boolean; onStart: (b: object) => vo
       <PrimaryButton
         type="button"
         disabled={busy}
-        onClick={() => onStart({ demo, vans, ...(demo && severity ? { severity } : {}) })}
+        onClick={() =>
+          onStart({
+            demo,
+            vans,
+            ...(demo && severity ? { severity } : {}),
+            ...(demo && plant ? { plantWrongCount: true } : {}),
+          })
+        }
       >
         Start night run
       </PrimaryButton>
