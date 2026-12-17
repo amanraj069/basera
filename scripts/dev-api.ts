@@ -1,0 +1,86 @@
+// Local stand in for API Gateway while Lambda cannot be deployed. Runs the
+// same handlers with the same event shapes, and checks Cognito tokens the
+// way the JWT authorizer will.
+//
+// Usage: pnpm dev:api            uses TABLE_NAME
+//        pnpm dev:api --test     uses TEST_TABLE_NAME
+
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { CognitoJwtVerifier } from "aws-jwt-verify";
+import * as publicApi from "../functions/public/handler";
+import * as pinApi from "../functions/pin/handler";
+import * as audioApi from "../functions/audio/handler";
+
+const useTest = process.argv.includes("--test");
+const table = useTest ? process.env.TEST_TABLE_NAME : process.env.TABLE_NAME;
+const port = Number(process.env.API_PORT ?? 4000);
+const allowedOrigin = process.env.WEB_ORIGIN ?? "http://localhost:3000";
+if (!table) throw new Error("Set TABLE_NAME and TEST_TABLE_NAME, see pnpm env:write");
+
+const publicDeps = publicApi.defaultDeps(table);
+const pinDeps = pinApi.defaultDeps(table);
+const audioDeps = { ...audioApi.defaultDeps(), data: publicDeps };
+const verifier = CognitoJwtVerifier.create({
+  userPoolId: process.env.USER_POOL_ID!,
+  clientId: process.env.WEB_CLIENT_ID!,
+  tokenUse: "access",
+});
+
+async function readBody(req: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function send(
+  res: ServerResponse,
+  result: { statusCode: number; headers?: Record<string, string>; body: string },
+) {
+  res.writeHead(result.statusCode, {
+    ...result.headers,
+    "access-control-allow-origin": allowedOrigin,
+    "access-control-allow-headers": "authorization, content-type",
+    "access-control-allow-methods": "GET, POST, OPTIONS",
+  });
+  res.end(result.body);
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url ?? "/", `http://localhost:${port}`);
+  const method = req.method ?? "GET";
+  if (method === "OPTIONS") return send(res, { statusCode: 204, body: "" });
+
+  const event = {
+    rawPath: url.pathname,
+    body: method === "POST" ? await readBody(req) : null,
+    queryStringParameters: Object.fromEntries(url.searchParams),
+    requestContext: {
+      http: { method, sourceIp: req.socket.remoteAddress ?? "unknown" },
+    } as {
+      http: { method: string; sourceIp: string };
+      authorizer?: { jwt: { claims: Record<string, unknown> } };
+    },
+  };
+
+  try {
+    if (url.pathname === "/health") return send(res, { statusCode: 200, body: '{"ok":true}' });
+    if (url.pathname === "/audio") return send(res, await audioApi.route(audioDeps, event));
+    if (url.pathname.startsWith("/stops/")) {
+      const token = req.headers.authorization?.replace(/^Bearer /, "");
+      if (!token) return send(res, { statusCode: 401, body: '{"error":"sign in"}' });
+      try {
+        const claims = await verifier.verify(token);
+        event.requestContext.authorizer = { jwt: { claims } };
+      } catch {
+        return send(res, { statusCode: 401, body: '{"error":"sign in"}' });
+      }
+      return send(res, await pinApi.route(pinDeps, event));
+    }
+    return send(res, await publicApi.route(publicDeps, event));
+  } catch (err) {
+    console.error(err);
+    return send(res, { statusCode: 500, body: '{"error":"server"}' });
+  }
+});
+
+server.listen(port, () => console.log(`api on http://localhost:${port} using table ${table}`));
