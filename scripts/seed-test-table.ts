@@ -10,6 +10,7 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { BatchWriteCommand, DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import { nightOf } from "../shared/geo";
 import { keys } from "../shared/keys";
+import { CARETAKER_SHELTERS } from "../shared/night";
 
 export function assertTestTable(name: string | undefined): string {
   if (!name || !name.endsWith("-test")) throw new Error(`refusing to seed ${name ?? "nothing"}`);
@@ -81,7 +82,21 @@ export async function seedTestTable(log = console.log) {
       ...keys.freeBeds(b.code as string, night),
       date: night,
     })),
-    ...(coldCheck ? [{ ...coldCheck, ...keys.nightRun(night), night }] : []),
+    // Only the cold check is copied, never a run.
+    ...(coldCheck
+      ? [
+          {
+            ...keys.nightRun(night),
+            type: "NightRun",
+            night,
+            severity: coldCheck.severity,
+            revisits: coldCheck.revisits,
+            coldCheck: coldCheck.coldCheck,
+            open: true,
+          },
+        ]
+      : []),
+    ...Object.entries(CARETAKER_SHELTERS).map(([u, shelter]) => ({ ...keys.user(u), shelter })),
   ];
   await write(
     ddb,

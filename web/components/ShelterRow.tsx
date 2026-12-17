@@ -22,7 +22,7 @@ export function ShelterRow({ s }: { s: ShelterTonight }) {
         <span className="font-mono text-[18px] leading-[26px] font-[500] tabular-nums">
           {s.freeBeds ?? "?"}
         </span>
-        <DataTag tag={s.freeBedsTag} source={bedsSource} />
+        <DataTag tag={s.freeBedsTag} source={bedsSource} align="end" />
       </span>
     </li>
   );

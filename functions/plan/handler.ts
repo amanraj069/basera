@@ -183,6 +183,8 @@ export interface PlanInput {
   // Demo runs may set the night's severity. It is then tagged SIMULATED.
   severity?: Severity;
   night?: string;
+  // How many vans go out tonight, 1 or 2. All of them when not set.
+  vans?: number;
 }
 
 export function routeMatrixDrive(routes: PlanDeps["routes"]): DriveTimes {
@@ -258,10 +260,11 @@ export async function buildPlan(deps: PlanDeps, input: PlanInput) {
       freeBedsTag: beds.get(s.code as string)?.tag === "LIVE" ? "LIVE" : "ESTIMATE",
     }));
 
+  const vans = VANS.slice(0, Math.min(Math.max(input.vans ?? VANS.length, 1), VANS.length));
   const stops = await planNight({
     reports,
     shelters,
-    vans: VANS,
+    vans,
     drive: routeMatrixDrive(deps.routes),
   });
 
@@ -300,7 +303,7 @@ export async function buildPlan(deps: PlanDeps, input: PlanInput) {
     }),
   );
 
-  for (const v of VANS) {
+  for (const v of vans) {
     const mine = stops.filter((s) => s.van === v.van);
     await deps.ddb.send(
       new PutCommand({
@@ -371,13 +374,15 @@ export async function buildPlan(deps: PlanDeps, input: PlanInput) {
     revisitAt: revisitAt(night),
     closeAt: closeAt(night),
     stopCount: stops.length,
-    vans: VANS.map((v) => ({
-      van: v.van,
-      crew: v.crew,
-      stops: stops
-        .filter((s) => s.van === v.van)
-        .map((s) => ({ van: s.van, stop: s.stop, revisit: false })),
-    })).filter((v) => v.stops.length > 0),
+    vans: vans
+      .map((v) => ({
+        van: v.van,
+        crew: v.crew,
+        stops: stops
+          .filter((s) => s.van === v.van)
+          .map((s) => ({ van: s.van, stop: s.stop, revisit: false })),
+      }))
+      .filter((v) => v.stops.length > 0),
   };
 }
 

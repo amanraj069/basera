@@ -18,7 +18,13 @@ const COPY = {
 };
 
 // Tonight's reading and what it changes. Warning text, never a banner.
-export function ColdCheckLine({ check }: { check: ColdCheck | null }) {
+export function ColdCheckLine({
+  check,
+  compact = false,
+}: {
+  check: ColdCheck | null;
+  compact?: boolean;
+}) {
   if (!check) {
     return (
       <p className="type-body-sm text-text-2" data-testid="cold-check">
@@ -29,6 +35,19 @@ export function ColdCheckLine({ check }: { check: ColdCheck | null }) {
   const copy = COPY[check.severity];
   const warn = check.severity !== "mild";
   const source = `${check.source}, read ${istTime(check.readAt)} IST. Normal ${check.normalC ?? "unknown"}°C from ${check.normalSource}.`;
+  if (compact) {
+    return (
+      <span
+        className={`type-body-sm inline-flex items-center gap-2 ${warn ? "text-waiting" : "text-text-2"}`}
+        data-testid="cold-check"
+      >
+        <span className="truncate">
+          Safdarjung tonight <span className="font-mono">{check.minC.toFixed(1)}°C</span>. {copy.en}
+        </span>
+        <DataTag tag="LIVE" source={source} />
+      </span>
+    );
+  }
   return (
     <div className="flex flex-col gap-1" data-testid="cold-check" data-severity={check.severity}>
       <p lang="hi" className={warn ? "text-waiting" : "text-text"}>

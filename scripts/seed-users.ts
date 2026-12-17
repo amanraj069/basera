@@ -18,6 +18,10 @@ import {
   PutParameterCommand,
   SSMClient,
 } from "@aws-sdk/client-ssm";
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { keys } from "../shared/keys";
+import { CARETAKER_SHELTERS } from "../shared/night";
 
 const REGION = "ap-south-1";
 export const PARAM_PREFIX = "/basera/demo-users/";
@@ -103,6 +107,18 @@ async function main() {
     console.log(
       `${username}: ${exists ? "exists" : "created"}, group ${group}, password in ${name}`,
     );
+  }
+
+  // Each caretaker account looks after one shelter.
+  const table = process.env.TABLE_NAME;
+  if (table) {
+    const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({ region: REGION }));
+    for (const [username, shelter] of Object.entries(CARETAKER_SHELTERS)) {
+      await ddb.send(
+        new PutCommand({ TableName: table, Item: { ...keys.user(username), shelter } }),
+      );
+      console.log(`${username}: looks after shelter ${shelter} in ${table}`);
+    }
   }
 }
 

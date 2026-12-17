@@ -90,6 +90,7 @@ function Full({ data }: { data: Tonight }) {
               </h2>
               <DataTag
                 tag="ESTIMATE"
+                align="end"
                 source="Drive times by car from Amazon Location, worked out once tonight"
               />
             </div>

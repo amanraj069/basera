@@ -48,6 +48,24 @@ describe("pin API", () => {
     ]);
   });
 
+  it("keeps a simulated report tagged SIMULATED", async () => {
+    const deps = setup();
+    const table = deps.ddb as unknown as FakeTable;
+    table.put({ ...keys.stop(NIGHT, 1, 2), type: "Stop", crew: "crew1", reportIds: ["r2"] });
+    table.put({
+      ...keys.report(NIGHT, "r2"),
+      type: "Report",
+      id: "r2",
+      exactLat: 28.65,
+      exactLng: 77.23,
+      note: null,
+      people: 1,
+      tag: "SIMULATED",
+    });
+    const res = await route(deps, asUser("crew1", "[crew]", "/stops/1/2/pin"));
+    expect(JSON.parse(res.body).pins[0].tag).toBe("SIMULATED");
+  });
+
   it.each([
     ["another crew", "crew2", "[crew]"],
     ["an officer", "officer1", "[officer]"],

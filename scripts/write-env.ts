@@ -42,6 +42,7 @@ async function main() {
     TEST_TABLE_NAME: data.TestTableName!,
     USER_POOL_ID: auth.UserPoolId!,
     WEB_CLIENT_ID: auth.WebClientId!,
+    DEMO_CLIENT_ID: auth.DemoClientId!,
     API_PORT: "4000",
     STATE_MACHINE_ARN: flow.StateMachineArn!,
     WORK_ACTIVITY_ARN: flow.WorkActivityArn!,

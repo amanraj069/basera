@@ -54,6 +54,7 @@ export async function runWork(input: WorkInput): Promise<unknown> {
         demo: raw.demo === true,
         severity: raw.severity as PlanInput["severity"],
         night: raw.night as string | undefined,
+        vans: typeof raw.vans === "number" ? raw.vans : undefined,
         runId: input.runId as string,
         executionArn: input.executionArn as string,
       };

@@ -1,7 +1,16 @@
 import type { Tag } from "@/lib/api";
 
 // Shows where a number came from. Hover or focus shows the source.
-export function DataTag({ tag, source }: { tag: Tag; source?: string }) {
+export function DataTag({
+  tag,
+  source,
+  align = "start",
+}: {
+  tag: Tag;
+  source?: string;
+  // "end" opens the source to the left, for tags near the right edge.
+  align?: "start" | "end";
+}) {
   const live = tag === "LIVE";
   return (
     <span className="group relative inline-flex align-middle">
@@ -18,7 +27,9 @@ export function DataTag({ tag, source }: { tag: Tag; source?: string }) {
       {source && (
         <span
           role="tooltip"
-          className="type-body-sm pointer-events-none invisible absolute top-full left-0 z-20 mt-1 w-64 rounded-control border border-line bg-surface p-3 text-text-2 normal-case opacity-0 shadow-float transition-opacity duration-[120ms] ease-basera group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 dark:shadow-none"
+          className={`type-body-sm pointer-events-none absolute top-full z-20 mt-1 hidden w-64 max-w-[calc(100vw-32px)] rounded-control border border-line bg-surface p-3 text-text-2 normal-case shadow-float group-focus-within:block group-hover:block dark:border-line-strong dark:shadow-none ${
+            align === "end" ? "right-0" : "left-0"
+          }`}
         >
           {source}
         </span>

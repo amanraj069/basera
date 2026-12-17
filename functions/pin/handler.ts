@@ -70,7 +70,7 @@ export async function route(deps: Deps, event: PinEvent) {
       RequestItems: {
         [deps.table]: {
           Keys: ids.map((id) => keys.report(night, id)),
-          ProjectionExpression: "id, exactLat, exactLng, note, people",
+          ProjectionExpression: "id, exactLat, exactLng, note, people, tag",
         },
       },
     }),
@@ -81,7 +81,8 @@ export async function route(deps: Deps, event: PinEvent) {
     lng: r.exactLng as number,
     note: (r.note as string | null) ?? null,
     people: r.people as number,
-    tag: "LIVE",
+    // Demo reports stay SIMULATED all the way to the crew.
+    tag: (r.tag as string | undefined) ?? "LIVE",
   }));
   return json(200, { night, pins });
 }
