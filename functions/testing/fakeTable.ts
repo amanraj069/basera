@@ -80,11 +80,17 @@ export class FakeTable {
         return { Items: found.map((i) => project(i, input.ProjectionExpression as string)) };
       }
       case "ScanCommand": {
-        const conds = ((input.FilterExpression as string) ?? "")
-          .split(" AND ")
-          .filter(Boolean)
-          .map((c) => c.split("=").map((s) => s.trim()) as [string, string]);
-        const found = this.all().filter((i) => conds.every(([a, v]) => i[attr(a)] === values[v]));
+        // Equalities joined by AND, optionally grouped in brackets and joined by OR.
+        const groups = ((input.FilterExpression as string) ?? "").split(" OR ").map((g) =>
+          g
+            .replace(/^\s*\(|\)\s*$/g, "")
+            .split(" AND ")
+            .filter((c) => c.trim())
+            .map((c) => c.split("=").map((s) => s.trim()) as [string, string]),
+        );
+        const found = this.all().filter((i) =>
+          groups.some((conds) => conds.every(([a, v]) => i[attr(a)] === values[v])),
+        );
         return { Items: structuredClone(found) };
       }
       case "BatchGetCommand": {

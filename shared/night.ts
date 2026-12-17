@@ -65,6 +65,13 @@ export const VANS = [
   { van: 2, crew: "crew2" },
 ];
 
+// Which shelter each demo caretaker account looks after. Mori Gate Terminal 2
+// and 1 are the shelters nearest Kashmere Gate.
+export const CARETAKER_SHELTERS: Record<string, string> = {
+  caretaker1: "210",
+  caretaker2: "161",
+};
+
 // 02:00 IST on the morning after the night date, as an ISO time.
 export function revisitAt(night: string): string {
   const d = new Date(`${night}T20:30:00Z`);

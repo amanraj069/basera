@@ -1,4 +1,8 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+
+// Table names and the activity ARNs for the worker.
+if (existsSync("../.env")) process.loadEnvFile("../.env");
 
 // Runs the public pages against the local API on the basera-test table,
 // once in light and once in dark.

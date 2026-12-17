@@ -1,0 +1,155 @@
+import { devices, expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { fileReport, resetNight } from "./table";
+
+test.describe.configure({ mode: "serial" });
+test.setTimeout(240_000);
+
+const SHELTER = "210";
+
+const shot = (page: Page, name: string, theme: string, fullPage = true) =>
+  page.screenshot({ path: `tests/screens/${name}-${theme}.png`, fullPage });
+
+// Map tiles finish loading before a control room screenshot.
+const mapReady = (page: Page) =>
+  expect(page.locator('[data-testid="map-panel"] [data-idle="true"]')).toHaveCount(1, {
+    timeout: 30_000,
+  });
+
+async function axe(page: Page) {
+  const r = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa"])
+    .exclude(".maplibregl-canvas-container")
+    .exclude(".maplibregl-marker")
+    .analyze();
+  expect(
+    r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
+  ).toEqual([]);
+}
+
+async function signIn(page: Page, role: "Officer" | "Crew" | "Caretaker") {
+  await page.goto("/about");
+  await page.getByRole("group", { name: "Try a role" }).getByRole("button", { name: role }).click();
+  await expect(page).toHaveURL(
+    role === "Officer" ? /control/ : role === "Crew" ? /crew/ : /shelter/,
+  );
+}
+
+test("one night through officer, crew and caretaker", async ({ browser }, info) => {
+  const theme = info.project.name;
+  const colorScheme = theme === "dark" ? "dark" : "light";
+  await resetNight(SHELTER);
+  const tag = `${theme}-${Date.now()}`;
+  await fileReport(`${tag}-a`, 28.66762, 77.22796, 1, "near the ISBT exit gate");
+  await fileReport(`${tag}-b`, 28.65072, 77.23341, 1, "steps of gate 1");
+  await fileReport(`${tag}-c`, 28.64306, 77.21971, 2, "Paharganj side entry");
+
+  const desk = await browser.newContext({
+    ...devices["Desktop Chrome"],
+    viewport: { width: 1440, height: 900 },
+    colorScheme,
+  });
+  const phone = await browser.newContext({ ...devices["Pixel 7"], colorScheme });
+  const officer = await desk.newPage();
+  const p = await phone.newPage();
+
+  // 22:00 at the shelter: the caretaker sets tonight's free beds.
+  await signIn(p, "Caretaker");
+  await expect(p.getByTestId("free-beds-entry")).toBeVisible();
+  await axe(p);
+  await shot(p, "shelter-entry", theme);
+  await p.getByLabel("Tonight's free beds").fill("10");
+  await p.getByRole("button", { name: /Save free beds/ }).click();
+  await expect(p.getByTestId("shelter-free-beds")).toHaveText("10");
+  await expect(p.getByText("LIVE", { exact: true }).first()).toBeVisible();
+
+  // The officer starts a demo run and approves the plan.
+  await signIn(officer, "Officer");
+  await expect(officer.getByTestId("start-run")).toBeVisible();
+  await officer.getByLabel("Severity for this demo").selectOption("mild");
+  await officer.getByLabel("Vans out tonight").selectOption("1");
+  await officer.getByRole("button", { name: "Start night run" }).click();
+  await expect(officer.getByTestId("plan-card")).toBeVisible({ timeout: 60_000 });
+  await expect(officer.getByTestId("demo-banner")).toBeVisible();
+  await expect(officer.getByTestId("map-panel")).toBeVisible();
+  await mapReady(officer);
+  await axe(officer);
+  await shot(officer, "control-plan", theme);
+  await officer.getByRole("button", { name: "Approve plan" }).click();
+
+  // The crew accepts and picks up the first stop.
+  await signIn(p, "Crew");
+  await p.getByRole("button", { name: /Accept run/ }).click({ timeout: 30_000 });
+  await expect(p.getByTestId("crew-decisions")).toBeVisible({ timeout: 30_000 });
+  await expect(p.getByTestId("landmark-note").first()).toBeVisible();
+  // Only the stop the crew is at has a current step. Later stops wait.
+  await expect(
+    p.locator('[data-testid="crew-stop"][data-stop="1.2"]').getByText("now", { exact: true }),
+  ).toHaveCount(0);
+  // Demo reports keep their SIMULATED tag on the crew's exact pin.
+  await expect(
+    p.locator('[data-testid="crew-stop"][data-stop="1.1"]').getByText("SIMULATED", { exact: true }),
+  ).toBeVisible();
+  await axe(p);
+  await shot(p, "crew", theme);
+  await p.getByRole("button", { name: /Picked up/ }).click();
+
+  // The caretaker gives the bed and free beds drop by one.
+  await signIn(p, "Caretaker");
+  await expect(p.getByTestId("arrival")).toBeVisible({ timeout: 30_000 });
+  await axe(p);
+  await shot(p, "shelter-arrival", theme);
+  await p.getByRole("button", { name: /Bed given/ }).click();
+  await expect(p.getByTestId("shelter-free-beds")).toHaveText("9");
+
+  // Stop 2 refuses with a reason. Stop 3 needs a doctor.
+  await signIn(p, "Crew");
+  await expect(p.locator('[data-testid="crew-stop"][data-stop="1.1"]')).toHaveAttribute(
+    "data-state",
+    "sheltered",
+  );
+  await p.getByRole("button", { name: /Refused, blanket given/ }).click({ timeout: 30_000 });
+  await p
+    .getByTestId("refusal-reasons")
+    .getByRole("button", { name: /Family/ })
+    .click();
+  await expect(p.locator('[data-testid="crew-stop"][data-stop="1.2"]')).toHaveAttribute(
+    "data-state",
+    "refused",
+    { timeout: 15_000 },
+  );
+  await p.getByRole("button", { name: /Needs a doctor/ }).click({ timeout: 30_000 });
+  const handoff = p.getByTestId("medical-handoff");
+  await expect(handoff.getByRole("link", { name: /Call 112/ })).toHaveAttribute("href", "tel:112");
+  await shot(p, "crew-medical", theme, false);
+  await handoff.getByRole("button", { name: "Back to the run" }).click();
+  await expect(p.locator('[data-testid="crew-stop"][data-stop="1.3"]')).toHaveAttribute(
+    "data-state",
+    "medical",
+    { timeout: 15_000 },
+  );
+
+  // The night closes with the tally. A medical handoff is never sheltered.
+  await expect(officer.getByTestId("tally-card")).toBeVisible({ timeout: 60_000 });
+  await expect(officer.getByTestId("tally-sheltered")).toHaveText("1");
+  await expect(officer.getByTestId("tally-refused")).toHaveText("1");
+  await expect(officer.getByTestId("tally-medical")).toHaveText("2");
+  await expect(officer.getByTestId("tally-escalated")).toHaveText("0");
+  await expect(
+    officer.getByTestId("register-row").filter({ has: officer.locator("text=Medical handoff") }),
+  ).toHaveCount(1);
+  await mapReady(officer);
+  await axe(officer);
+  await shot(officer, "control-closed", theme);
+
+  await desk.close();
+  await phone.close();
+});
+
+test("role screens send other roles to Try a role", async ({ page }, info) => {
+  await page.goto("/control");
+  await expect(page.getByRole("link", { name: "Try a role" })).toBeVisible();
+  await page.goto("/about");
+  await axe(page);
+  await shot(page, "about", info.project.name);
+});

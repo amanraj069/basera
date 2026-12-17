@@ -1,0 +1,348 @@
+// Night API for the role screens. Every route needs a signed in role.
+//   GET  /night          officer   tonight's run, vans, stops, shelters, reports (rounded)
+//   POST /night/start    officer   starts a run, or a demo run with short waits
+//   GET  /crew/run       crew      the van this crew is on and its stops
+//   GET  /shelter/me     caretaker this caretaker's shelter, free beds and arrivals
+//   POST /shelter/beds   caretaker sets tonight's free beds, tagged LIVE from then
+// Exact pins and notes are not here. The crew gets them from the pin API.
+
+import { StartExecutionCommand, type SFNClient } from "@aws-sdk/client-sfn";
+import {
+  GetCommand,
+  QueryCommand,
+  ScanCommand,
+  UpdateCommand,
+  type DynamoDBDocumentClient,
+} from "@aws-sdk/lib-dynamodb";
+import { z } from "zod";
+import { nightOf, roundPoint } from "../../shared/geo";
+import { keys } from "../../shared/keys";
+import { groupsOf } from "../pin/handler";
+
+export interface Deps {
+  ddb: Pick<DynamoDBDocumentClient, "send">;
+  sfn: Pick<SFNClient, "send">;
+  table: string;
+  stateMachineArn: string;
+  now: () => Date;
+}
+
+export interface NightEvent {
+  rawPath: string;
+  body?: string | null;
+  requestContext: {
+    http: { method: string };
+    authorizer?: { jwt?: { claims?: Record<string, unknown> } };
+  };
+}
+
+type Item = Record<string, unknown>;
+
+const json = (statusCode: number, body: unknown) => ({
+  statusCode,
+  headers: { "content-type": "application/json", "cache-control": "no-store" },
+  body: JSON.stringify(body),
+});
+
+// Fields of a stop any signed in role may see. Never the exact pin or note.
+const STOP_FIELDS = [
+  "van",
+  "stop",
+  "revisit",
+  "state",
+  "people",
+  "lat",
+  "lng",
+  "zone",
+  "crew",
+  "shelter",
+  "refusalReason",
+  "escalatedBecause",
+  "history",
+  "awaitKey",
+  "awaitKind",
+  "awaitDeadline",
+  "tag",
+  "tries",
+] as const;
+
+const pick = (i: Item, fields: readonly string[]) =>
+  Object.fromEntries(fields.filter((f) => f in i).map((f) => [f, i[f]]));
+
+async function nightItems(deps: Deps, night: string): Promise<Item[]> {
+  const items: Item[] = [];
+  let start: Item | undefined;
+  do {
+    const out = await deps.ddb.send(
+      new QueryCommand({
+        TableName: deps.table,
+        KeyConditionExpression: "PK = :pk",
+        ExpressionAttributeValues: { ":pk": `NIGHT#${night}` },
+        ExclusiveStartKey: start,
+      }),
+    );
+    items.push(...(out.Items ?? []));
+    start = out.LastEvaluatedKey;
+  } while (start);
+  return items;
+}
+
+function runOf(meta: Item | undefined) {
+  if (!meta?.planState) return null;
+  return pick(meta, [
+    "runId",
+    "demo",
+    "planState",
+    "planSeverity",
+    "planSeverityTag",
+    "plannedAt",
+    "approvedAt",
+    "awaitKey",
+    "awaitKind",
+    "awaitDeadline",
+    "outcome",
+    "outcomeTag",
+  ]);
+}
+
+const coldCheckOf = (meta: Item | undefined) =>
+  meta?.coldCheck ? { ...(meta.coldCheck as Item), severity: meta.severity } : null;
+
+async function shelterMarkers(deps: Deps, night: string) {
+  const all: Item[] = [];
+  let start: Item | undefined;
+  do {
+    const out = await deps.ddb.send(
+      new ScanCommand({
+        TableName: deps.table,
+        FilterExpression: "(#type = :s) OR (#type = :b AND #date = :d)",
+        ExpressionAttributeNames: { "#type": "type", "#date": "date" },
+        ExpressionAttributeValues: { ":s": "Shelter", ":b": "FreeBeds", ":d": night },
+        ExclusiveStartKey: start,
+      }),
+    );
+    all.push(...(out.Items ?? []));
+    start = out.LastEvaluatedKey;
+  } while (start);
+  const beds = new Map(all.filter((i) => i.type === "FreeBeds").map((b) => [b.code, b]));
+  return all
+    .filter((s) => s.type === "Shelter" && typeof s.lat === "number")
+    .map((s) => ({
+      code: s.code,
+      name: s.name,
+      zone: s.zone,
+      purpose: s.purpose ?? null,
+      lat: s.lat,
+      lng: s.lng,
+      freeBeds: beds.get(s.code)?.freeBeds ?? null,
+      freeBedsTag: beds.get(s.code)?.tag ?? "ESTIMATE",
+    }));
+}
+
+async function officerNight(deps: Deps, night: string) {
+  const items = await nightItems(deps, night);
+  const meta = items.find((i) => i.SK === "META");
+  const runId = meta?.runId;
+  const stops = items
+    .filter((i) => i.type === "Stop" && (!runId || i.runId === runId))
+    .map((i) => pick(i, STOP_FIELDS));
+  const vans = items
+    .filter((i) => i.type === "Van" && (!runId || i.runId === runId))
+    .map((i) =>
+      pick(i, ["van", "crew", "state", "stops", "awaitKey", "awaitKind", "awaitDeadline", "tag"]),
+    );
+  const reports = items
+    .filter((i) => i.type === "Report")
+    .map((r) => ({
+      ...roundPoint({ lat: r.lat as number, lng: r.lng as number }),
+      people: r.people,
+      tag: r.tag ?? "LIVE",
+      planned: Boolean(r.plannedIn),
+    }));
+  const hotspots = items
+    .filter((i) => i.type === "Hotspot")
+    .map((h) => pick(h, ["zone", "reason", "refusals", "people", "tag"]));
+  return {
+    night,
+    run: runOf(meta),
+    coldCheck: coldCheckOf(meta),
+    vans,
+    stops,
+    reports,
+    hotspots,
+    shelters: await shelterMarkers(deps, night),
+  };
+}
+
+async function crewRun(deps: Deps, night: string, username: string) {
+  const items = await nightItems(deps, night);
+  const meta = items.find((i) => i.SK === "META");
+  const runId = meta?.runId;
+  const van = items.find((i) => i.type === "Van" && i.runId === runId && i.crew === username);
+  const stops = van
+    ? items
+        .filter((i) => i.type === "Stop" && i.runId === runId && i.van === van.van)
+        .map((i) => pick(i, STOP_FIELDS))
+    : [];
+  return {
+    night,
+    run: runOf(meta),
+    coldCheck: coldCheckOf(meta),
+    van: van
+      ? pick(van, [
+          "van",
+          "crew",
+          "state",
+          "stops",
+          "awaitKey",
+          "awaitKind",
+          "awaitDeadline",
+          "tag",
+        ])
+      : null,
+    stops,
+  };
+}
+
+async function shelterOf(deps: Deps, username: string) {
+  const user = await deps.ddb.send(
+    new GetCommand({ TableName: deps.table, Key: keys.user(username) }),
+  );
+  return (user.Item?.shelter as string | undefined) ?? null;
+}
+
+async function caretakerShelter(deps: Deps, night: string, username: string) {
+  const code = await shelterOf(deps, username);
+  if (!code) return { night, shelter: null, beds: null, arrivals: [] };
+  const [shelter, beds, items] = await Promise.all([
+    deps.ddb.send(new GetCommand({ TableName: deps.table, Key: keys.shelter(code) })),
+    deps.ddb.send(new GetCommand({ TableName: deps.table, Key: keys.freeBeds(code, night) })),
+    nightItems(deps, night),
+  ]);
+  const runId = items.find((i) => i.SK === "META")?.runId;
+  const arrivals = items
+    .filter(
+      (i) =>
+        i.type === "Stop" &&
+        i.runId === runId &&
+        (i.shelter as { code?: string } | null)?.code === code &&
+        ["picked_up", "sheltered"].includes(i.state as string),
+    )
+    .map((i) => pick(i, STOP_FIELDS));
+  const s = shelter.Item ?? {};
+  const b = beds.Item;
+  return {
+    night,
+    shelter: { code, name: s.name, capacity: s.capacity ?? null, zone: s.zone ?? null },
+    beds: b
+      ? {
+          freeBeds: b.freeBeds ?? null,
+          tag: b.tag,
+          setAt: b.setAt ?? null,
+          basedOn: b.basedOn ?? null,
+        }
+      : null,
+    arrivals,
+  };
+}
+
+const bedsInput = z.object({ freeBeds: z.number().int().min(0).max(2000) });
+
+async function setBeds(deps: Deps, night: string, username: string, body: unknown) {
+  const parsed = bedsInput.safeParse(body);
+  if (!parsed.success) return json(400, { error: "invalid" });
+  const code = await shelterOf(deps, username);
+  if (!code) return json(403, { error: "no shelter" });
+  const at = deps.now().toISOString();
+  // The caretaker's number replaces the estimate. No name is stored with it.
+  await deps.ddb.send(
+    new UpdateCommand({
+      TableName: deps.table,
+      Key: keys.freeBeds(code, night),
+      UpdateExpression:
+        "SET #type = :t, code = :c, #date = :d, freeBeds = :n, setFreeBeds = :n, tag = :live, setAt = :at, #method = :m",
+      ExpressionAttributeNames: { "#type": "type", "#date": "date", "#method": "method" },
+      ExpressionAttributeValues: {
+        ":t": "FreeBeds",
+        ":c": code,
+        ":d": night,
+        ":n": parsed.data.freeBeds,
+        ":live": "LIVE",
+        ":at": at,
+        ":m": "set by the caretaker at the shelter",
+      },
+    }),
+  );
+  return json(200, { code, freeBeds: parsed.data.freeBeds, tag: "LIVE", setAt: at });
+}
+
+const startInput = z
+  .object({
+    demo: z.boolean(),
+    severity: z.enum(["mild", "cold", "severe"]).optional(),
+    vans: z.number().int().min(1).max(2).optional(),
+  })
+  // Only a demo run may pretend the night is colder or milder than measured.
+  .refine((d) => d.demo || d.severity === undefined, { message: "severity is demo only" });
+
+async function startRun(deps: Deps, night: string, body: unknown) {
+  const parsed = startInput.safeParse(body);
+  if (!parsed.success) return json(400, { error: "invalid" });
+  const meta = await deps.ddb.send(
+    new GetCommand({ TableName: deps.table, Key: keys.nightRun(night) }),
+  );
+  const state = meta.Item?.planState as string | undefined;
+  if (state && state !== "closed") return json(409, { error: "a run is already going" });
+  const { demo, severity, vans } = parsed.data;
+  const out = await deps.sfn.send(
+    new StartExecutionCommand({
+      stateMachineArn: deps.stateMachineArn,
+      name: `${demo ? "demo" : "night"}-${night}-${deps.now().getTime()}`,
+      input: JSON.stringify({ table: deps.table, demo, severity, vans, night }),
+    }),
+  );
+  // Mark the night as starting so a second tap does not start a second run.
+  await deps.ddb.send(
+    new UpdateCommand({
+      TableName: deps.table,
+      Key: keys.nightRun(night),
+      UpdateExpression: "SET #type = :t, night = :n, planState = :s",
+      ExpressionAttributeNames: { "#type": "type" },
+      ExpressionAttributeValues: { ":t": "NightRun", ":n": night, ":s": "planning" },
+    }),
+  );
+  return json(202, { started: out.executionArn?.split(":").at(-1) });
+}
+
+export async function route(deps: Deps, event: NightEvent) {
+  const claims = event.requestContext.authorizer?.jwt?.claims;
+  const username = (claims?.username ?? claims?.["cognito:username"]) as string | undefined;
+  if (!claims || !username) return json(401, { error: "sign in" });
+  const groups = groupsOf(claims);
+  const method = event.requestContext.http.method;
+  const path = event.rawPath.replace(/\/+$/, "");
+  const night = nightOf(deps.now());
+  const need = (group: string) =>
+    groups.includes(group) ? null : json(403, { error: `${group} only` });
+  let body: unknown = undefined;
+  if (method === "POST") {
+    try {
+      body = JSON.parse(event.body ?? "");
+    } catch {
+      return json(400, { error: "invalid" });
+    }
+  }
+
+  if (method === "GET" && path === "/night")
+    return need("officer") ?? json(200, await officerNight(deps, night));
+  if (method === "POST" && path === "/night/start")
+    return need("officer") ?? startRun(deps, night, body);
+  if (method === "GET" && path === "/crew/run")
+    return need("crew") ?? json(200, await crewRun(deps, night, username));
+  if (method === "GET" && path === "/shelter/me") {
+    return need("caretaker") ?? json(200, await caretakerShelter(deps, night, username));
+  }
+  if (method === "POST" && path === "/shelter/beds")
+    return need("caretaker") ?? setBeds(deps, night, username, body);
+  return json(404, { error: "not found" });
+}

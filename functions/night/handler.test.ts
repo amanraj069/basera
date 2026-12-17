@@ -1,0 +1,176 @@
+import { FakeTable } from "../testing/fakeTable";
+import { keys } from "../../shared/keys";
+import { route, type Deps, type NightEvent } from "./handler";
+
+const NOW = new Date("2026-12-17T17:00:00Z");
+const NIGHT = "2026-12-17";
+
+function setup() {
+  const table = new FakeTable();
+  table.put({ ...keys.nightRun(NIGHT), type: "NightRun", night: NIGHT, severity: "mild" });
+  table.put({ ...keys.user("caretaker1"), type: "User", shelter: "210" });
+  table.put({
+    ...keys.shelter("210"),
+    type: "Shelter",
+    code: "210",
+    name: "Mori Gate Terminal 2",
+    capacity: 50,
+    lat: 28.667,
+    lng: 77.228,
+  });
+  table.put({
+    ...keys.freeBeds("210", NIGHT),
+    type: "FreeBeds",
+    code: "210",
+    date: NIGHT,
+    freeBeds: 37,
+    tag: "ESTIMATE",
+  });
+  const sent: unknown[] = [];
+  const deps: Deps = {
+    ddb: table as unknown as Deps["ddb"],
+    sfn: {
+      send: (cmd: { input: unknown }) => {
+        sent.push(cmd.input);
+        return Promise.resolve({
+          executionArn: "arn:aws:states:ap-south-1:1:execution:basera-night:demo-1",
+        });
+      },
+    } as unknown as Deps["sfn"],
+    table: "basera-test",
+    stateMachineArn: "arn:aws:states:ap-south-1:1:stateMachine:basera-night",
+    now: () => NOW,
+  };
+  return { table, deps, sent };
+}
+
+const as = (
+  user: string,
+  group: string,
+  method: string,
+  path: string,
+  body?: unknown,
+): NightEvent => ({
+  rawPath: path,
+  body: body === undefined ? null : JSON.stringify(body),
+  requestContext: {
+    http: { method },
+    authorizer: { jwt: { claims: { username: user, "cognito:groups": `[${group}]` } } },
+  },
+});
+
+describe("night API", () => {
+  it("needs a signed in user", async () => {
+    const { deps } = setup();
+    const res = await route(deps, {
+      rawPath: "/night",
+      requestContext: { http: { method: "GET" } },
+    });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it.each([
+    ["crew", "GET", "/night"],
+    ["caretaker", "POST", "/night/start"],
+    ["officer", "GET", "/crew/run"],
+    ["crew", "GET", "/shelter/me"],
+    ["officer", "POST", "/shelter/beds"],
+  ])("refuses %s on %s %s", async (group, method, path) => {
+    const { deps } = setup();
+    const res = await route(deps, as(`${group}1`, group, method, path, {}));
+    expect(res.statusCode).toBe(403);
+  });
+
+  it("never gives the officer an exact pin or a landmark note", async () => {
+    const { table, deps } = setup();
+    table.put({
+      ...keys.stop(NIGHT, 1, 1),
+      type: "Stop",
+      van: 1,
+      stop: 1,
+      people: 1,
+      lat: 28.67,
+      lng: 77.23,
+      exactLat: 28.667621,
+      note: "near the ISBT exit gate",
+    });
+    table.put({
+      ...keys.report(NIGHT, "r1"),
+      type: "Report",
+      lat: 28.67,
+      lng: 77.23,
+      exactLat: 28.667621,
+      exactLng: 77.227961,
+      note: "near the ISBT exit gate",
+      people: 1,
+      tag: "SIMULATED",
+    });
+    const res = await route(deps, as("officer1", "officer", "GET", "/night"));
+    expect(res.statusCode).toBe(200);
+    expect(res.body).not.toContain("28.667621");
+    expect(res.body).not.toContain("ISBT");
+    const body = JSON.parse(res.body);
+    expect(body.reports).toEqual([
+      { lat: 28.67, lng: 77.23, people: 1, tag: "SIMULATED", planned: false },
+    ]);
+    expect(body.run).toBeNull();
+    expect(body.shelters[0]).toMatchObject({ code: "210", freeBeds: 37, freeBedsTag: "ESTIMATE" });
+  });
+
+  it("starts one run at a time", async () => {
+    const { deps, sent } = setup();
+    const first = await route(
+      deps,
+      as("officer1", "officer", "POST", "/night/start", { demo: true, vans: 1 }),
+    );
+    expect(first.statusCode).toBe(202);
+    expect(sent).toHaveLength(1);
+    expect(JSON.parse((sent[0] as { input: string }).input)).toMatchObject({
+      table: "basera-test",
+      demo: true,
+      vans: 1,
+      night: NIGHT,
+    });
+    const second = await route(
+      deps,
+      as("officer1", "officer", "POST", "/night/start", { demo: true }),
+    );
+    expect(second.statusCode).toBe(409);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("lets only a demo run choose its severity", async () => {
+    const { deps } = setup();
+    const res = await route(
+      deps,
+      as("officer1", "officer", "POST", "/night/start", { demo: false, severity: "severe" }),
+    );
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("stores the caretaker's free beds as LIVE with no name", async () => {
+    const { table, deps } = setup();
+    const res = await route(
+      deps,
+      as("caretaker1", "caretaker", "POST", "/shelter/beds", { freeBeds: 10 }),
+    );
+    expect(res.statusCode).toBe(200);
+    const beds = table.get(keys.freeBeds("210", NIGHT))!;
+    expect(beds).toMatchObject({ freeBeds: 10, setFreeBeds: 10, tag: "LIVE" });
+    expect(JSON.stringify(beds)).not.toContain("caretaker1");
+    const me = JSON.parse(
+      (await route(deps, as("caretaker1", "caretaker", "GET", "/shelter/me"))).body,
+    );
+    expect(me.beds).toMatchObject({ freeBeds: 10, tag: "LIVE" });
+    expect(me.shelter).toMatchObject({ code: "210", capacity: 50 });
+  });
+
+  it("refuses a free beds number out of range", async () => {
+    const { deps } = setup();
+    const res = await route(
+      deps,
+      as("caretaker1", "caretaker", "POST", "/shelter/beds", { freeBeds: -1 }),
+    );
+    expect(res.statusCode).toBe(400);
+  });
+});

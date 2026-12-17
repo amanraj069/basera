@@ -11,6 +11,8 @@ import * as publicApi from "../functions/public/handler";
 import * as pinApi from "../functions/pin/handler";
 import * as audioApi from "../functions/audio/handler";
 import * as decideApi from "../functions/decide/handler";
+import * as demoApi from "../functions/demo/handler";
+import * as nightApi from "../functions/night/handler";
 import { SFNClient } from "@aws-sdk/client-sfn";
 
 const useTest = process.argv.includes("--test");
@@ -28,9 +30,13 @@ const decideDeps = {
   table,
   now: () => new Date(),
 };
+const demoDeps = demoApi.defaultDeps();
+const nightDeps = { ...decideDeps, stateMachineArn: process.env.STATE_MACHINE_ARN! };
+const SIGNED_IN = /^\/(stops\/|decisions$|night($|\/)|crew\/|shelter\/)/;
 const verifier = CognitoJwtVerifier.create({
   userPoolId: process.env.USER_POOL_ID!,
-  clientId: process.env.WEB_CLIENT_ID!,
+  // The web client signs in real users, the demo client signs in "Try a role".
+  clientId: [process.env.WEB_CLIENT_ID!, process.env.DEMO_CLIENT_ID!],
   tokenUse: "access",
 });
 
@@ -73,7 +79,8 @@ const server = createServer(async (req, res) => {
   try {
     if (url.pathname === "/health") return send(res, { statusCode: 200, body: '{"ok":true}' });
     if (url.pathname === "/audio") return send(res, await audioApi.route(audioDeps, event));
-    if (url.pathname.startsWith("/stops/") || url.pathname === "/decisions") {
+    if (url.pathname === "/demo/session") return send(res, await demoApi.route(demoDeps, event));
+    if (SIGNED_IN.test(url.pathname)) {
       const token = req.headers.authorization?.replace(/^Bearer /, "");
       if (!token) return send(res, { statusCode: 401, body: '{"error":"sign in"}' });
       try {
@@ -83,7 +90,8 @@ const server = createServer(async (req, res) => {
         return send(res, { statusCode: 401, body: '{"error":"sign in"}' });
       }
       if (url.pathname === "/decisions") return send(res, await decideApi.route(decideDeps, event));
-      return send(res, await pinApi.route(pinDeps, event));
+      if (url.pathname.startsWith("/stops/")) return send(res, await pinApi.route(pinDeps, event));
+      return send(res, await nightApi.route(nightDeps, event));
     }
     return send(res, await publicApi.route(publicDeps, event));
   } catch (err) {

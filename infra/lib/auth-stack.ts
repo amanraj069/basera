@@ -68,7 +68,18 @@ export class AuthStack extends Stack {
       idTokenValidity: Duration.hours(8),
     });
 
+    // Server side only: the "Try a role" endpoint signs in as a seeded user
+    // with the password kept in SSM. Browsers never see these passwords.
+    const demoClient = this.userPool.addClient("Demo", {
+      generateSecret: false,
+      authFlows: { adminUserPassword: true },
+      preventUserExistenceErrors: true,
+      accessTokenValidity: Duration.hours(2),
+      idTokenValidity: Duration.hours(2),
+    });
+
     new CfnOutput(this, "UserPoolId", { value: this.userPool.userPoolId });
+    new CfnOutput(this, "DemoClientId", { value: demoClient.userPoolClientId });
     new CfnOutput(this, "WebClientId", { value: this.webClient.userPoolClientId });
   }
 }

@@ -1,0 +1,180 @@
+"use client";
+
+import { useState } from "react";
+import useSWR from "swr";
+import { istTime } from "@/lib/api";
+import { getAuthed, postAuthed } from "@/lib/session";
+import { stopLabel, type ShelterMe } from "@/lib/night";
+import { TopBar } from "@/components/TopBar";
+import { RoleGate } from "@/components/RoleGate";
+import { FreeBedsEntry } from "@/components/FreeBedsEntry";
+import { CaretakerDecisions } from "@/components/DecisionButtons";
+import { Countdown } from "@/components/Countdown";
+import { DataTag } from "@/components/DataTag";
+import { StateLabel } from "@/components/StateGlyph";
+import { DemoBanner } from "@/components/DemoBanner";
+import { EmptyState, ErrorState, Skeleton } from "@/components/States";
+
+export default function ShelterPage() {
+  return <RoleGate role="caretaker">{() => <Shelter />}</RoleGate>;
+}
+
+function Shelter() {
+  const { data, error, mutate } = useSWR<ShelterMe>("/shelter/me", getAuthed, {
+    refreshInterval: 5000,
+  });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function run(fn: () => Promise<unknown>) {
+    setBusy(true);
+    setErr(null);
+    try {
+      await fn();
+      await mutate();
+    } catch {
+      setErr("That did not go through. The screen updates in 5 seconds, then try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const body = (() => {
+    if (error && !data)
+      return (
+        <ErrorState>Your shelter did not load. Basera tries again every 5 seconds.</ErrorState>
+      );
+    if (!data)
+      return (
+        <div className="flex flex-col gap-4" data-testid="loading">
+          <Skeleton className="h-9 w-64" />
+          <Skeleton className="h-[72px] w-40" />
+          <Skeleton className="h-[72px] w-full" />
+        </div>
+      );
+    if (!data.shelter)
+      return <EmptyState>This account does not look after a shelter yet.</EmptyState>;
+
+    const beds = data.beds;
+    const live = beds?.tag === "LIVE";
+    const waiting = data.arrivals.filter((a) => a.awaitKind === "confirm");
+    const given = data.arrivals.filter((a) => a.state === "sheltered");
+    return (
+      <>
+        <h1 className="type-title" data-testid="shelter-name">
+          {data.shelter.name}
+        </h1>
+        {!live ? (
+          <FreeBedsEntry
+            key={`${beds?.freeBeds ?? "none"}-${beds?.tag ?? "none"}`}
+            start={beds?.freeBeds ?? 0}
+            startTag={beds?.tag ?? "ESTIMATE"}
+            capacity={data.shelter.capacity}
+            busy={busy}
+            onSave={(n) => void run(() => postAuthed("/shelter/beds", { freeBeds: n }))}
+          />
+        ) : (
+          <>
+            <section className="flex flex-col gap-1" aria-labelledby="beds-label">
+              <h2 id="beds-label" className="flex flex-col">
+                <span lang="hi" className="type-heading">
+                  आज रात के खाली बिस्तर
+                </span>
+                <span className="type-body-sm text-text-2">Tonight&apos;s free beds</span>
+              </h2>
+              <p className="flex items-center gap-3">
+                <span className="num-lg" data-testid="shelter-free-beds">
+                  {beds?.freeBeds}
+                </span>
+                <DataTag
+                  tag="LIVE"
+                  source={`Set at this shelter at ${beds?.setAt ? istTime(beds.setAt) : ""} IST, one less for each bed given`}
+                />
+              </p>
+            </section>
+
+            {waiting.length === 0 ? (
+              <EmptyState>
+                Nobody is on the way yet. When a van picks someone up for this shelter, they show
+                here with a countdown.
+              </EmptyState>
+            ) : (
+              waiting.map((a) => (
+                <section
+                  key={stopLabel(a)}
+                  className="flex flex-col gap-4 rounded-panel border border-line bg-surface p-4"
+                  data-testid="arrival"
+                >
+                  <p className="flex flex-col">
+                    <span lang="hi">
+                      रास्ते में: वैन {a.van} में <span className="font-mono">{a.people}</span> लोग
+                    </span>
+                    <span className="type-body-sm text-text-2">
+                      On the way: <span className="font-mono">{a.people}</span>{" "}
+                      {a.people === 1 ? "person" : "people"} in Van {a.van}{" "}
+                      <DataTag tag={a.tag} source="Counted by the crew at the stop" />
+                    </span>
+                  </p>
+                  {a.awaitDeadline && <Countdown deadline={a.awaitDeadline} label="Reroutes in" />}
+                  <CaretakerDecisions
+                    bedGiven={{
+                      disabled: busy,
+                      onClick: () =>
+                        void run(() =>
+                          postAuthed("/decisions", { key: a.awaitKey, outcome: "bed_given" }),
+                        ),
+                    }}
+                    notArrived={{
+                      disabled: busy,
+                      onClick: () =>
+                        void run(() =>
+                          postAuthed("/decisions", { key: a.awaitKey, outcome: "not_arrived" }),
+                        ),
+                    }}
+                  />
+                </section>
+              ))
+            )}
+
+            {given.length > 0 && (
+              <section className="flex flex-col gap-2">
+                <h2 className="type-label text-text-2">Beds given tonight</h2>
+                <ul>
+                  {given.map((g) => (
+                    <li
+                      key={stopLabel(g)}
+                      className="flex items-center justify-between border-b border-line py-2 last:border-b-0"
+                    >
+                      <StateLabel state="sheltered" />
+                      <span className="type-body-sm text-text-2">
+                        Van {g.van}, <span className="font-mono">{g.people}</span>{" "}
+                        {g.people === 1 ? "person" : "people"}{" "}
+                        <DataTag
+                          tag={g.tag}
+                          align="end"
+                          source="Confirmed at this shelter tonight"
+                        />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </>
+        )}
+      </>
+    );
+  })();
+
+  const demo = data?.arrivals.some((a) => a.tag === "SIMULATED");
+  return (
+    <>
+      {demo && <DemoBanner />}
+      <TopBar night={data?.night} role="Caretaker" />
+      <main className="mx-auto flex max-w-[560px] flex-col gap-6 px-4 pt-8 pb-20">
+        {body}
+        {err && <ErrorState>{err}</ErrorState>}
+      </main>
+    </>
+  );
+}
