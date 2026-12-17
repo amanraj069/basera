@@ -218,6 +218,20 @@ async function main() {
     console.log(`  hotspot ${h.zone}  ${h.reason}  refusals ${h.refusals}  people ${h.people}`);
   }
 
+  // The crew briefing, written by the worker once each van was accepted.
+  const briefings = items
+    .filter((i) => i.type === "Van" && i.runId === meta.runId)
+    .map((v) => ({ van: v.van as number, b: v.briefing as Record<string, unknown> | undefined }));
+  console.log("\nbriefings");
+  for (const { van, b } of briefings) {
+    console.log(
+      `  van ${van}  ${b ? `${b.source}, ${b.tag}${b.why ? `, ${b.why}` : ""}` : "none"}`,
+    );
+    if (b) console.log(`    ${b.text}`);
+  }
+  const twoAm = (t: unknown) => /(2|२|दो)\s*बजे/.test(String(t ?? ""));
+  const written = briefings.filter((x) => x.b);
+
   const states = (plan: Plan) =>
     stops
       .filter((s) => (s.reportIds as string[]).includes(PEOPLE.find((p) => p.plan === plan)!.id))
@@ -230,6 +244,16 @@ async function main() {
     severity === "severe"
       ? ["refused, then revisited", states("refuse").join() === "revisit:refused,revisit_queued"]
       : ["refused, no revisit", states("refuse").join() === "refused"],
+    [
+      "every accepted van has a briefing with audio",
+      written.length > 0 && written.every((x) => Boolean(x.b!.audioKey)),
+    ],
+    severity === "severe"
+      ? ["severe briefing names the 2 AM revisit", written.every((x) => twoAm(x.b!.text))]
+      : [
+          "mild briefing has no revisit",
+          written.every((x) => !twoAm(x.b!.text) && !/दोबारा/.test(String(x.b!.text))),
+        ],
     [
       "tally matches",
       sameNumbers(meta.outcome, {

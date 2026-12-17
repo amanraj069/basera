@@ -15,7 +15,7 @@ const ROLES = [
 
 export default function AboutPage() {
   const router = useRouter();
-  const { session } = useSession();
+  const { session, ready } = useSession();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState(false);
 
@@ -56,6 +56,7 @@ export default function AboutPage() {
           <div
             role="group"
             aria-label="Try a role"
+            data-ready={ready ? "true" : undefined}
             className="grid grid-cols-4 overflow-hidden rounded-control border border-line-strong"
           >
             {ROLES.map((r) => {

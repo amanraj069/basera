@@ -14,6 +14,7 @@ import { BigPrimary, CrewDecisions } from "@/components/DecisionButtons";
 import { RefusalReasons } from "@/components/RefusalReasons";
 import { MedicalHandoff } from "@/components/MedicalHandoff";
 import { DataTag } from "@/components/DataTag";
+import { BriefingCard } from "@/components/BriefingCard";
 import { DemoBanner } from "@/components/DemoBanner";
 import { EmptyState, ErrorState, Skeleton } from "@/components/States";
 import { Toast } from "@/components/Toast";
@@ -86,12 +87,25 @@ function Crew() {
           </h1>
           <DataTag tag={data.van.tag} align="end" source="Stops in tonight's approved plan" />
         </div>
-        <section className="rounded-panel border border-line bg-surface p-4">
-          <p lang="hi">रन स्वीकार करने के बाद हिंदी ब्रीफ़िंग यहाँ आएगी।</p>
-          <p className="type-body-sm text-text-2">
-            The Hindi briefing for this run appears here after you accept it.
-          </p>
-        </section>
+        {data.briefing ? (
+          <BriefingCard briefing={data.briefing} />
+        ) : data.van.awaitKind === "accept" ? (
+          <section className="rounded-panel border border-line bg-surface p-4">
+            <p lang="hi">रन स्वीकार करने के बाद हिंदी ब्रीफ़िंग यहाँ आएगी।</p>
+            <p className="type-body-sm text-text-2">
+              The Hindi briefing for this run appears here after you accept it.
+            </p>
+          </section>
+        ) : (
+          <section
+            className="flex flex-col gap-3 rounded-panel border border-line bg-surface p-4"
+            data-testid="briefing-loading"
+          >
+            <p className="type-body-sm text-text-2">Writing tonight&apos;s briefing.</p>
+            <Skeleton className="h-11 w-40" />
+            <Skeleton className="h-16 w-full" />
+          </section>
+        )}
         <ol className="flex flex-col gap-4">
           {base.map((s) => (
             <StopCard

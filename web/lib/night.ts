@@ -105,11 +105,22 @@ export interface OfficerNight {
   shelters: ShelterMarker[];
 }
 
+export interface Briefing {
+  text: string;
+  source: "model" | "template";
+  why: string | null;
+  planted: boolean;
+  tag: Tag;
+  audioUrl: string | null;
+  at: string;
+}
+
 export interface CrewRun {
   night: string;
   run: Run | null;
   coldCheck: ColdCheck | null;
   van: Van | null;
+  briefing: Briefing | null;
   stops: Stop[];
 }
 

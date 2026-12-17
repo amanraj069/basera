@@ -15,6 +15,9 @@ import {
   SendTaskSuccessCommand,
   SFNClient,
 } from "@aws-sdk/client-sfn";
+import { PollyClient } from "@aws-sdk/client-polly";
+import { S3Client } from "@aws-sdk/client-s3";
+import { bedrockWriter, writeBriefing, type BriefingInput } from "../functions/briefing/handler";
 import { buildPlan, type PlanInput } from "../functions/plan/handler";
 import { tally, type TallyInput } from "../functions/tally/handler";
 import {
@@ -32,6 +35,20 @@ const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({ region: REGION }), 
 });
 const routes = new GeoRoutesClient({ region: REGION });
 const now = () => new Date();
+const briefingDeps = () => {
+  const bucket = process.env.RAW_BUCKET;
+  if (!bucket) throw new Error("Set RAW_BUCKET, see pnpm env:write");
+  const id = process.env.GUARDRAIL_ID;
+  const version = process.env.GUARDRAIL_VERSION;
+  return {
+    ddb,
+    s3: new S3Client({ region: REGION }),
+    polly: new PollyClient({ region: REGION }),
+    bucket,
+    write: bedrockWriter(id && version ? { id, version } : undefined),
+    now,
+  };
+};
 
 // Only these tables may be named in a workflow input.
 const TABLES = [process.env.TABLE_NAME, process.env.TEST_TABLE_NAME].filter(Boolean);
@@ -66,6 +83,12 @@ export async function runWork(input: WorkInput): Promise<unknown> {
     case "reassign":
       checkTable(input.table);
       return reassign({ ddb, now }, input as unknown as Parameters<typeof reassign>[1]);
+    case "briefing": {
+      checkTable(input.table);
+      const b = await writeBriefing(briefingDeps(), input as unknown as BriefingInput);
+      // Kept short in the workflow history. The full text is on the VAN item.
+      return { source: b.source, planted: b.planted, problems: b.problems };
+    }
     case "tally":
       checkTable(input.table);
       return tally({ ddb, sfn, now }, input as unknown as TallyInput);

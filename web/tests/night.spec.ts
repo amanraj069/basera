@@ -29,7 +29,9 @@ async function axe(page: Page) {
 
 async function signIn(page: Page, role: "Officer" | "Crew" | "Caretaker") {
   await page.goto("/about");
-  await page.getByRole("group", { name: "Try a role" }).getByRole("button", { name: role }).click();
+  // Wait until the page is interactive, or the click can land before React does.
+  const group = page.locator('[role="group"][aria-label="Try a role"][data-ready="true"]');
+  await group.getByRole("button", { name: role }).click();
   await expect(page).toHaveURL(
     role === "Officer" ? /control/ : role === "Crew" ? /crew/ : /shelter/,
   );
@@ -90,6 +92,27 @@ test("one night through officer, crew and caretaker", async ({ browser }, info) 
   await expect(
     p.locator('[data-testid="crew-stop"][data-stop="1.1"]').getByText("SIMULATED", { exact: true }),
   ).toBeVisible();
+  // The briefing is checked by code and plays in Hindi. While Bedrock is not
+  // reachable from this account, the template briefing stands in.
+  const briefing = p.getByTestId("briefing-card");
+  await expect(briefing).toBeVisible({ timeout: 30_000 });
+  await expect(p.getByTestId("briefing-text")).toContainText("वैन 1 की आज रात की ब्रीफ़िंग");
+  await expect(p.getByTestId("briefing-text")).not.toContainText("2 बजे");
+  const source = await briefing.getAttribute("data-source");
+  await expect(
+    briefing.getByText(source === "model" ? "AI WRITTEN" : "SIMULATED", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    p.getByTestId(source === "model" ? "briefing-checked" : "briefing-template"),
+  ).toBeVisible();
+  await briefing.getByRole("button", { name: /Play briefing/ }).click();
+  const audio = p.getByTestId("briefing-audio");
+  await expect
+    .poll(() => audio.evaluate((el: HTMLAudioElement) => !el.paused && el.currentTime > 0), {
+      timeout: 15_000,
+    })
+    .toBe(true);
+  await audio.evaluate((el: HTMLAudioElement) => el.pause());
   await axe(p);
   await shot(p, "crew", theme);
   await p.getByRole("button", { name: /Picked up/ }).click();

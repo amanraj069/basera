@@ -170,7 +170,7 @@ function vanStates(arns: NightArns): State {
         { ...van, attempt: 1 },
         "$.accept",
         "Reassign",
-        { Next: "Stops" },
+        { Next: "Briefing" },
       ),
       Reassign: work(arns, "reassign", van, { ResultPath: null, Next: "CrewAcceptAgain" }),
       CrewAcceptAgain: wait(
@@ -180,8 +180,14 @@ function vanStates(arns: NightArns): State {
         { ...van, attempt: 2 },
         "$.accept",
         "VanUnaccepted",
-        { Next: "Stops" },
+        { Next: "Briefing" },
       ),
+      // Written once the crew accepts. A failed briefing never holds up the stops.
+      Briefing: work(arns, "briefing", van, {
+        ResultPath: null,
+        Next: "Stops",
+        Catch: [{ ErrorEquals: ["States.ALL"], ResultPath: "$.briefingError", Next: "Stops" }],
+      }),
       VanUnaccepted: work(
         arns,
         "record",

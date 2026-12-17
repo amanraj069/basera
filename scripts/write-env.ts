@@ -47,6 +47,8 @@ async function main() {
     STATE_MACHINE_ARN: flow.StateMachineArn!,
     WORK_ACTIVITY_ARN: flow.WorkActivityArn!,
     AWAIT_ACTIVITY_ARN: flow.AwaitActivityArn!,
+    GUARDRAIL_ID: flow.GuardrailId ?? "",
+    GUARDRAIL_VERSION: flow.GuardrailVersion ?? "",
     // Kept from the existing .env: where escalation emails go.
     ...(process.env.ALERT_EMAIL ? { ALERT_EMAIL: process.env.ALERT_EMAIL } : {}),
   };

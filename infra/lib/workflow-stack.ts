@@ -6,6 +6,7 @@ import {
   type StackProps,
   Validations,
 } from "aws-cdk-lib";
+import { CfnGuardrail, CfnGuardrailVersion } from "aws-cdk-lib/aws-bedrock";
 import { Alias } from "aws-cdk-lib/aws-kms";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { Role, ServicePrincipal, PolicyStatement } from "aws-cdk-lib/aws-iam";
@@ -100,6 +101,32 @@ export class WorkflowStack extends Stack {
     schedule("NightStart", "cron(0 22 * * ? *)", { table: "basera", demo: false });
     schedule("NightClose", "cron(0 4 * * ? *)", { table: "basera", close: true });
 
+    // Wraps every crew briefing call to Nova Micro. Code still checks every
+    // number afterwards in functions/briefing/check.ts.
+    const filter = (type: string) => ({ type, inputStrength: "HIGH", outputStrength: "HIGH" });
+    const guardrail = new CfnGuardrail(this, "BriefingGuardrail", {
+      name: "basera-briefing",
+      description: "Crew briefing: blocks harmful text in and out",
+      blockedInputMessaging: "This briefing request was blocked.",
+      blockedOutputsMessaging: "This briefing was blocked.",
+      contentPolicyConfig: {
+        filtersConfig: [
+          filter("HATE"),
+          filter("INSULTS"),
+          filter("SEXUAL"),
+          filter("VIOLENCE"),
+          filter("MISCONDUCT"),
+          { type: "PROMPT_ATTACK", inputStrength: "HIGH", outputStrength: "NONE" },
+        ],
+      },
+    });
+    const guardrailVersion = new CfnGuardrailVersion(this, "BriefingGuardrailVersion", {
+      guardrailIdentifier: guardrail.attrGuardrailId,
+      description: "Stage 7",
+    });
+
+    new CfnOutput(this, "GuardrailId", { value: guardrail.attrGuardrailId });
+    new CfnOutput(this, "GuardrailVersion", { value: guardrailVersion.attrVersion });
     new CfnOutput(this, "StateMachineArn", { value: machine.stateMachineArn });
     new CfnOutput(this, "WorkActivityArn", { value: workActivity.activityArn });
     new CfnOutput(this, "AwaitActivityArn", { value: awaitActivity.activityArn });

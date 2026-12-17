@@ -25,6 +25,8 @@ export interface Deps {
   table: string;
   stateMachineArn: string;
   now: () => Date;
+  // Signs a short lived link to an mp3 in the raw bucket.
+  sign?: (key: string) => Promise<string>;
 }
 
 export interface NightEvent {
@@ -174,6 +176,18 @@ async function officerNight(deps: Deps, night: string) {
   };
 }
 
+// The crew's briefing with a link to its audio. Only the van's own crew gets it.
+async function briefingOf(deps: Deps, van: Item | undefined) {
+  const b = van?.briefing as (Item & { audioKey?: string }) | undefined;
+  if (!b) return null;
+  const { audioKey, problems, ...rest } = b;
+  void problems;
+  return {
+    ...rest,
+    audioUrl: audioKey && deps.sign ? await deps.sign(audioKey) : null,
+  };
+}
+
 async function crewRun(deps: Deps, night: string, username: string) {
   const items = await nightItems(deps, night);
   const meta = items.find((i) => i.SK === "META");
@@ -200,6 +214,7 @@ async function crewRun(deps: Deps, night: string, username: string) {
           "tag",
         ])
       : null,
+    briefing: await briefingOf(deps, van),
     stops,
   };
 }
@@ -281,9 +296,13 @@ const startInput = z
     demo: z.boolean(),
     severity: z.enum(["mild", "cold", "severe"]).optional(),
     vans: z.number().int().min(1).max(2).optional(),
+    // Demo only: plant a wrong count in the briefing to show the check.
+    plantWrongCount: z.boolean().optional(),
   })
   // Only a demo run may pretend the night is colder or milder than measured.
-  .refine((d) => d.demo || d.severity === undefined, { message: "severity is demo only" });
+  .refine((d) => d.demo || (d.severity === undefined && !d.plantWrongCount), {
+    message: "severity and a planted count are demo only",
+  });
 
 async function startRun(deps: Deps, night: string, body: unknown) {
   const parsed = startInput.safeParse(body);
@@ -293,7 +312,7 @@ async function startRun(deps: Deps, night: string, body: unknown) {
   );
   const state = meta.Item?.planState as string | undefined;
   if (state && state !== "closed") return json(409, { error: "a run is already going" });
-  const { demo, severity, vans } = parsed.data;
+  const { demo, severity, vans, plantWrongCount = false } = parsed.data;
   const out = await deps.sfn.send(
     new StartExecutionCommand({
       stateMachineArn: deps.stateMachineArn,
@@ -306,9 +325,14 @@ async function startRun(deps: Deps, night: string, body: unknown) {
     new UpdateCommand({
       TableName: deps.table,
       Key: keys.nightRun(night),
-      UpdateExpression: "SET #type = :t, night = :n, planState = :s",
+      UpdateExpression: "SET #type = :t, night = :n, planState = :s, plantWrongCount = :p",
       ExpressionAttributeNames: { "#type": "type" },
-      ExpressionAttributeValues: { ":t": "NightRun", ":n": night, ":s": "planning" },
+      ExpressionAttributeValues: {
+        ":t": "NightRun",
+        ":n": night,
+        ":s": "planning",
+        ":p": demo && plantWrongCount,
+      },
     }),
   );
   return json(202, { started: out.executionArn?.split(":").at(-1) });
