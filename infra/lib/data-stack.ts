@@ -7,6 +7,7 @@ import type { Construct } from "constructs";
 export class DataStack extends Stack {
   readonly rawBucket: Bucket;
   readonly table: TableV2;
+  readonly testTable: TableV2;
 
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
@@ -35,8 +36,18 @@ export class DataStack extends Stack {
     });
 
     // Single table. Reports expire through the ttl attribute.
-    this.table = new TableV2(this, "Table", {
-      tableName: "basera",
+    this.table = this.singleTable("Table", "basera", RemovalPolicy.RETAIN);
+    // Same shape, used only by end to end tests so they never touch real nights.
+    this.testTable = this.singleTable("TestTable", "basera-test", RemovalPolicy.DESTROY);
+
+    new CfnOutput(this, "RawBucketName", { value: this.rawBucket.bucketName });
+    new CfnOutput(this, "TableName", { value: this.table.tableName });
+    new CfnOutput(this, "TestTableName", { value: this.testTable.tableName });
+  }
+
+  private singleTable(id: string, tableName: string, removalPolicy: RemovalPolicy): TableV2 {
+    return new TableV2(this, id, {
+      tableName,
       partitionKey: { name: "PK", type: AttributeType.STRING },
       sortKey: { name: "SK", type: AttributeType.STRING },
       billing: Billing.onDemand(),
@@ -50,10 +61,7 @@ export class DataStack extends Stack {
           sortKey: { name: "GSI1SK", type: AttributeType.STRING },
         },
       ],
-      removalPolicy: RemovalPolicy.RETAIN,
+      removalPolicy,
     });
-
-    new CfnOutput(this, "RawBucketName", { value: this.rawBucket.bucketName });
-    new CfnOutput(this, "TableName", { value: this.table.tableName });
   }
 }

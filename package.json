@@ -6,24 +6,34 @@
     "node": ">=22"
   },
   "scripts": {
-    "lint": "eslint . && prettier --check . && tsc -p tsconfig.json",
+    "lint": "eslint . && prettier --check . && tsc -p tsconfig.json && tsc -p web/tsconfig.json",
     "test": "jest",
     "format": "prettier --write .",
-    "freeze": "tsx scripts/freeze-harvest.ts",
-    "seed": "tsx scripts/seed-users.ts",
-    "harvest": "tsx functions/harvest/handler.ts",
-    "coldcheck": "tsx functions/coldcheck/handler.ts"
+    "freeze": "tsx --env-file-if-exists=.env scripts/freeze-harvest.ts",
+    "seed": "tsx --env-file-if-exists=.env scripts/seed-users.ts",
+    "harvest": "tsx --env-file-if-exists=.env functions/harvest/handler.ts",
+    "coldcheck": "tsx --env-file-if-exists=.env functions/coldcheck/handler.ts",
+    "env:write": "tsx scripts/write-env.ts",
+    "dev:api": "tsx --env-file-if-exists=.env scripts/dev-api.ts",
+    "seed:test": "tsx --env-file-if-exists=.env scripts/seed-test-table.ts",
+    "e2e": "pnpm --filter @basera/web e2e"
   },
   "devDependencies": {
+    "@aws-sdk/client-cloudformation": "^3.1192.0",
     "@aws-sdk/client-cognito-identity-provider": "^3.1192.0",
     "@aws-sdk/client-dynamodb": "^3.1192.0",
     "@aws-sdk/client-geo-places": "^3.1192.0",
+    "@aws-sdk/client-geo-routes": "^3.1192.0",
+    "@aws-sdk/client-location": "^3.1192.0",
+    "@aws-sdk/client-polly": "^3.1192.0",
     "@aws-sdk/client-s3": "^3.1192.0",
     "@aws-sdk/client-ssm": "^3.1192.0",
     "@aws-sdk/lib-dynamodb": "^3.1192.0",
+    "@aws-sdk/s3-request-presigner": "^3.1192.0",
     "@eslint/js": "^10.0.1",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.0.0",
+    "aws-jwt-verify": "^5.2.1",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "jest": "^30.5.2",
@@ -31,6 +41,7 @@
     "ts-jest": "^29.4.15",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.76.0",
+    "zod": "^4.6.7"
   }
 }
