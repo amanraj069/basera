@@ -4,5 +4,25 @@
   "packageManager": "pnpm@9.15.0",
   "engines": {
     "node": ">=22"
+  },
+  "scripts": {
+    "lint": "eslint . && prettier --check . && tsc -p tsconfig.json",
+    "test": "jest",
+    "format": "prettier --write .",
+    "freeze": "tsx scripts/freeze-harvest.ts"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1192.0",
+    "@eslint/js": "^10.0.1",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.0.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "jest": "^30.5.2",
+    "prettier": "^3.10.3",
+    "ts-jest": "^29.4.15",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
   }
 }
