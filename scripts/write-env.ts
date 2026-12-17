@@ -29,6 +29,7 @@ async function main() {
   const data = await outputs(cf, "BaseraData");
   const auth = await outputs(cf, "BaseraAuth");
   const maps = await outputs(cf, "BaseraMaps");
+  const flow = await outputs(cf, "BaseraWorkflow");
   const key = await new LocationClient({ region: REGION }).send(
     new DescribeKeyCommand({ KeyName: maps.MapKeyName }),
   );
@@ -42,6 +43,11 @@ async function main() {
     USER_POOL_ID: auth.UserPoolId!,
     WEB_CLIENT_ID: auth.WebClientId!,
     API_PORT: "4000",
+    STATE_MACHINE_ARN: flow.StateMachineArn!,
+    WORK_ACTIVITY_ARN: flow.WorkActivityArn!,
+    AWAIT_ACTIVITY_ARN: flow.AwaitActivityArn!,
+    // Kept from the existing .env: where escalation emails go.
+    ...(process.env.ALERT_EMAIL ? { ALERT_EMAIL: process.env.ALERT_EMAIL } : {}),
   };
   const web = {
     NEXT_PUBLIC_API_URL: "http://localhost:4000",

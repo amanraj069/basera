@@ -10,6 +10,8 @@ import { CognitoJwtVerifier } from "aws-jwt-verify";
 import * as publicApi from "../functions/public/handler";
 import * as pinApi from "../functions/pin/handler";
 import * as audioApi from "../functions/audio/handler";
+import * as decideApi from "../functions/decide/handler";
+import { SFNClient } from "@aws-sdk/client-sfn";
 
 const useTest = process.argv.includes("--test");
 const table = useTest ? process.env.TEST_TABLE_NAME : process.env.TABLE_NAME;
@@ -20,6 +22,12 @@ if (!table) throw new Error("Set TABLE_NAME and TEST_TABLE_NAME, see pnpm env:wr
 const publicDeps = publicApi.defaultDeps(table);
 const pinDeps = pinApi.defaultDeps(table);
 const audioDeps = { ...audioApi.defaultDeps(), data: publicDeps };
+const decideDeps = {
+  ddb: pinDeps.ddb,
+  sfn: new SFNClient({ region: "ap-south-1" }),
+  table,
+  now: () => new Date(),
+};
 const verifier = CognitoJwtVerifier.create({
   userPoolId: process.env.USER_POOL_ID!,
   clientId: process.env.WEB_CLIENT_ID!,
@@ -65,7 +73,7 @@ const server = createServer(async (req, res) => {
   try {
     if (url.pathname === "/health") return send(res, { statusCode: 200, body: '{"ok":true}' });
     if (url.pathname === "/audio") return send(res, await audioApi.route(audioDeps, event));
-    if (url.pathname.startsWith("/stops/")) {
+    if (url.pathname.startsWith("/stops/") || url.pathname === "/decisions") {
       const token = req.headers.authorization?.replace(/^Bearer /, "");
       if (!token) return send(res, { statusCode: 401, body: '{"error":"sign in"}' });
       try {
@@ -74,6 +82,7 @@ const server = createServer(async (req, res) => {
       } catch {
         return send(res, { statusCode: 401, body: '{"error":"sign in"}' });
       }
+      if (url.pathname === "/decisions") return send(res, await decideApi.route(decideDeps, event));
       return send(res, await pinApi.route(pinDeps, event));
     }
     return send(res, await publicApi.route(publicDeps, event));

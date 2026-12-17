@@ -15,6 +15,7 @@ export const keys = {
   }),
   freeBeds: (code: string, date: string): Key => ({ PK: `SHELTER#${code}`, SK: `BEDS#${date}` }),
   nightRun: (date: string): Key => ({ PK: `NIGHT#${date}`, SK: "META" }),
+  van: (date: string, van: number): Key => ({ PK: `NIGHT#${date}`, SK: `VAN#${van}` }),
   stop: (date: string, van: number, stop: number): Key => ({
     PK: `NIGHT#${date}`,
     SK: `VAN#${van}#STOP#${pad2(stop)}`,
@@ -30,6 +31,8 @@ export const keys = {
   }),
   token: (key: string): Key => ({ PK: `TOKEN#${key}`, SK: "META" }),
   harvest: (iso: string): Key => ({ PK: "HARVEST", SK: iso }),
+  // Which shelter a caretaker account looks after. Holds no name or phone.
+  user: (username: string): Key => ({ PK: `USER#${username}`, SK: "META" }),
 };
 
 // GSI1 lists shelters by zone.
