@@ -205,8 +205,10 @@ function Control() {
             {data.stops.length === 0 ? (
               <>
                 <div className="flex items-center border-b border-line px-4 py-3">{stopsHead}</div>
-                <div className="flex items-center gap-4 p-4 max-sm:flex-col max-sm:items-start">
-                  <div className={`h-[84px] w-[148px] ${TILE}`}>
+                <div className="flex items-center gap-4 p-4 max-sm:flex-col max-sm:items-stretch">
+                  <div
+                    className={`h-[84px] w-[148px] max-sm:aspect-[16/9] max-sm:h-auto max-sm:w-full ${TILE}`}
+                  >
                     <Vignette id="report" />
                   </div>
                   <div className="flex min-w-0 flex-col gap-1">

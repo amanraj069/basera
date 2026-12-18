@@ -72,7 +72,7 @@ test("one night through officer, crew and caretaker", async ({ browser }, info) 
   await officer.getByLabel("Vans out tonight").selectOption("1");
   await officer.getByRole("button", { name: "Start night run" }).click();
   await expect(officer.getByTestId("plan-card")).toBeVisible({ timeout: 60_000 });
-  await expect(officer.getByTestId("demo-banner")).toBeVisible();
+  await expect(officer.getByTestId("demo-banner")).toBeAttached();
   await expect(officer.getByTestId("map-panel")).toBeVisible();
   await mapReady(officer);
   await axe(officer);

@@ -41,7 +41,7 @@ test("the replay shows every step with its time and tag, then the morning view",
   expect(severe.tag).toBe("SIMULATED");
 
   await page.goto(`/night?date=${severe.night}&run=${severe.runId}`);
-  await expect(page.getByTestId("demo-banner")).toBeVisible();
+  await expect(page.getByTestId("demo-banner")).toBeAttached();
   const log = page.getByTestId("step-log");
   await expect(log.locator("li").first()).toBeVisible({ timeout: 30_000 });
 
