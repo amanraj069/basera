@@ -34,20 +34,19 @@ export function ReportNotes() {
   const still = useReducedMotion();
   return (
     <aside aria-labelledby="notes-label" className="card flex h-full flex-col gap-5 p-5">
-      <div className="flex items-center gap-4 max-lg:flex-col max-lg:items-start">
-        <div className="h-[108px] w-[192px] shrink-0 overflow-hidden rounded-panel bg-brand-tint shadow-[var(--highlight),0_0_0_1px_var(--line)] max-lg:aspect-[16/9] max-lg:h-auto max-lg:w-full">
-          <Vignette id="report" />
-        </div>
-        <div>
-          <p className="type-label text-text-2">
-            <T en="Private by design" hi="निजता पहले" />
-          </p>
-          <h2 id="notes-label" className="type-heading mt-1 text-balance">
-            <T en="What happens to this report" hi="इस सूचना का क्या होता है" />
-          </h2>
-        </div>
+      {/* The drawing takes what height the window can spare. */}
+      <div className="h-[clamp(96px,calc(100dvh-620px),220px)] w-full shrink-0 overflow-hidden rounded-panel bg-brand-tint shadow-[var(--highlight),0_0_0_1px_var(--line)] max-lg:aspect-[16/9] max-lg:h-auto">
+        <Vignette id="report" />
       </div>
-      <ul className="flex flex-col gap-4">
+      <div>
+        <p className="type-label text-text-2">
+          <T en="Private by design" hi="निजता पहले" />
+        </p>
+        <h2 id="notes-label" className="type-heading mt-1 text-balance">
+          <T en="What happens to this report" hi="इस सूचना का क्या होता है" />
+        </h2>
+      </div>
+      <ul className="flex flex-1 flex-col justify-evenly gap-4">
         {NOTES.map((n, i) => (
           <li key={n.t.en} className="flex items-start gap-3">
             {/* The snow crystal turns and lights up, one after the other. */}

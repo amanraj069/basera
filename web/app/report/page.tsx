@@ -21,7 +21,7 @@ const ReportMap = dynamic(() => import("@/components/ReportMap").then((m) => m.R
   ssr: false,
   loading: () => (
     <div className={`relative ${MAP_HEIGHT}`}>
-      <Skeleton className="h-full w-full rounded-tile" />
+      <Skeleton className="absolute inset-0 rounded-tile" />
       <MapLoadingChip />
     </div>
   ),
@@ -113,7 +113,7 @@ export default function ReportPage() {
   return (
     <>
       <SiteHeader />
-      <main>
+      <main className="flex min-h-[calc(100dvh-65px)] flex-col">
         <header
           className={`${CONTAINER} flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pt-10 max-sm:pt-7`}
         >
@@ -133,14 +133,14 @@ export default function ReportPage() {
             <T fixed en="Call 112" hi="112 पर कॉल करें" />
           </a>
         </header>
-        <div className={`${CONTAINER} pb-16`}>
-          <div className="mt-5 grid grid-cols-[minmax(0,1fr)_380px] items-stretch gap-5 max-lg:grid-cols-1">
-            <div className="min-w-0">
+        <div className={`${CONTAINER} flex flex-1 flex-col pb-10`}>
+          <div className="mt-5 grid flex-1 grid-cols-[minmax(0,1fr)_380px] items-stretch gap-5 max-lg:grid-cols-1">
+            <div className="flex min-w-0 flex-col">
               {status === "sent" ? (
                 <ReportSent people={people} rounded={rounded} onAnother={another} />
               ) : (
                 <form
-                  className="card flex flex-col gap-3 p-3 max-sm:p-2.5"
+                  className="card flex flex-1 flex-col gap-3 p-3 max-sm:p-2.5"
                   onSubmit={(e) => {
                     e.preventDefault();
                     void send();
@@ -232,7 +232,10 @@ export default function ReportPage() {
                         <T en="People" hi="लोग" />
                       </legend>
                       <div className="flex flex-col max-sm:flex-row max-sm:items-center max-sm:justify-between">
-                        <span aria-hidden="true" className="type-label pb-1.5 max-sm:pb-0">
+                        <span
+                          aria-hidden="true"
+                          className="type-label mb-1.5 block h-5 leading-5 max-sm:mb-0"
+                        >
                           <T en="People" hi="लोग" />
                         </span>
                         {/* One joined control, as on the home page. */}
@@ -278,7 +281,7 @@ export default function ReportPage() {
                     </fieldset>
 
                     <div className="min-w-0">
-                      <label htmlFor="landmark" className="type-label">
+                      <label htmlFor="landmark" className="type-label block h-5 leading-5">
                         <T en="Landmark" hi="निशानी" />
                       </label>
                       <input
@@ -315,7 +318,7 @@ export default function ReportPage() {
                       </p>
                     </div>
 
-                    <div className="flex flex-col pt-6 max-sm:pt-0">
+                    <div className="flex flex-col pt-[26px] max-sm:pt-0">
                       <PrimaryButton
                         type="submit"
                         disabled={status === "sending" || mapStatus !== "ready"}

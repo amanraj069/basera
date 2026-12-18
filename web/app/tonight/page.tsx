@@ -29,7 +29,7 @@ export default function TonightPage() {
   return (
     <>
       <SiteHeader />
-      <main>
+      <main className="flex min-h-[calc(100dvh-65px)] flex-col">
         {/* The head holds the cold check. The total sits on the shelter panel. */}
         <CompactHead
           title={<T en="Free beds tonight" hi="आज रात के खाली बिस्तर" />}
@@ -47,8 +47,8 @@ export default function TonightPage() {
             )
           }
         />
-        <div className={CONTAINER}>
-          <div className="mt-7 grid grid-cols-[minmax(0,1fr)_368px] items-stretch gap-6 pb-20 max-lg:grid-cols-1">
+        <div className={`${CONTAINER} flex flex-1 flex-col`}>
+          <div className="mt-7 grid flex-1 grid-cols-[minmax(0,1fr)_368px] items-stretch gap-6 pb-10 max-lg:grid-cols-1">
             <div className="flex min-w-0 flex-col">
               {failed ? (
                 <ErrorState>

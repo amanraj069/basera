@@ -83,13 +83,14 @@ function Shelter() {
       return (
         <div className="flex flex-col gap-6" data-testid="loading">
           <ScreenHeadSkeleton />
-          <Skeleton className="mx-auto h-[300px] w-full max-w-[920px] rounded-panel" />
+          <Skeleton className="h-[300px] w-full rounded-panel" />
         </div>
       );
     if (!data.shelter)
       return (
-        <div className="mx-auto w-full max-w-[920px]">
+        <div className="flex w-full flex-1 flex-col">
           <SceneEmpty
+            fill
             scene="bed"
             title={<T en="No shelter on this account" hi="इस खाते पर कोई आश्रय नहीं" />}
           >
@@ -146,7 +147,7 @@ function Shelter() {
         )}
         {!live ? (
           <>
-            {oops && <div className="mx-auto w-full max-w-[920px]">{oops}</div>}
+            {oops}
             <FreeBedsEntry
               key={`${beds?.freeBeds ?? "none"}-${beds?.tag ?? "none"}`}
               start={beds?.freeBeds ?? 0}
@@ -330,7 +331,9 @@ function Shelter() {
     <>
       {demo && <DemoBanner />}
       <TopBar night={data?.night} role={<T fixed en="Caretaker" hi="देखभालकर्ता" />} />
-      <main className={`${SHELL} flex flex-col gap-6 pt-6 pb-20`}>{body}</main>
+      <main className={`${SHELL} flex min-h-[calc(100dvh-56px)] flex-col gap-6 pt-6 pb-6`}>
+        {body}
+      </main>
     </>
   );
 }
