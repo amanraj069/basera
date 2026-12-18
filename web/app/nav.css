@@ -1,0 +1,24 @@
+/* Feedback while the next page loads. */
+.nav-bar {
+  transform-origin: left;
+  animation: nav-bar 6s cubic-bezier(0.1, 0.8, 0.2, 1) forwards;
+  box-shadow: 0 0 10px var(--glow);
+}
+@keyframes nav-bar {
+  0% {
+    transform: scaleX(0.06);
+  }
+  100% {
+    transform: scaleX(0.92);
+  }
+}
+a[aria-busy="true"] {
+  opacity: 0.72;
+  cursor: progress;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-bar {
+    animation: none;
+    transform: scaleX(0.6);
+  }
+}
