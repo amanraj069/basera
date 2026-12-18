@@ -60,12 +60,13 @@ const CSS = `
   78%, 92% { opacity: 1; transform: translateY(0) scale(1); }
   97%, 100% { opacity: 0; transform: translateY(-6px) scale(1); }
 }
-.si-snow { animation: si-snow 7s linear infinite; }
+.si-snow { animation: si-snow 11s linear infinite; }
 @keyframes si-snow {
-  0% { transform: translate(0,-30px); opacity: 0; }
-  12% { opacity: .9; }
-  85% { opacity: .9; }
-  100% { transform: translate(-22px,330px); opacity: 0; }
+  0% { transform: translate(0,0); opacity: 0; }
+  8% { opacity: .9; }
+  90% { opacity: .9; }
+  100% { transform: translate(-50px,860px); opacity: 0; }
+}
 }
 .si-star { animation: si-star 3.4s ease-in-out infinite; }
 @keyframes si-star { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
@@ -86,29 +87,20 @@ const CSS = `
 }
 `;
 
-const SNOW: [number, number, number, number][] = [
-  [40, 30, 2.2, 0],
-  [96, 60, 1.6, 1.3],
-  [150, 20, 2, 2.9],
-  [214, 50, 1.5, 4.4],
-  [270, 10, 2.2, 0.7],
-  [322, 44, 1.6, 3.6],
-  [380, 24, 2, 5.5],
-  [436, 56, 1.5, 2.1],
-  [492, 16, 2.1, 6.2],
-  [536, 40, 1.6, 1],
-  [120, 0, 1.4, 5],
-  [300, 0, 1.4, 6.6],
-  [460, 0, 1.8, 4],
-];
-const STARS: [number, number, number][] = [
-  [60, 44, 0],
-  [130, 26, 1.2],
-  [226, 58, 2.1],
-  [318, 30, 0.6],
-  [372, 70, 2.8],
-  [520, 96, 1.6],
-];
+// Snow across the whole panel, not just the middle: x, size, delay, seconds.
+// The numbers come from the index, so the server and the browser agree.
+const SNOW: [number, number, number, number][] = Array.from({ length: 44 }, (_, i) => [
+  ((i * 151) % 1100) - 270,
+  1.3 + ((i * 7) % 5) * 0.28,
+  ((i * 37) % 120) / 10,
+  9 + ((i * 13) % 6),
+]);
+// Stars across the whole sky: x, y, delay.
+const STARS: [number, number, number][] = Array.from({ length: 22 }, (_, i) => [
+  ((i * 197) % 1060) - 250,
+  ((i * 83) % 330) - 210,
+  ((i * 29) % 34) / 10,
+]);
 // Far towers: x, top, width, then the lit windows as [dx, dy, delay].
 const TOWERS: [number, number, number, [number, number, number][]][] = [
   [
@@ -142,6 +134,32 @@ const TOWERS: [number, number, number, [number, number, number][]][] = [
     ],
   ],
   [530, 180, 26, [[8, 16, 0.2]]],
+  [-262, 186, 30, [[9, 18, 1.8]]],
+  [
+    -214,
+    158,
+    36,
+    [
+      [8, 22, 0.5],
+      [22, 56, 2.9],
+    ],
+  ],
+  [-150, 192, 28, [[9, 16, 3.3]]],
+  [-96, 170, 32, [[8, 30, 1.2]]],
+  [-40, 200, 26, []],
+  [
+    590,
+    162,
+    34,
+    [
+      [9, 20, 2.4],
+      [20, 48, 0.8],
+    ],
+  ],
+  [644, 190, 28, [[8, 18, 3]]],
+  [700, 168, 36, [[10, 26, 1.4]]],
+  [760, 196, 30, [[9, 14, 2]]],
+  [818, 176, 32, []],
 ];
 
 export function SignInScene({ className = "" }: { className?: string }) {
@@ -395,13 +413,13 @@ export function SignInScene({ className = "" }: { className?: string }) {
 
       {/* The snow coming down. */}
       <g fill="var(--glow)">
-        {SNOW.map(([cx, cy, r, d]) => (
+        {SNOW.map(([cx, r, d, t], i) => (
           <circle
-            key={`${cx}-${cy}`}
+            key={i}
             className="si-snow"
-            style={{ animationDelay: `${-d}s` }}
+            style={{ animationDelay: `${-d}s`, animationDuration: `${t}s` }}
             cx={cx}
-            cy={cy}
+            cy={-250}
             r={r}
           />
         ))}
