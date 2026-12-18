@@ -17,25 +17,22 @@ import { T, W } from "@/components/T";
 export const PANEL =
   "rounded-panel bg-surface shadow-[var(--highlight),0_0_0_1px_var(--line),var(--sh-xs),0_4px_12px_-6px_rgba(16,42,68,0.08)]";
 
-// Runs across every Blanket Run screen that shows seeded stock.
+// Marks seeded stock as SIMULATED on every Blanket Run screen. Like the other
+// data tags it stays in the markup for screen readers and is not drawn.
 export function StockBanner() {
   return (
-    <div
-      role="note"
-      data-testid="demo-banner"
-      className="type-label flex min-h-8 items-center justify-center bg-primary px-4 py-1.5 text-center font-[400] text-on-primary/75"
-    >
+    <div role="note" data-testid="demo-banner" className="sr-only">
       <T
         en={
           <>
-            <span className="font-[500] text-on-primary">Simulated stock.</span> Collection points
-            and starting bundles are SIMULATED. Shelter asks are set by caretakers.
+            <span>Simulated stock.</span> Collection points and starting bundles are SIMULATED.
+            Shelter asks are set by caretakers.
           </>
         }
         hi={
           <>
-            <span className="font-[500] text-on-primary">सिम्युलेटेड स्टॉक।</span> संग्रह केंद्र और शुरुआती बंडल
-            सिम्युलेटेड हैं। रैन बसेरों की माँग देखभालकर्ता दर्ज करते हैं।
+            <span>सिम्युलेटेड स्टॉक।</span> संग्रह केंद्र और शुरुआती बंडल सिम्युलेटेड हैं। रैन बसेरों की माँग देखभालकर्ता दर्ज
+            करते हैं।
           </>
         }
       />
