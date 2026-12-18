@@ -165,6 +165,14 @@ test("one night through officer, crew and caretaker", async ({ browser }, info) 
   await axe(officer);
   await shot(officer, "control-closed", theme);
 
+  // The closed night opens its replay and morning view.
+  await officer.getByRole("link", { name: "Morning view and replay" }).click();
+  await expect(officer.getByTestId("step-log").getByText("Medical handoff").first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(officer.getByTestId("step-log").getByText("Refused, family").first()).toBeVisible();
+  await expect(officer.getByTestId("hotspot-table")).toContainText("Family");
+
   await desk.close();
   await phone.close();
 });

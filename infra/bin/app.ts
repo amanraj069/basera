@@ -5,6 +5,7 @@ import { ApiStack } from "../lib/api-stack";
 import { AuthStack } from "../lib/auth-stack";
 import { DataStack } from "../lib/data-stack";
 import { MapsStack } from "../lib/maps-stack";
+import { OpsStack } from "../lib/ops-stack";
 import { WebStack } from "../lib/web-stack";
 import { WorkflowStack } from "../lib/workflow-stack";
 
@@ -21,5 +22,6 @@ new ApiStack(app, "BaseraApi", { env, userPool: auth.userPool, webClient: auth.w
 new WebStack(app, "BaseraWeb", { env });
 new MapsStack(app, "BaseraMaps", { env, referers: ["http://localhost:3000/*"] });
 new WorkflowStack(app, "BaseraWorkflow", { env, alertEmail: process.env.ALERT_EMAIL });
+new OpsStack(app, "BaseraOps", { env });
 
 Validations.of(app).addPlugins(new AwsSolutionsChecks(app, { verbose: true }));

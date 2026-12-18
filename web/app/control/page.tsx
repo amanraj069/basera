@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import useSWR from "swr";
 import { istTime } from "@/lib/api";
@@ -182,6 +183,14 @@ function RightPanel({
     return (
       <>
         {run?.outcome && <TallyCard outcome={run.outcome} tag={run.outcomeTag ?? "LIVE"} />}
+        {run?.outcome && run.runId && (
+          <Link
+            href={`/night?date=${data.night}&run=${encodeURIComponent(run.runId)}`}
+            className="type-body-sm self-start rounded-control underline underline-offset-4"
+          >
+            Morning view and replay
+          </Link>
+        )}
         <StartRun
           busy={busy}
           onStart={(body) => act(() => postAuthed("/night/start", body), "Night run started.")}

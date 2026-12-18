@@ -13,6 +13,7 @@ import * as audioApi from "../functions/audio/handler";
 import * as decideApi from "../functions/decide/handler";
 import * as demoApi from "../functions/demo/handler";
 import * as nightApi from "../functions/night/handler";
+import * as replayApi from "../functions/replay/handler";
 import { SFNClient } from "@aws-sdk/client-sfn";
 
 const useTest = process.argv.includes("--test");
@@ -37,6 +38,7 @@ const nightDeps = {
   // Short lived links to the crew briefing audio in the raw bucket.
   sign: (key: string) => audioDeps.sign(audioDeps.bucket, key),
 };
+const replayDeps = { ddb: pinDeps.ddb, s3: audioDeps.s3, table, bucket: audioDeps.bucket };
 const SIGNED_IN = /^\/(stops\/|decisions$|night($|\/)|crew\/|shelter\/)/;
 const verifier = CognitoJwtVerifier.create({
   userPoolId: process.env.USER_POOL_ID!,
@@ -84,6 +86,8 @@ const server = createServer(async (req, res) => {
   try {
     if (url.pathname === "/health") return send(res, { statusCode: 200, body: '{"ok":true}' });
     if (url.pathname === "/audio") return send(res, await audioApi.route(audioDeps, event));
+    if (/^\/replays?(\/|$)/.test(url.pathname))
+      return send(res, await replayApi.route(replayDeps, event));
     if (url.pathname === "/demo/session") return send(res, await demoApi.route(demoDeps, event));
     if (SIGNED_IN.test(url.pathname)) {
       const token = req.headers.authorization?.replace(/^Bearer /, "");

@@ -19,6 +19,7 @@ import { PollyClient } from "@aws-sdk/client-polly";
 import { S3Client } from "@aws-sdk/client-s3";
 import { bedrockWriter, writeBriefing, type BriefingInput } from "../functions/briefing/handler";
 import { buildPlan, type PlanInput } from "../functions/plan/handler";
+import { saveReplay } from "../functions/replay/handler";
 import { tally, type TallyInput } from "../functions/tally/handler";
 import {
   reassign,
@@ -89,9 +90,22 @@ export async function runWork(input: WorkInput): Promise<unknown> {
       // Kept short in the workflow history. The full text is on the VAN item.
       return { source: b.source, planted: b.planted, problems: b.problems };
     }
-    case "tally":
-      checkTable(input.table);
-      return tally({ ddb, sfn, now }, input as unknown as TallyInput);
+    case "tally": {
+      const table = checkTable(input.table);
+      const result = await tally({ ddb, sfn, now }, input as unknown as TallyInput);
+      // Keep the closed night replayable. A failed save never fails the tally.
+      if (result.stale) return result;
+      try {
+        const saved = await saveReplay(
+          { ddb, s3: new S3Client({ region: REGION }), table, bucket: process.env.RAW_BUCKET! },
+          result.night,
+        );
+        log("replay saved", { key: saved?.key });
+      } catch (err) {
+        log("replay not saved", { error: (err as Error).message });
+      }
+      return result;
+    }
     default:
       throw new Error(`unknown op ${input.op}`);
   }
