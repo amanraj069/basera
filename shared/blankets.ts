@@ -91,3 +91,36 @@ export function boardTotals(
   }
   return totals;
 }
+
+// Made up first names for the ready made volunteer accounts, so the honours
+// board reads like one in the demo. They belong to no real person and are
+// never stored. A real volunteer would still be only an account id.
+export const DEMO_VOLUNTEER_NAMES: Record<string, { en: string; hi: string }> = {
+  volunteer1: { en: "Asha", hi: "आशा" },
+  volunteer2: { en: "Imran", hi: "इमरान" },
+};
+
+// The honours board. Counted from delivered bundles only, never a stored
+// score, so it cannot drift from the stock. A carrier is a seeded account id
+// and is shown as a number. A donor leaves no identity at all, so gifts are
+// counted by the collection point they were left at.
+export function honours(
+  bundles: Pick<Bundle, "status" | "size" | "volunteer" | "point" | "tag">[],
+) {
+  const carriers = new Map<string, { bundles: number; items: number }>();
+  const gifts = new Map<string, { bundles: number; items: number }>();
+  const add = (m: typeof carriers, k: string, size: number) => {
+    const row = m.get(k) ?? { bundles: 0, items: 0 };
+    m.set(k, { bundles: row.bundles + 1, items: row.items + size });
+  };
+  for (const b of bundles) {
+    if (b.status === "DELIVERED" && b.volunteer) add(carriers, b.volunteer, b.size);
+    // Only a bundle a donor left counts as a gift. Seeded stock does not.
+    if (b.tag === "LIVE" && b.status !== "MISSING") add(gifts, b.point, b.size);
+  }
+  const ranked = (m: typeof carriers) =>
+    [...m.entries()]
+      .map(([id, row]) => ({ id, ...row }))
+      .sort((a, b) => b.items - a.items || b.bundles - a.bundles || a.id.localeCompare(b.id));
+  return { carriers: ranked(carriers), gifts: ranked(gifts) };
+}

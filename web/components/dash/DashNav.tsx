@@ -60,7 +60,6 @@ const WORK: Record<Role, { name: Words; icon: IconName; items: Item[] }> = {
 const SITE: Item[] = [
   { href: "/tonight", icon: "night", name: { en: "Free beds tonight", hi: "आज रात खाली बिस्तर" } },
   { href: "/blankets", icon: "people", name: { en: "Blanket Run", hi: "कंबल सेवा" } },
-  { href: "/night", icon: "play", name: { en: "Night replay", hi: "रात का रीप्ले" } },
 ];
 
 const ROW =

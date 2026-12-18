@@ -19,7 +19,9 @@
     "seed:test": "tsx --env-file-if-exists=.env scripts/seed-test-table.ts",
     "e2e": "pnpm --filter @basera/web e2e",
     "worker": "tsx --env-file-if-exists=.env scripts/worker.ts",
-    "demo:night": "tsx --env-file-if-exists=.env scripts/demo-night.ts"
+    "demo:night": "tsx --env-file-if-exists=.env scripts/demo-night.ts",
+    "demo:history": "tsx --env-file-if-exists=.env scripts/demo-history.ts",
+    "demo:blankets": "tsx --env-file-if-exists=.env scripts/demo-blankets.ts"
   },
   "devDependencies": {
     "@aws-sdk/client-cloudformation": "^3.1192.0",
