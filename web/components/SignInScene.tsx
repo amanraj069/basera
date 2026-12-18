@@ -165,7 +165,7 @@ const TOWERS: [number, number, number, [number, number, number][]][] = [
 export function SignInScene({ className = "" }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 560 400"
+      viewBox="80 0 560 400"
       className={`si overflow-visible ${className}`}
       fill="none"
       role="img"
