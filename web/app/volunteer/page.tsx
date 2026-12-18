@@ -98,7 +98,8 @@ function Volunteer() {
     }
   }
 
-  const open = data?.points.filter((p) => p.bundles.some((b) => b.status === "AVAILABLE")) ?? [];
+  const open =
+    data?.points.filter((p) => (p.bundles ?? []).some((b) => b.status === "AVAILABLE")) ?? [];
   const body = (() => {
     if (error && !data)
       return (
@@ -201,7 +202,7 @@ function Volunteer() {
                   <p className="type-caption mt-0.5 text-text-2">{p.landmark}</p>
                 </div>
                 <ul>
-                  {p.bundles
+                  {(p.bundles ?? [])
                     .filter((b) => b.status === "AVAILABLE")
                     .map((b) => (
                       <BundleRow

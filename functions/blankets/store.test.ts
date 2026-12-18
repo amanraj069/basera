@@ -261,7 +261,27 @@ describe("the count at pickup", () => {
     expect(await getRun(deps, "volunteer1")).toBeUndefined();
     const out = await board(deps, NIGHT);
     expect(out.totals.waiting).toBe(30);
-    expect(out.points[0]!.bundles.map((b) => b.id)).toEqual(["b2", "b3"]);
+    expect(out.points[0]!.bundles!.map((b) => b.id)).toEqual(["b2", "b3"]);
+  });
+
+  it("keeps the stock at each point off the public board", async () => {
+    const { deps } = setup();
+    const open = await board(deps, NIGHT, false);
+    expect(open.points.length).toBeGreaterThan(0);
+    expect(open.points.every((p) => !("bundles" in p))).toBe(true);
+    expect(open.totals.waiting).toBeGreaterThan(0);
+  });
+
+  it("lists a carrier on the honours board without the account id", async () => {
+    const { deps } = setup();
+    await claim(deps, NIGHT, "volunteer1", "kg", "b1");
+    await pickup(deps, NIGHT, "volunteer1");
+    await deliver(deps, NIGHT, "volunteer1");
+    const out = await board(deps, NIGHT, false);
+    expect(out.honours.carriers).toEqual([
+      { number: 1, name: { en: "Asha", hi: "आशा" }, bundles: 1, items: 10 },
+    ]);
+    expect(JSON.stringify(out.honours)).not.toContain("volunteer1");
   });
 
   it("never grows a bundle past what was listed", async () => {
@@ -278,7 +298,7 @@ describe("a donor leaving a bundle", () => {
     const { track, id } = await give(deps, "kg", "blanket", 5);
     const out = await board(deps, NIGHT);
     expect(out.totals.waiting).toBe(45);
-    expect(out.points[0]!.bundles.find((b) => b.id === id)!.tag).toBe("LIVE");
+    expect(out.points[0]!.bundles!.find((b) => b.id === id)!.tag).toBe("LIVE");
     expect(JSON.stringify(out)).not.toContain(track);
 
     expect((await tracked(deps, track))!.status).toBe("AVAILABLE");

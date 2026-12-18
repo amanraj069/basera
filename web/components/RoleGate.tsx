@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useSession, type Role, type Session } from "@/lib/session";
+import { useEffect, useState, type ReactNode } from "react";
+import { signInAs, useSession, type Role, type Session } from "@/lib/session";
 import { Skeleton } from "./States";
 import { T } from "./T";
 import { SiteHeader } from "./SiteHeader";
@@ -15,15 +15,37 @@ const ROLE_WORDS: Record<Role, { en: string; hi: string }> = {
   volunteer: { en: "a Blanket Run volunteer", hi: "कंबल सेवा के स्वयंसेवक" },
 };
 
-// Shows the screen only to the role it is for. Anyone else gets every
-// team screen one click away, never a dead end.
+// The ready made account for each role.
+const ACCOUNT: Record<Role, string> = {
+  officer: "officer1",
+  crew: "crew1",
+  caretaker: "caretaker1",
+  volunteer: "volunteer1",
+};
+
+// Shows the screen only to the role it is for. A visitor who follows a link
+// here, such as Carry a bundle, is signed in with that role's ready made
+// account, so there is no extra step. If that fails they get every team
+// screen one click away, never a dead end.
 export function RoleGate({ role, children }: { role: Role; children: (s: Session) => ReactNode }) {
   const { session, ready } = useSession();
+  const [failed, setFailed] = useState(false);
+  const wrong = ready && session?.role !== role;
+  useEffect(() => {
+    if (!wrong || failed) return;
+    let live = true;
+    signInAs(ACCOUNT[role]).catch(() => {
+      if (live) setFailed(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [wrong, failed, role]);
   if (ready && session?.role === role) return <>{children(session)}</>;
   return (
     <>
       <SiteHeader />
-      {ready ? (
+      {failed ? (
         <SignInPanel
           note={
             <T

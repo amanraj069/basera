@@ -23,6 +23,8 @@ import {
   boardTotals,
   CLAIM_HOLD_MS,
   DEMO_CLAIM_HOLD_MS,
+  DEMO_VOLUNTEER_NAMES,
+  honours,
   MAX_ASK,
   MAX_GIFT,
   type Bundle,
@@ -117,7 +119,9 @@ async function handedOut(deps: Deps, night: string) {
     .reduce((sum, s) => sum + (s.people ?? 0), 0);
 }
 
-export async function board(deps: Deps, night: string) {
+// stock is false for the public board. How much waits at each street corner
+// is shown only to a signed in volunteer, who needs it to pick a bundle.
+export async function board(deps: Deps, night: string, stock = true) {
   await releaseExpired(deps, night);
   const [points, bundles, needs, street] = await Promise.all([
     listPoints(deps),
@@ -125,8 +129,29 @@ export async function board(deps: Deps, night: string) {
     listNeeds(deps, night),
     handedOut(deps, night),
   ]);
+  const board = honours(bundles);
+  const pointName = new Map(points.map((p) => [p.id, p]));
   return {
     night,
+    // Who carried the most, and where the most was given. No real names.
+    honours: {
+      carriers: board.carriers.slice(0, 10).map((c) => ({
+        // The account id stays on the server. A ready made account shows
+        // its made up demo name, anyone else only a number.
+        number: Number(c.id.replace(/\D/g, "")) || 0,
+        name: DEMO_VOLUNTEER_NAMES[c.id] ?? null,
+        bundles: c.bundles,
+        items: c.items,
+      })),
+      gifts: board.gifts.slice(0, 10).map((g) => ({
+        point: pointName.get(g.id)?.name ?? g.id,
+        pointHi: (pointName.get(g.id) as { nameHi?: string } | undefined)?.nameHi ?? null,
+        bundles: g.bundles,
+        items: g.items,
+      })),
+      // Seeded accounts carry seeded stock in the demo.
+      tag: "SIMULATED" as const,
+    },
     totals: boardTotals(bundles, night),
     handedOut: { blankets: street, tag: "LIVE" as const },
     points: points
@@ -137,10 +162,16 @@ export async function board(deps: Deps, night: string) {
         landmark: p.landmark,
         ...roundPoint(p),
         tag: p.tag,
-        bundles: bundles
-          .filter((b) => b.point === p.id && b.status !== "DELIVERED" && b.status !== "MISSING")
-          .sort((a, b) => a.id.localeCompare(b.id))
-          .map(publicBundle),
+        ...(stock
+          ? {
+              bundles: bundles
+                .filter(
+                  (b) => b.point === p.id && b.status !== "DELIVERED" && b.status !== "MISSING",
+                )
+                .sort((a, b) => a.id.localeCompare(b.id))
+                .map(publicBundle),
+            }
+          : {}),
       }))
       .sort((a, b) => a.name.localeCompare(b.name)),
     needs: needs
@@ -224,7 +255,9 @@ export async function route(deps: Deps, event: BlanketEvent) {
   const path = event.rawPath.replace(/\/$/, "");
   const night = nightOf(deps.now());
   if (path === "/blankets") {
-    return method === "GET" ? json(200, await board(deps, night)) : json(405, { error: "method" });
+    return method === "GET"
+      ? json(200, await board(deps, night, false))
+      : json(405, { error: "method" });
   }
 
   if (path === "/blankets/given" && method === "GET") {

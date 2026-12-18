@@ -24,7 +24,8 @@ export interface BoardPoint {
   lat: number;
   lng: number;
   tag: Tag;
-  bundles: BoardBundle[];
+  // Only a signed in volunteer is sent the stock at a point.
+  bundles?: BoardBundle[];
 }
 export interface BoardNeed {
   code: string;
@@ -35,8 +36,19 @@ export interface BoardNeed {
   onTheWay: number;
   tag: Tag;
 }
+export interface Honours {
+  carriers: {
+    number: number;
+    name: { en: string; hi: string } | null;
+    bundles: number;
+    items: number;
+  }[];
+  gifts: { point: string; pointHi: string | null; bundles: number; items: number }[];
+  tag: Tag;
+}
 export interface Board {
   night: string;
+  honours?: Honours;
   totals: { waiting: number; onTheWay: number; delivered: number };
   handedOut: { blankets: number; tag: Tag };
   points: BoardPoint[];
