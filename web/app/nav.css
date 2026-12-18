@@ -22,3 +22,45 @@ a[aria-busy="true"] {
     transform: scaleX(0.6);
   }
 }
+
+/* Bottom sheets slide up and away, and the page dims with them. */
+dialog.sheet[open] {
+  animation: sheet-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+dialog.sheet[open]::backdrop {
+  animation: dim-in 0.24s ease-out;
+}
+dialog.sheet[data-closing] {
+  animation: sheet-out 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+dialog.sheet[data-closing]::backdrop {
+  animation: dim-out 0.2s ease-in forwards;
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes dim-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dim-out {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.sheet[open],
+  dialog.sheet[open]::backdrop,
+  dialog.sheet[data-closing],
+  dialog.sheet[data-closing]::backdrop {
+    animation: none;
+  }
+}

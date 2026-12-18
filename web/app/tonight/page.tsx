@@ -172,8 +172,8 @@ function ReportSection({ data }: { data?: Tonight }) {
   const r = data?.reportsTonight;
   return (
     <section aria-labelledby="report-label" className={`${PANEL} flex flex-1 flex-col p-4`}>
-      <SceneTile id="report" className="aspect-[16/9] w-full" />
-      <h2 id="report-label" className="type-heading mt-4">
+      <SceneTile id="report" className="aspect-[16/9] w-full max-sm:hidden" />
+      <h2 id="report-label" className="type-heading mt-4 max-sm:mt-0">
         <T en="See someone sleeping outside in the cold?" hi="ठंड में किसी को बाहर सोते देखा?" />
       </h2>
       {r && (

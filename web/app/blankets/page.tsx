@@ -153,8 +153,8 @@ function Needs({ data }: { data: Board }) {
         </span>
       </div>
       {data.needs.length === 0 ? (
-        <div className="flex items-center gap-6 px-6 py-6 max-sm:flex-col max-sm:items-start max-sm:gap-3 max-sm:px-4">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-tint text-brand">
+        <div className="flex items-center gap-6 px-6 py-6 max-sm:flex-col max-sm:items-start max-sm:gap-3 max-sm:px-4 max-sm:py-4">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-tint text-brand max-sm:hidden">
             <Icon name="caretaker" size={24} />
           </span>
           <div className="min-w-0 flex-1">
