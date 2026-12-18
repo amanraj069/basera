@@ -42,7 +42,6 @@ const COLS = [
     head: { en: "Trust", hi: "भरोसा" },
     links: [
       { href: "/#privacy", en: "Privacy", hi: "निजता" },
-      { href: "/about#data", en: "Where the numbers come from", hi: "आँकड़े कहाँ से आते हैं" },
       { href: "/about", en: "How Basera works", hi: "बसेरा कैसे काम करता है" },
     ],
   },
@@ -52,9 +51,9 @@ const COLS = [
 export function SiteFooter() {
   return (
     <footer className="mt-[var(--space-section)] snap-end border-t border-line">
-      <div className={`${CONTAINER} pt-16 pb-10`}>
-        <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-8 max-md:grid-cols-2 max-sm:grid-cols-1">
-          <div>
+      <div className={`${CONTAINER} pt-16 pb-10 max-sm:pt-10 max-sm:pb-7`}>
+        <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-8 max-md:grid-cols-2 max-sm:gap-x-6 max-sm:gap-y-8">
+          <div className="max-sm:col-span-2">
             <Wordmark size={20} />
             <p className="type-body-sm mt-4 max-w-[30em] text-text-2">
               <T
@@ -62,7 +61,7 @@ export function SiteFooter() {
                 hi="रात भर ठहरने की जगह। बसेरा स्वतंत्र है और DUSIB या किसी सरकारी संस्था से जुड़ा नहीं है।"
               />
             </p>
-            <p className="type-caption mt-3 text-text-3">
+            <p className="type-caption mt-3 text-text-3 max-sm:hidden">
               <T
                 en="Shelter data from the Delhi shelter board's public pages. Map outline from OpenStreetMap contributors. Weather from Open-Meteo."
                 hi="आश्रय की जानकारी दिल्ली आश्रय बोर्ड के सार्वजनिक पेजों से। नक्शे की रेखा OpenStreetMap योगदानकर्ताओं से। मौसम Open-Meteo से।"
@@ -70,7 +69,10 @@ export function SiteFooter() {
             </p>
           </div>
           {COLS.map((c) => (
-            <div key={c.head.en} className="type-body-sm flex flex-col items-start gap-2.5">
+            <div
+              key={c.head.en}
+              className="type-body-sm flex flex-col items-start gap-2.5 max-sm:gap-3 max-sm:last:col-span-2 max-sm:last:border-t max-sm:last:border-line max-sm:last:pt-6"
+            >
               <p className="type-label text-text">
                 <T fixed en={c.head.en} hi={c.head.hi} />
               </p>
@@ -86,7 +88,7 @@ export function SiteFooter() {
             </div>
           ))}
         </div>
-        <div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-6">
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-6 max-sm:mt-8 max-sm:pt-5">
           <p className="type-caption text-text-3">© 2026 Basera</p>
           <p className="type-caption flex items-center gap-5 text-text-2">
             <a

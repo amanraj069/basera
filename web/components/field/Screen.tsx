@@ -114,7 +114,7 @@ export function SceneEmpty({
 }) {
   return (
     <div
-      className={`${PANEL} flex items-center gap-8 p-6 max-lg:flex-col max-lg:items-stretch max-lg:gap-5 max-sm:p-4 ${fill ? "flex-1 justify-center lg:gap-14" : ""}`}
+      className={`${PANEL} flex items-center gap-8 p-6 max-lg:flex-col max-lg:items-stretch max-lg:gap-5 max-sm:p-4 ${fill ? "flex-1 justify-center max-lg:justify-start lg:gap-14" : ""}`}
     >
       <div
         className={`${TILE} max-lg:aspect-[16/9] max-lg:h-auto max-lg:w-full ${fill ? "aspect-[16/9] h-[clamp(180px,40dvh,340px)] shrink-0" : "h-[180px] w-[320px]"}`}

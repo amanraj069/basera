@@ -30,7 +30,7 @@ export function TopBar({
         </Link>
         {role && (
           <Link
-            href="/about#try"
+            href="/"
             title="Switch role"
             className="type-label inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-surface pr-2 pl-3 whitespace-nowrap text-text shadow-xs transition-colors duration-150 hover:border-line-strong"
           >
@@ -43,7 +43,9 @@ export function TopBar({
         </span>
         {centre && <span className="mx-auto hidden min-w-0 truncate lg:block">{centre}</span>}
         <span className="ml-auto flex items-center gap-2">
-          <LiveClock />
+          <span className="max-[460px]:hidden">
+            <LiveClock />
+          </span>
           <LangToggle />
           <ThemeToggle />
         </span>

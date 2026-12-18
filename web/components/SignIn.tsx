@@ -30,22 +30,22 @@ export function SignInPanel({ note }: { note?: ReactNode }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   return (
-    <main className="grid min-h-[calc(100dvh-65px)] grid-cols-2 max-lg:grid-cols-1">
+    <main className="grid min-h-[calc(100dvh-65px)] grid-cols-2 max-lg:grid-cols-1 max-lg:grid-rows-[auto_1fr] max-sm:min-h-[calc(100dvh-57px-60px)]">
       {/* The left half of the window, edge to edge and full height. */}
       <div
-        className={`relative flex flex-col justify-center gap-10 overflow-hidden bg-brand-tint py-8 pr-12 ${EDGE_L} max-lg:hidden`}
+        className={`relative flex flex-col justify-center gap-10 overflow-hidden bg-brand-tint py-8 pr-12 ${EDGE_L} max-lg:px-0 max-lg:py-0`}
       >
         <div className="relative grid justify-items-start">
-          <SignInScene className="h-auto max-h-[48dvh] w-full max-w-[600px]" />
+          <SignInScene className="h-auto max-h-[48dvh] w-full max-w-[600px] max-lg:mx-auto max-lg:h-[min(24dvh,200px)] max-lg:w-auto max-lg:max-w-none" />
         </div>
-        <div className="relative">
+        <div className="relative max-lg:hidden">
           <p className="type-h2 max-w-[13em] font-[300] tracking-[-0.03em]">
             <T en="One warm bed, one cold night at a time." hi="एक ठंडी रात, एक गर्म बिस्तर।" />
           </p>
         </div>
       </div>
       <div
-        className={`flex flex-col justify-center bg-surface py-8 pl-16 ${EDGE_R} max-lg:px-6 max-lg:py-8 max-sm:px-4`}
+        className={`flex flex-col justify-center bg-surface py-8 pl-16 ${EDGE_R} max-lg:px-6 max-lg:py-8 max-sm:justify-start max-sm:px-4 max-sm:py-6`}
       >
         <div className="w-full max-w-[520px] max-lg:mx-auto">
           <h1 className="type-h2 font-[300] tracking-[-0.03em]">

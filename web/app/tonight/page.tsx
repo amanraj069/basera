@@ -29,7 +29,7 @@ export default function TonightPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex min-h-[calc(100dvh-65px)] flex-col">
+      <main className="flex flex-col sm:min-h-[calc(100dvh-65px)]">
         {/* The head holds the cold check. The total sits on the shelter panel. */}
         <CompactHead
           title={<T en="Free beds tonight" hi="आज रात के खाली बिस्तर" />}
@@ -102,9 +102,9 @@ function Loading() {
 function Empty({ data }: { data: Tonight }) {
   return (
     <div
-      className={`${PANEL} flex flex-1 flex-col items-center justify-center gap-5 px-6 py-10 text-center`}
+      className={`${PANEL} flex flex-1 flex-col items-center justify-center gap-5 px-6 py-10 text-center max-sm:gap-4 max-sm:px-4 max-sm:py-6`}
     >
-      <SceneTile id="beds" className="aspect-[16/9] w-[240px]" />
+      <SceneTile id="beds" className="aspect-[16/9] w-[240px] max-sm:w-[190px]" />
       <p className="type-body-sm max-w-[34em] text-text-2">
         <T
           en={`No shelter near ${data.origin.name} has a free bed count for tonight yet. Caretakers set tonight's free beds at 22:00 and this list fills in then.`}

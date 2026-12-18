@@ -35,7 +35,7 @@ export function ReportNotes() {
   return (
     <aside aria-labelledby="notes-label" className="card flex h-full flex-col gap-5 p-5">
       {/* The drawing takes what height the window can spare. */}
-      <div className="h-[clamp(96px,calc(100dvh-620px),220px)] w-full shrink-0 overflow-hidden rounded-panel bg-brand-tint shadow-[var(--highlight),0_0_0_1px_var(--line)] max-lg:aspect-[16/9] max-lg:h-auto">
+      <div className="h-[clamp(96px,calc(100dvh-620px),220px)] w-full shrink-0 overflow-hidden rounded-panel bg-brand-tint shadow-[var(--highlight),0_0_0_1px_var(--line)] max-lg:aspect-[16/9] max-lg:h-auto max-sm:hidden">
         <Vignette id="report" />
       </div>
       <div>
