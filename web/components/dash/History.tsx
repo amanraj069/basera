@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import useSWR from "swr";
 import { getJson, istTime, shortDate } from "@/lib/api";
 import { displayOf, type Display } from "@/lib/night";
@@ -10,6 +11,7 @@ import { ErrorState, Skeleton } from "../States";
 import { PANEL, SceneEmpty } from "../field/Screen";
 import { Arrow } from "../Arrow";
 import { T, W } from "../T";
+import { useLang } from "@/lib/lang";
 import { StatRow } from "./DashPage";
 
 // How many saved nights a history page reads.
@@ -70,10 +72,18 @@ function mine(r: Replay, lens: Lens): ReplayStop[] {
   return first;
 }
 
+const FIELD =
+  "type-body-sm h-9 rounded-control bg-surface px-2.5 text-text shadow-[0_0_0_1px_var(--line-strong)] outline-none transition-shadow duration-150 focus-visible:shadow-[0_0_0_2px_var(--brand)]";
+
+// The ways a stop can end, as filter choices.
+const ENDS: Display[] = ["sheltered", "refused", "medical", "escalated"];
+type Order = "new" | "old" | "people";
+
 function Loading() {
   return (
     <div className="flex flex-col gap-4" data-testid="history-loading">
       <Skeleton className="h-[84px] w-full rounded-panel" />
+      <Skeleton className="h-14 w-full rounded-panel" />
       <Skeleton className="h-[132px] w-full rounded-panel" />
       <Skeleton className="h-[132px] w-full rounded-panel" />
     </div>
@@ -178,6 +188,10 @@ function NightCard({ r, stops, lens }: { r: Replay; stops: ReplayStop[]; lens: L
 // stops, and only a caretaker's confirmation counts as sheltered.
 export function History({ lens }: { lens: Lens }) {
   const { nights, error, retry } = useNights();
+  const lang = useLang();
+  const [end, setEnd] = useState<Display | "">("");
+  const [severity, setSeverity] = useState("");
+  const [order, setOrder] = useState<Order>("new");
   if (error && !nights)
     return (
       <ErrorState
@@ -216,6 +230,21 @@ export function History({ lens }: { lens: Lens }) {
 
   const rows = nights.map((r) => ({ r, stops: mine(r, lens) }));
   const all = rows.flatMap((x) => x.stops);
+  // The list below follows the filters. The totals above stay whole.
+  const shown = rows
+    .filter((x) => !severity || x.r.severity === severity)
+    .map((x) => ({
+      r: x.r,
+      stops: end ? x.stops.filter((s) => displayOf(s.state) === end) : x.stops,
+    }))
+    .filter((x) => !end || x.stops.length > 0)
+    .sort((a, b) =>
+      order === "people"
+        ? people(b.stops) - people(a.stops)
+        : order === "old"
+          ? (a.r.savedAt ?? a.r.night).localeCompare(b.r.savedAt ?? b.r.night)
+          : (b.r.savedAt ?? b.r.night).localeCompare(a.r.savedAt ?? a.r.night),
+    );
   const tag = nights.every((r) => r.tag === "SIMULATED") ? "SIMULATED" : "REAL";
   return (
     <div className="flex flex-col gap-4" data-testid="history">
@@ -261,11 +290,70 @@ export function History({ lens }: { lens: Lens }) {
               ]),
         ]}
       />
-      <ul className="flex flex-col gap-3">
-        {rows.map(({ r, stops }) => (
-          <NightCard key={`${r.night}/${r.runId}`} r={r} stops={stops} lens={lens} />
-        ))}
-      </ul>
+      <div
+        className={`${PANEL} flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5`}
+        role="group"
+        aria-label={lang === "hi" ? "छाँटें और क्रम बदलें" : "Filter and sort"}
+      >
+        <div className="flex flex-wrap gap-1 rounded-control bg-surface-sunken p-1">
+          {(["", ...ENDS] as (Display | "")[]).map((d) => (
+            <button
+              key={d || "all"}
+              type="button"
+              aria-pressed={end === d}
+              onClick={() => setEnd(d)}
+              className="type-caption inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-text-2 transition-[background-color,color,box-shadow] duration-150 hover:text-text aria-pressed:bg-surface aria-pressed:text-text aria-pressed:shadow-[0_0_0_1px_var(--line),var(--sh-xs)]"
+            >
+              {d ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full"
+                    style={{ background: STATE[d].tone }}
+                  />
+                  <W w={STATE[d].w} />
+                </>
+              ) : (
+                <T en="All stops" hi="सभी स्टॉप" />
+              )}
+            </button>
+          ))}
+        </div>
+        <select
+          value={severity}
+          onChange={(e) => setSeverity(e.target.value)}
+          aria-label={lang === "hi" ? "रात की ठंड" : "Night severity"}
+          className={`${FIELD} ml-auto max-sm:ml-0 max-sm:flex-1`}
+        >
+          <option value="">{lang === "hi" ? "हर तरह की रात" : "Any severity"}</option>
+          {Object.entries(SEVERITY).map(([k, w]) => (
+            <option key={k} value={k}>
+              {w[lang]}
+            </option>
+          ))}
+        </select>
+        <select
+          value={order}
+          onChange={(e) => setOrder(e.target.value as Order)}
+          aria-label={lang === "hi" ? "क्रम" : "Sort"}
+          className={`${FIELD} max-sm:flex-1`}
+        >
+          <option value="new">{lang === "hi" ? "नई रात पहले" : "Newest first"}</option>
+          <option value="old">{lang === "hi" ? "पुरानी रात पहले" : "Oldest first"}</option>
+          <option value="people">{lang === "hi" ? "ज़्यादा लोग पहले" : "Most people first"}</option>
+        </select>
+      </div>
+      {shown.length === 0 ? (
+        <p className={`${PANEL} type-body-sm px-5 py-8 text-center text-text-2`}>
+          <T en="No night matches these filters." hi="इन फ़िल्टरों से कोई रात नहीं मिली।" />
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {shown.map(({ r, stops }) => (
+            <NightCard key={`${r.night}/${r.runId}`} r={r} stops={stops} lens={lens} />
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

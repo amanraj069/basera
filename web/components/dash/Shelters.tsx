@@ -6,9 +6,19 @@ import type { OfficerNight } from "@/lib/night";
 import { getAuthed } from "@/lib/session";
 import { ErrorState, Skeleton } from "../States";
 import { PANEL, SceneEmpty } from "../field/Screen";
-import { T } from "../T";
+import { T, W } from "../T";
+import { Icon } from "../icons/Icon";
+import type { Words } from "@/lib/lang";
 import { useLang } from "@/lib/lang";
 import { StatRow } from "./DashPage";
+
+type Col = "name" | "zone" | "purpose" | "beds";
+const COLS: { by: Col; w: Words }[] = [
+  { by: "name", w: { en: "Shelter", hi: "रैन बसेरा" } },
+  { by: "zone", w: { en: "Zone", hi: "क्षेत्र" } },
+  { by: "purpose", w: { en: "For", hi: "किसके लिए" } },
+  { by: "beds", w: { en: "Free beds", hi: "खाली बिस्तर" } },
+];
 
 const FIELD =
   "type-body-sm h-10 rounded-control bg-surface px-3 text-text shadow-[0_0_0_1px_var(--line-strong)] outline-none transition-shadow duration-150 placeholder:text-text-3 focus-visible:shadow-[0_0_0_2px_var(--brand)]";
@@ -22,6 +32,9 @@ export function Shelters() {
   });
   const [q, setQ] = useState("");
   const [zone, setZone] = useState("");
+  const [onlySet, setOnlySet] = useState(false);
+  const [sort, setSort] = useState<{ by: Col; up: boolean }>({ by: "beds", up: false });
+  const flip = (by: Col) => setSort((s) => ({ by, up: s.by === by ? !s.up : by !== "beds" }));
   const zones = useMemo(
     () => [...new Set((data?.shelters ?? []).map((s) => s.zone).filter(Boolean))].sort(),
     [data],
@@ -30,14 +43,22 @@ export function Shelters() {
     const needle = q.trim().toLowerCase();
     return (data?.shelters ?? [])
       .filter(
-        (s) => (!zone || s.zone === zone) && (!needle || s.name.toLowerCase().includes(needle)),
+        (s) =>
+          (!zone || s.zone === zone) &&
+          (!onlySet || s.freeBeds !== null) &&
+          (!needle || s.name.toLowerCase().includes(needle)),
       )
-      .sort(
-        (a, b) =>
-          // Shelters that set beds tonight come first, then by name.
-          Number(b.freeBeds !== null) - Number(a.freeBeds !== null) || a.name.localeCompare(b.name),
-      );
-  }, [data, q, zone]);
+      .sort((a, b) => {
+        const dir = sort.up ? 1 : -1;
+        const byName = a.name.localeCompare(b.name);
+        if (sort.by === "name") return dir * byName;
+        if (sort.by === "zone") return dir * a.zone.localeCompare(b.zone) || byName;
+        if (sort.by === "purpose")
+          return dir * (a.purpose ?? "").localeCompare(b.purpose ?? "") || byName;
+        // A shelter that has not set beds sorts below every number.
+        return dir * ((a.freeBeds ?? -1) - (b.freeBeds ?? -1)) || byName;
+      });
+  }, [data, q, zone, onlySet, sort]);
 
   if (error && !data)
     return (
@@ -118,6 +139,15 @@ export function Shelters() {
               </option>
             ))}
           </select>
+          <label className="type-body-sm flex h-10 cursor-pointer items-center gap-2 text-text-2 select-none">
+            <input
+              type="checkbox"
+              checked={onlySet}
+              onChange={(e) => setOnlySet(e.target.checked)}
+              className="size-4 accent-[var(--brand)]"
+            />
+            <T en="Only with beds set" hi="सिर्फ़ जिनमें बिस्तर दर्ज हैं" />
+          </label>
           <p
             className="type-caption ml-auto text-text-2 tabular-nums max-sm:ml-0"
             aria-live="polite"
@@ -125,19 +155,31 @@ export function Shelters() {
             <T en={<>{rows.length} shown</>} hi={<>{rows.length} दिख रहे हैं</>} />
           </p>
         </div>
-        <div className="type-caption grid grid-cols-[minmax(0,1fr)_150px_150px_110px] gap-x-4 border-b border-line px-5 py-2.5 text-text-3 max-sm:hidden">
-          <span>
-            <T en="Shelter" hi="रैन बसेरा" />
-          </span>
-          <span>
-            <T en="Zone" hi="क्षेत्र" />
-          </span>
-          <span>
-            <T en="For" hi="किसके लिए" />
-          </span>
-          <span className="text-right">
-            <T en="Free beds" hi="खाली बिस्तर" />
-          </span>
+        <div
+          role="row"
+          className="grid grid-cols-[minmax(0,1fr)_150px_150px_110px] gap-x-4 border-b border-line px-5 py-1.5 max-sm:hidden"
+        >
+          {COLS.map((c) => (
+            <span
+              key={c.by}
+              role="columnheader"
+              aria-sort={sort.by === c.by ? (sort.up ? "ascending" : "descending") : "none"}
+              className={c.by === "beds" ? "flex justify-end" : "flex"}
+            >
+              <button
+                type="button"
+                onClick={() => flip(c.by)}
+                className={`type-caption inline-flex h-7 items-center gap-1 rounded-control transition-colors duration-150 hover:text-text ${sort.by === c.by ? "text-text" : "text-text-3"}`}
+              >
+                <W w={c.w} />
+                <Icon
+                  name="chevron-down"
+                  size={16}
+                  className={`transition-[transform,opacity] duration-150 ${sort.by === c.by ? "opacity-100" : "opacity-0"} ${sort.by === c.by && sort.up ? "rotate-180" : ""}`}
+                />
+              </button>
+            </span>
+          ))}
         </div>
         {rows.length === 0 ? (
           <p className="type-body-sm px-5 py-8 text-center text-text-2">

@@ -14,16 +14,19 @@ export function TopBar({
   night,
   role,
   centre,
+  path,
 }: {
   night?: string;
   role?: ReactNode;
   centre?: ReactNode;
   wide?: boolean;
+  // A skeleton passes the page being opened, so its menu shows at once.
+  path?: string;
 }) {
   return (
     <>
       {/* Team screens carry a side menu, which also holds the logo on a wide screen. */}
-      <DashSide />
+      <DashSide path={path} />
       <header className="sticky top-0 z-30 h-14 border-b border-line bg-bg/80 backdrop-blur-md">
         <div className={`flex h-full items-center gap-4 max-sm:gap-2 ${SHELL}`}>
           <DashMenu />

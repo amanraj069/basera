@@ -9,6 +9,7 @@ import { Icon, type IconName } from "../icons/Icon";
 import { Mark } from "../Mark";
 import { Sheet } from "../Sheet";
 import { T, W } from "../T";
+import { roleOf } from "./role";
 
 interface Item {
   href: string;
@@ -57,19 +58,12 @@ const SITE: Item[] = [
   { href: "/night", icon: "play", name: { en: "Night replay", hi: "रात का रीप्ले" } },
 ];
 
-export function roleOf(path: string): Role | null {
-  if (path.startsWith("/control")) return "officer";
-  if (path.startsWith("/crew")) return "crew";
-  if (path.startsWith("/shelter")) return "caretaker";
-  if (path.startsWith("/volunteer")) return "volunteer";
-  return null;
-}
-
 const ROW =
-  "type-label flex h-10 items-center gap-3 rounded-control px-3 text-text-2 transition-colors duration-150 hover:bg-surface-sunken hover:text-text aria-[current=page]:bg-brand-tint aria-[current=page]:text-brand";
+  "type-label flex h-11 items-center gap-3 rounded-control px-3 text-text-2 transition-colors duration-150 hover:bg-surface-sunken hover:text-text aria-[current=page]:bg-brand-tint aria-[current=page]:text-brand";
 
-function Links({ role, onGo }: { role: Role; onGo?: () => void }) {
-  const path = usePathname().replace(/\/$/, "") || "/";
+function Links({ role, onGo, at }: { role: Role; onGo?: () => void; at?: string }) {
+  const here = usePathname();
+  const path = (at ?? here).replace(/\/$/, "") || "/";
   const row = (i: Item) => (
     <li key={i.href}>
       <Link
@@ -125,14 +119,15 @@ function Account({ role, onGo }: { role: Role; onGo?: () => void }) {
 }
 
 // The side menu of a team screen, fixed to the left on a wide screen.
-export function DashSide() {
-  const role = roleOf(usePathname());
+export function DashSide({ path }: { path?: string }) {
+  const here = usePathname();
+  const role = roleOf(path ?? here);
   if (!role) return null;
   return (
     <aside
       data-sidebar
       aria-label="Team menu"
-      className="fixed inset-y-0 left-0 z-40 flex w-[240px] flex-col border-r border-line bg-surface px-3 pt-3 pb-3 max-lg:hidden"
+      className="fixed inset-y-0 left-0 z-40 flex w-[272px] flex-col border-r border-line bg-surface px-4 pt-3 pb-4 max-lg:hidden"
     >
       <Link
         href="/"
@@ -145,7 +140,7 @@ export function DashSide() {
         </span>
       </Link>
       <nav aria-label="Team pages" className="min-h-0 flex-1 overflow-y-auto">
-        <Links role={role} />
+        <Links role={role} at={path} />
       </nav>
       <Account role={role} />
     </aside>

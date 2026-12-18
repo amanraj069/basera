@@ -68,7 +68,11 @@ export function NavProgress() {
       </div>
       {target && (
         <div className="fixed inset-0 z-50 overflow-hidden bg-bg" data-testid="nav-skeleton">
-          {SCREENS.some((p) => target.startsWith(p)) ? <ScreenSkeleton /> : <PublicSkeleton />}
+          {SCREENS.some((p) => target.startsWith(p)) ? (
+            <ScreenSkeleton path={target} overlay />
+          ) : (
+            <PublicSkeleton />
+          )}
         </div>
       )}
     </>

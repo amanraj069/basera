@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { SHELL } from "../Page";
 import { TopBar } from "../TopBar";
 import { T } from "../T";
-import { roleOf } from "./DashNav";
+import { roleOf } from "./role";
 import { PANEL } from "../field/Screen";
 
 const SHORT = {
