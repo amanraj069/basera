@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, IBM_Plex_Sans_Devanagari } from "next/font/google";
 import { langScript } from "@/lib/lang-script";
+import { AnchorCenter } from "@/components/AnchorCenter";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -30,7 +31,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript + langScript }} />
       </head>
-      <body className="min-h-screen bg-bg text-text">{children}</body>
+      <body className="min-h-screen bg-bg text-text">
+        <AnchorCenter />
+        {children}
+      </body>
     </html>
   );
 }

@@ -24,7 +24,7 @@ export default function Home() {
         <section
           id="aws"
           aria-labelledby="aws-title"
-          className="mt-[var(--space-section)] snap-start scroll-mt-24"
+          className="mt-[var(--space-section)] snap-start scroll-mt-4"
         >
           <Reveal
             className={`${CONTAINER} flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center`}
@@ -51,9 +51,9 @@ export default function Home() {
         <section
           id="how"
           aria-labelledby="how-title"
-          className={`${CONTAINER} mt-[var(--space-section)] scroll-mt-16`}
+          className={`${CONTAINER} mt-[var(--space-section)]`}
         >
-          <span id="privacy" className="block scroll-mt-24" aria-hidden="true" />
+          <span id="privacy" className="block" aria-hidden="true" />
           <HowItWorks />
         </section>
 

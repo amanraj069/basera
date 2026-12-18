@@ -8,7 +8,7 @@ import { Mark } from "./Mark";
 import { LangToggle } from "./LangToggle";
 import { ThemeToggle } from "./ThemeToggle";
 import { Sheet } from "./Sheet";
-import { RoleMenu, ROLES, PASSERBY } from "./Roles";
+import { ROLES, PASSERBY } from "./Roles";
 import { Icon } from "./icons/Icon";
 import { buttonClass } from "./Buttons";
 import { T, W } from "./T";
@@ -58,9 +58,12 @@ export function SiteHeader() {
           <LangToggle />
           <ThemeToggle />
           <span className="mx-1 h-5 w-px bg-line max-md:hidden" aria-hidden="true" />
-          <span className="max-md:hidden">
-            <RoleMenu />
-          </span>
+          <Link
+            href="/signin"
+            className={`${buttonClass("secondary", "sm")} w-[84px] max-md:hidden`}
+          >
+            <T fixed en="Sign in" hi="साइन इन" />
+          </Link>
           <Link
             href="/report"
             className={`${buttonClass("primary", "sm")} w-[148px] max-[480px]:hidden`}

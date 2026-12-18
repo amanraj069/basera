@@ -43,7 +43,7 @@ export default function TonightPage() {
             failed ? undefined : data ? (
               <ColdPill check={data.coldCheck} />
             ) : (
-              <Skeleton className="h-9 w-80 max-w-full rounded-full" />
+              <Skeleton className="h-[112px] w-[368px] rounded-panel max-lg:w-full" />
             )
           }
         />
