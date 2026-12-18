@@ -14,6 +14,7 @@ import * as decideApi from "../functions/decide/handler";
 import * as demoApi from "../functions/demo/handler";
 import * as nightApi from "../functions/night/handler";
 import * as replayApi from "../functions/replay/handler";
+import * as blanketsApi from "../functions/blankets/handler";
 import { SFNClient } from "@aws-sdk/client-sfn";
 
 const useTest = process.argv.includes("--test");
@@ -38,8 +39,9 @@ const nightDeps = {
   // Short lived links to the crew briefing audio in the raw bucket.
   sign: (key: string) => audioDeps.sign(audioDeps.bucket, key),
 };
+const blanketDeps = blanketsApi.defaultDeps(table);
 const replayDeps = { ddb: pinDeps.ddb, s3: audioDeps.s3, table, bucket: audioDeps.bucket };
-const SIGNED_IN = /^\/(stops\/|decisions$|night($|\/)|crew\/|shelter\/)/;
+const SIGNED_IN = /^\/(stops\/|decisions$|night($|\/)|crew\/|shelter\/|blankets\/)/;
 const verifier = CognitoJwtVerifier.create({
   userPoolId: process.env.USER_POOL_ID!,
   // The web client signs in real users, the demo client signs in "Try a role".
@@ -88,6 +90,8 @@ const server = createServer(async (req, res) => {
     if (url.pathname === "/audio") return send(res, await audioApi.route(audioDeps, event));
     if (/^\/replays?(\/|$)/.test(url.pathname))
       return send(res, await replayApi.route(replayDeps, event));
+    if (/^\/blankets(\/give|\/given)?$/.test(url.pathname))
+      return send(res, await blanketsApi.route(blanketDeps, event));
     if (url.pathname === "/demo/session") return send(res, await demoApi.route(demoDeps, event));
     if (SIGNED_IN.test(url.pathname)) {
       const token = req.headers.authorization?.replace(/^Bearer /, "");
@@ -98,6 +102,8 @@ const server = createServer(async (req, res) => {
       } catch {
         return send(res, { statusCode: 401, body: '{"error":"sign in"}' });
       }
+      if (url.pathname.startsWith("/blankets/"))
+        return send(res, await blanketsApi.route(blanketDeps, event));
       if (url.pathname === "/decisions") return send(res, await decideApi.route(decideDeps, event));
       if (url.pathname.startsWith("/stops/")) return send(res, await pinApi.route(pinDeps, event));
       return send(res, await nightApi.route(nightDeps, event));

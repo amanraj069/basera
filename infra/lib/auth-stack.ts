@@ -15,7 +15,7 @@ import {
 } from "aws-cdk-lib/aws-cognito";
 import type { Construct } from "constructs";
 
-export const ROLE_GROUPS = ["officer", "crew", "caretaker"] as const;
+export const ROLE_GROUPS = ["officer", "crew", "caretaker", "volunteer"] as const;
 
 // Sign in for the three night roles. Users are seeded, never self registered.
 export class AuthStack extends Stack {

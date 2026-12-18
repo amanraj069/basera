@@ -120,7 +120,7 @@ export function reportItem(
 }
 
 // A salt that changes every day, so IP hashes cannot be linked across days.
-async function dailySalt(deps: Deps, day: string): Promise<string> {
+async function dailySalt(deps: Pick<Deps, "ddb" | "table" | "now">, day: string): Promise<string> {
   const key = { PK: `RATESALT#${day}`, SK: "META" };
   const fresh = randomBytes(16).toString("hex");
   try {
@@ -140,7 +140,10 @@ async function dailySalt(deps: Deps, day: string): Promise<string> {
 }
 
 // Counts reports per hashed IP per hour. Returns false once over the limit.
-async function underRateLimit(deps: Deps, ip: string): Promise<boolean> {
+export async function underRateLimit(
+  deps: Pick<Deps, "ddb" | "table" | "now">,
+  ip: string,
+): Promise<boolean> {
   const now = deps.now();
   const hour = now.toISOString().slice(0, 13);
   const salt = await dailySalt(deps, hour.slice(0, 10));

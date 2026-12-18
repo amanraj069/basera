@@ -12,7 +12,6 @@ import { IconTile, type IconName } from "@/components/icons/Icon";
 import { CompactHead, PANEL } from "@/components/public/Head";
 import { RoleRow } from "@/components/public/RoleRow";
 import { SceneTile } from "@/components/public/Scenes";
-import { ServiceChips } from "@/components/home/Services";
 import { T, W } from "@/components/T";
 import type { Tag } from "@/lib/api";
 import type { Words } from "@/lib/lang";
@@ -22,7 +21,6 @@ const STEPS: {
   at: string;
   title: Words;
   scene: string;
-  services: string[];
   en: string;
   hi: string;
 }[] = [
@@ -30,7 +28,6 @@ const STEPS: {
     at: "18:00",
     title: { en: "The cold check", hi: "ठंड की जाँच" },
     scene: "cold",
-    services: [],
     en: "The cold check reads Safdarjung and sets how hard tonight is. It never cancels the night.",
     hi: "ठंड की जाँच सफ़दरजंग का तापमान पढ़ती है और तय करती है कि रात कितनी कठिन है। यह रात को कभी रद्द नहीं करती।",
   },
@@ -38,7 +35,6 @@ const STEPS: {
     at: "22:00",
     title: { en: "Stops are planned", hi: "स्टॉप तय होते हैं" },
     scene: "plan",
-    services: ["location", "dynamodb"],
     en: "Code groups tonight's reports into stops and sends each to the nearest shelter with a free bed, by drive time.",
     hi: "कोड आज की सूचनाओं को स्टॉप में बाँटता है और हर स्टॉप को गाड़ी के समय से सबसे पास के खाली बिस्तर वाले आश्रय से जोड़ता है।",
   },
@@ -46,7 +42,6 @@ const STEPS: {
     at: "22:30",
     title: { en: "Approve and brief", hi: "मंज़ूरी और ब्रीफ़िंग" },
     scene: "briefing",
-    services: ["step-functions", "bedrock", "polly"],
     en: "The night officer approves the plan. Each van crew accepts its run and hears a Hindi briefing that code has checked.",
     hi: "रात के अफ़सर योजना मंज़ूर करते हैं। हर वैन क्रू अपना रन स्वीकार करती है और कोड से जाँची हुई हिंदी ब्रीफ़िंग सुनती है।",
   },
@@ -54,7 +49,6 @@ const STEPS: {
     at: "23:00",
     title: { en: "At each stop", hi: "हर स्टॉप पर" },
     scene: "stop",
-    services: ["step-functions"],
     en: "At each stop the crew marks picked up, refused with a blanket, or needs a doctor. Nobody is moved without a yes.",
     hi: "हर स्टॉप पर क्रू दर्ज करती है: गाड़ी में बैठाया, मना किया और कंबल दिया, या डॉक्टर चाहिए। हाँ के बिना कोई नहीं ले जाया जाता।",
   },
@@ -62,7 +56,6 @@ const STEPS: {
     at: "23:40",
     title: { en: "A bed is confirmed", hi: "बिस्तर पक्का होता है" },
     scene: "bed",
-    services: ["step-functions", "sns"],
     en: "The caretaker taps Bed given. Only then does the person count as sheltered. Silence reroutes the van, then escalates.",
     hi: "देखभालकर्ता बिस्तर दिया दबाते हैं। तभी वह व्यक्ति आश्रय में गिना जाता है। जवाब न आए तो वैन आगे भेजी जाती है, फिर मामला ऊपर जाता है।",
   },
@@ -70,7 +63,6 @@ const STEPS: {
     at: "02:00",
     title: { en: "Revisit and close", hi: "दोबारा जाना और रात का अंत" },
     scene: "tally",
-    services: ["step-functions", "s3"],
     en: "On severe nights the van goes back at 02:00 to everyone who said no. At 04:00 the night closes and the morning view is saved.",
     hi: "बहुत ठंडी रातों में वैन रात 2 बजे मना करने वालों के पास दोबारा जाती है। सुबह 4 बजे रात खत्म होती है और सुबह का नतीजा सेव होता है।",
   },
@@ -245,11 +237,6 @@ export default function AboutPage() {
                     <p className="type-body-sm mt-1 text-text-2 max-sm:mt-0">
                       <T en={s.en} hi={s.hi} />
                     </p>
-                    {s.services.length > 0 && (
-                      <span className="mt-auto pt-3">
-                        <ServiceChips ids={s.services} />
-                      </span>
-                    )}
                   </div>
                 </li>
               ))}

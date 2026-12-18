@@ -25,6 +25,8 @@ const COLS = [
       { href: "/report", en: "Share a location", hi: "जगह बताइए" },
       { href: "/tonight", en: "Free beds tonight", hi: "आज रात के खाली बिस्तर" },
       { href: "/night", en: "Night replay", hi: "रात का रीप्ले" },
+      { href: "/blankets", en: "Blanket Run", hi: "कंबल सेवा" },
+      { href: "/blankets/give", en: "Give a blanket", hi: "कंबल दीजिए" },
     ],
   },
   {
@@ -33,6 +35,7 @@ const COLS = [
       { href: "/control", en: "Control room", hi: "कंट्रोल रूम" },
       { href: "/crew", en: "Van crew", hi: "वैन क्रू" },
       { href: "/shelter", en: "Shelter caretaker", hi: "आश्रय देखभालकर्ता" },
+      { href: "/volunteer", en: "Volunteer", hi: "स्वयंसेवक" },
     ],
   },
   {

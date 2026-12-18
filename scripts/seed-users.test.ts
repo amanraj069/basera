@@ -1,10 +1,10 @@
 import { DEMO_USERS, makePassword } from "./seed-users";
 
 describe("demo users", () => {
-  it("has five users across the three night roles", () => {
-    expect(DEMO_USERS).toHaveLength(5);
+  it("has seven users across the night roles and the volunteers", () => {
+    expect(DEMO_USERS).toHaveLength(7);
     expect(new Set(DEMO_USERS.map((u) => u.group))).toEqual(
-      new Set(["officer", "crew", "caretaker"]),
+      new Set(["officer", "crew", "caretaker", "volunteer"]),
     );
   });
 

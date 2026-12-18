@@ -15,6 +15,7 @@
     "coldcheck": "tsx --env-file-if-exists=.env functions/coldcheck/handler.ts",
     "env:write": "tsx --env-file-if-exists=.env scripts/write-env.ts",
     "dev:api": "tsx --env-file-if-exists=.env scripts/dev-api.ts",
+    "seed:blankets": "tsx --env-file-if-exists=.env scripts/seed-blankets.ts",
     "seed:test": "tsx --env-file-if-exists=.env scripts/seed-test-table.ts",
     "e2e": "pnpm --filter @basera/web e2e",
     "worker": "tsx --env-file-if-exists=.env scripts/worker.ts",

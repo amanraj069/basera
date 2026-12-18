@@ -1,4 +1,4 @@
-// Creates the five demo users, one per seat in a night, and keeps their
+// Creates the seven demo users, one per seat in a night and two volunteers, and keeps their
 // passwords in SSM Parameter Store. Safe to run again. Never prints a password.
 //
 // Usage: AWS_PROFILE=basera USER_POOL_ID=<id> pnpm seed
@@ -32,6 +32,9 @@ export const DEMO_USERS = [
   { username: "crew2", group: "crew" },
   { username: "caretaker1", group: "caretaker" },
   { username: "caretaker2", group: "caretaker" },
+  // Two volunteers, so one bundle can be claimed twice at once.
+  { username: "volunteer1", group: "volunteer" },
+  { username: "volunteer2", group: "volunteer" },
 ] as const;
 
 const SETS = ["ABCDEFGHJKLMNPQRSTUVWXYZ", "abcdefghijkmnopqrstuvwxyz", "23456789", "!#%+=?@^_"];

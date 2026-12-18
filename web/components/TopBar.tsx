@@ -21,7 +21,7 @@ export function TopBar({
 }) {
   return (
     <header className="sticky top-0 z-30 h-14 border-b border-line bg-bg/80 backdrop-blur-md">
-      <div className={`flex h-full items-center gap-4 ${SHELL}`}>
+      <div className={`flex h-full items-center gap-4 max-sm:gap-2 ${SHELL}`}>
         <Link href="/" aria-label="Basera home" className="flex items-center gap-2 rounded-control">
           <Mark size={22} />
           <span className="font-display text-[17px] leading-none font-[600] tracking-[-0.03em] max-[400px]:hidden">

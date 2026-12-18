@@ -65,6 +65,16 @@ const ICONS = {
       </>
     ),
   },
+  // Two folded blankets, the lower one solid.
+  blanket: {
+    body: (
+      <>
+        <rect x="4.5" y="5.5" width="15" height="6" rx="3" />
+        <path d="M15.5 5.5v6" />
+        <rect x="3.5" y="12.5" width="17" height="6" rx="3" fill={SOLID} stroke={SOLID} />
+      </>
+    ),
+  },
   people: {
     body: (
       <>

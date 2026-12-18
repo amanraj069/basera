@@ -12,6 +12,7 @@ const ROLE_WORDS: Record<Role, { en: string; hi: string }> = {
   officer: { en: "the night officer", hi: "रात के अफ़सर" },
   crew: { en: "a van crew", hi: "वैन क्रू" },
   caretaker: { en: "a shelter caretaker", hi: "आश्रय देखभालकर्ता" },
+  volunteer: { en: "a Blanket Run volunteer", hi: "कंबल सेवा के स्वयंसेवक" },
 };
 
 // Shows the screen only to the role it is for. Anyone else gets every
