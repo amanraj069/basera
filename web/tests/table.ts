@@ -97,3 +97,56 @@ export async function fileReport(
     }),
   );
 }
+
+// Blanket Run starts fresh: the seeded stock is back at its points, tonight
+// has no asks, and no volunteer holds a bundle.
+export async function resetBlankets() {
+  const { seedItems } = await import("../../scripts/seed-blankets");
+  const night = nightNow();
+  for (const pk of ["BLANKETS", `BLANKETS#${night}`]) {
+    const old = await ddb.send(
+      new QueryCommand({
+        TableName: table,
+        KeyConditionExpression: "PK = :pk",
+        ExpressionAttributeValues: { ":pk": pk },
+      }),
+    );
+    for (const i of old.Items ?? []) {
+      await ddb.send(new DeleteCommand({ TableName: table, Key: { PK: i.PK, SK: i.SK } }));
+    }
+  }
+  for (const user of ["volunteer1", "volunteer2"]) {
+    await ddb.send(
+      new DeleteCommand({ TableName: table, Key: { PK: `VOLUNTEER#${user}`, SK: "RUN" } }),
+    );
+  }
+  for (const item of seedItems()) await ddb.send(new PutCommand({ TableName: table, Item: item }));
+}
+
+// A second shelter asks for blankets, written the way the caretaker's save does.
+export async function askFor(code: string, asked: number): Promise<string> {
+  const s = (
+    await ddb.send(new GetCommand({ TableName: table, Key: { PK: `SHELTER#${code}`, SK: "META" } }))
+  ).Item as { name: string; lat: number; lng: number };
+  await ddb.send(
+    new PutCommand({
+      TableName: table,
+      Item: {
+        PK: `BLANKETS#${nightNow()}`,
+        SK: `NEED#${code}#blanket`,
+        type: "BlanketNeed",
+        code,
+        name: s.name,
+        lat: s.lat,
+        lng: s.lng,
+        item: "blanket",
+        asked,
+        received: 0,
+        incoming: 0,
+        room: asked,
+        tag: "LIVE",
+      },
+    }),
+  );
+  return s.name;
+}

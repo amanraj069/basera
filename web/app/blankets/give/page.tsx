@@ -84,6 +84,16 @@ function GiveForm({ onSent }: { onSent: (code: string) => void }) {
   const [locating, setLocating] = useState(false);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState<Words | null>(null);
+  // One key for this gift. A double tap or a retry on a bad network sends
+  // the same key, so it can never become two bundles.
+  const [key] = useState(() =>
+    // randomUUID needs https. The fallback covers a phone on plain http.
+    typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+          n.toString(16).padStart(2, "0"),
+        ).join(""),
+  );
 
   // Nearest first once the phone shares where it is. Nothing is sent.
   const points = [...(data?.points ?? [])].sort((a, b) =>
@@ -110,7 +120,12 @@ function GiveForm({ onSent }: { onSent: (code: string) => void }) {
     setSending(true);
     setFailed(null);
     try {
-      const out = await postJson<{ code: string }>("/blankets/give", { point: chosen, item, size });
+      const out = await postJson<{ code: string }>("/blankets/give", {
+        point: chosen,
+        item,
+        size,
+        key,
+      });
       onSent(out.code);
     } catch (e) {
       setFailed(e instanceof ApiError && e.code === "rate" ? ERRORS.rate! : ERRORS.other!);

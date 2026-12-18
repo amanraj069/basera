@@ -102,6 +102,26 @@ describe("claiming a bundle", () => {
     expect((await getNeed(deps, NIGHT, "210", "blanket"))!.incoming).toBe(10);
   });
 
+  it("tries again when the database cancels a claim for a clash, not a failed check", async () => {
+    const { deps, table } = setup();
+    let clashes = 2;
+    const flaky = {
+      send: (command: { constructor: { name: string } }) => {
+        if (command.constructor.name === "TransactWriteCommand" && clashes-- > 0) {
+          return Promise.reject(
+            Object.assign(new Error("clash"), {
+              name: "TransactionCanceledException",
+              CancellationReasons: [{ Code: "TransactionConflict" }, { Code: "None" }],
+            }),
+          );
+        }
+        return (table as unknown as Deps["ddb"]).send(command as never);
+      },
+    } as unknown as Deps["ddb"];
+    await claim({ ...deps, ddb: flaky }, NIGHT, "volunteer1", "kg", "b1");
+    expect((await getBundle(deps, "kg", "b1"))!.status).toBe("CLAIMED");
+  });
+
   it("sends the bundle to the nearest shelter with room", async () => {
     const { deps } = setup();
     await claim(deps, NIGHT, "volunteer1", "kg", "b1");
@@ -268,6 +288,61 @@ describe("a donor leaving a bundle", () => {
     const end = (await tracked(deps, track))!;
     expect([end.status, end.dropName, end.size]).toEqual(["DELIVERED", MORI.name, 5]);
     expect(await tracked(deps, "nope")).toBeNull();
+  });
+});
+
+describe("sending the same thing twice", () => {
+  const post = (path: string, user: string, body: unknown) =>
+    route(deps0!, {
+      rawPath: path,
+      body: JSON.stringify(body),
+      requestContext: {
+        http: { method: "POST" },
+        authorizer: { jwt: { claims: { username: user, "cognito:groups": ["volunteer"] } } },
+      },
+    });
+  let deps0: Deps | undefined;
+
+  it("counts a claim, a pickup and a drop once however often they are sent", async () => {
+    const { deps } = setup();
+    deps0 = deps;
+    const claimBody = { point: "kg", bundle: "b1" };
+    for (const [path, body] of [
+      ["/blankets/claim", claimBody],
+      ["/blankets/claim", claimBody],
+      ["/blankets/pickup", {}],
+      ["/blankets/pickup", {}],
+      ["/blankets/deliver", {}],
+      ["/blankets/deliver", {}],
+    ] as const) {
+      expect((await post(path, "volunteer1", body)).statusCode).toBe(200);
+    }
+    const need = (await getNeed(deps, NIGHT, "210", "blanket"))!;
+    expect([need.received, need.incoming, need.room]).toEqual([10, 0, 20]);
+    expect((await board(deps, NIGHT)).totals).toEqual({ waiting: 30, onTheWay: 0, delivered: 10 });
+  });
+
+  it("still refuses a second, different bundle", async () => {
+    const { deps } = setup();
+    await claim(deps, NIGHT, "volunteer1", "kg", "b1");
+    await claim(deps, NIGHT, "volunteer1", "kg", "b1");
+    expect(await reason(claim(deps, NIGHT, "volunteer1", "kg", "b2"))).toBe("busy");
+    expect((await getNeed(deps, NIGHT, "210", "blanket"))!.incoming).toBe(10);
+  });
+
+  it("makes one bundle from a gift sent twice with the same key", async () => {
+    const { deps } = setup();
+    const key = "3f2b8c1e-aaaa-4bbb-8ccc-1234567890ab";
+    const [a, b] = await Promise.all([
+      give(deps, "kg", "blanket", 4, key),
+      give(deps, "kg", "blanket", 4, key),
+    ]);
+    const c = await give(deps, "kg", "blanket", 4, key);
+    expect(new Set([a.track, b.track, c.track]).size).toBe(1);
+    expect((await board(deps, NIGHT)).totals.waiting).toBe(44);
+    // A different key is a different gift.
+    await give(deps, "kg", "blanket", 4, "another-key-0123456789");
+    expect((await board(deps, NIGHT)).totals.waiting).toBe(48);
   });
 });
 

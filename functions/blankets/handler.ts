@@ -1,6 +1,6 @@
 // Blanket Run API.
 //   GET  /blankets            public board: points, bundles, asks, totals
-//   POST /blankets/give       public { point, item, size }, returns a private code
+//   POST /blankets/give       public { point, item, size, key }, returns a private code
 //   GET  /blankets/given      public ?code=, where that bundle is now
 //   GET  /blankets/run        volunteer: my bundle and what is waiting
 //   POST /blankets/claim      volunteer { point, bundle }
@@ -48,6 +48,11 @@ import {
   type Deps,
 } from "./store";
 
+// Every write is safe to send twice. A claim, a pickup, a drop and a return
+// each change state under a condition on the bundle's status and claim id,
+// so a repeat finds the work done and is answered as a success. A gift
+// carries a key from the phone. An ask sets a number, it does not add to one.
+
 export interface BlanketEvent {
   rawPath: string;
   body?: string | null;
@@ -72,6 +77,11 @@ const giveInput = z.object({
   point: z.string().min(1).max(40),
   item: z.enum(BLANKET_ITEMS),
   size: z.number().int().min(1).max(MAX_GIFT),
+  // One random key per gift, made on the phone, so a retry is not a second gift.
+  key: z
+    .string()
+    .regex(/^[\w-]{16,64}$/)
+    .optional(),
 });
 const pickupInput = z.object({ found: z.number().int().min(0).max(MAX_ASK).optional() });
 const askInput = z.object({
@@ -235,7 +245,8 @@ export async function route(deps: Deps, event: BlanketEvent) {
       return json(429, { error: "rate" });
     }
     try {
-      const out = await give(deps, parsed.data.point, parsed.data.item, parsed.data.size);
+      const { point, item, size, key } = parsed.data;
+      const out = await give(deps, point, item, size, key);
       return json(201, { code: out.track });
     } catch (e) {
       if (e instanceof Refused) return json(404, { error: e.reason });
@@ -289,6 +300,14 @@ export async function route(deps: Deps, event: BlanketEvent) {
     else return json(404, { error: "not found" });
     return json(200, await volunteerRun(deps, night, user));
   } catch (e) {
+    // Idempotent: a repeat of a drop or a return that already saved finds no
+    // run left. It gets the same view back and nothing is counted twice.
+    const finished =
+      e instanceof Refused &&
+      e.reason === "not_yours" &&
+      (path === "/blankets/deliver" || path === "/blankets/return") &&
+      !(await getRun(deps, user));
+    if (finished) return json(200, await volunteerRun(deps, night, user));
     if (e instanceof Refused) return json(WHY[e.reason], { error: e.reason });
     throw e;
   }

@@ -9,6 +9,7 @@ import {
   UpdateCommand,
   type DynamoDBDocumentClient,
 } from "@aws-sdk/lib-dynamodb";
+import { createHash } from "node:crypto";
 import { keys, type Key } from "../../shared/keys";
 import type { Point } from "../../shared/geo";
 import {
@@ -48,6 +49,30 @@ const lost = (e: unknown) =>
   ["ConditionalCheckFailedException", "TransactionCanceledException"].includes(
     (e as { name?: string }).name ?? "",
   );
+
+// Two transactions that touch the same item at the same moment can cancel
+// each other with no check having failed. That is not an answer, so try
+// again. Every check runs again on each try.
+const clashed = (e: unknown) => {
+  const err = e as { name?: string; CancellationReasons?: { Code?: string }[] };
+  if (err.name === "TransactionConflictException") return true;
+  const codes = (err.CancellationReasons ?? []).map((r) => r.Code);
+  return (
+    err.name === "TransactionCanceledException" &&
+    codes.includes("TransactionConflict") &&
+    !codes.includes("ConditionalCheckFailed")
+  );
+};
+async function transact(deps: Deps, command: TransactWriteCommand) {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await deps.ddb.send(command);
+    } catch (e) {
+      if (!clashed(e) || tries >= 4) throw e;
+      await new Promise((r) => setTimeout(r, 40 * (tries + 1)));
+    }
+  }
+}
 
 async function get<T>(deps: Deps, key: Key) {
   return (await deps.ddb.send(new GetCommand({ TableName: deps.table, Key: key }))).Item as
@@ -93,7 +118,17 @@ async function dropFor(deps: Deps, night: string, origin: Point, b: Bundle, skip
 // Moves one bundle from AVAILABLE to CLAIMED for one volunteer. The bundle,
 // the shelter's room and the volunteer's single run change together.
 export async function claim(deps: Deps, night: string, user: string, point: string, id: string) {
-  if (await getRun(deps, user)) throw new Refused("busy");
+  const held = await getRun(deps, user);
+  if (held) {
+    // Idempotent: a repeated tap, or a retry after a lost reply, on the bundle
+    // this volunteer already holds is answered as the same success.
+    if (held.point !== point || held.bundle !== id) throw new Refused("busy");
+    const mineNow = await getBundle(deps, point, id);
+    if (mineNow?.claimId === held.claimId && mineNow.drop) {
+      return { claimId: held.claimId, drop: mineNow.drop };
+    }
+    throw new Refused("busy");
+  }
   const [b, at] = await Promise.all([
     getBundle(deps, point, id),
     get<CollectionPoint>(deps, keys.point(point)),
@@ -106,7 +141,8 @@ export async function claim(deps: Deps, night: string, user: string, point: stri
   const now = deps.now();
   const claimId = deps.newId();
   try {
-    await deps.ddb.send(
+    await transact(
+      deps,
       new TransactWriteCommand({
         TransactItems: [
           {
@@ -182,6 +218,8 @@ async function mine(deps: Deps, user: string) {
 // None there marks the bundle missing and ends the run.
 export async function pickup(deps: Deps, night: string, user: string, found?: number) {
   const { run, b } = await mine(deps, user);
+  // Idempotent: a repeat after the pickup already saved changes nothing.
+  if (b.status === "PICKED_UP") return { found: b.size };
   if (b.status !== "CLAIMED" || !b.drop) throw new Refused("not_yours");
   const real = Math.min(found ?? b.size, b.size);
   const short = b.size - real;
@@ -197,7 +235,8 @@ export async function pickup(deps: Deps, night: string, user: string, found?: nu
   const held = { ":claimed": "CLAIMED", ":id": run.claimId };
   try {
     if (real === 0) {
-      await deps.ddb.send(
+      await transact(
+        deps,
         new TransactWriteCommand({
           TransactItems: [
             {
@@ -227,7 +266,8 @@ export async function pickup(deps: Deps, night: string, user: string, found?: nu
         ExpressionAttributeValues: { ...held, ":picked": "PICKED_UP", ":real": real },
       },
     };
-    await deps.ddb.send(
+    await transact(
+      deps,
       new TransactWriteCommand({ TransactItems: short > 0 ? [take, freeRoom] : [take] }),
     );
     return { found: real };
@@ -243,7 +283,8 @@ export async function deliver(deps: Deps, night: string, user: string) {
   const { run, b } = await mine(deps, user);
   if (b.status !== "PICKED_UP" || !b.drop) throw new Refused("not_yours");
   try {
-    await deps.ddb.send(
+    await transact(
+      deps,
       new TransactWriteCommand({
         TransactItems: [
           {
@@ -286,7 +327,8 @@ export async function deliver(deps: Deps, night: string, user: string) {
 export async function release(deps: Deps, night: string, b: Bundle) {
   if (!b.claimId || !b.drop || !b.volunteer) return false;
   try {
-    await deps.ddb.send(
+    await transact(
+      deps,
       new TransactWriteCommand({
         TransactItems: [
           {
@@ -338,7 +380,8 @@ export async function releaseExpired(deps: Deps, night: string) {
 export async function returned(deps: Deps, user: string) {
   const { run } = await mine(deps, user);
   try {
-    await deps.ddb.send(
+    await transact(
+      deps,
       new TransactWriteCommand({
         TransactItems: [
           {
@@ -454,7 +497,8 @@ export async function reroute(deps: Deps, night: string, code: string, item: Bla
     };
     if (next) {
       try {
-        await deps.ddb.send(
+        await transact(
+          deps,
           new TransactWriteCommand({
             TransactItems: [
               {
@@ -500,7 +544,8 @@ export async function reroute(deps: Deps, night: string, code: string, item: Bla
       continue;
     }
     try {
-      await deps.ddb.send(
+      await transact(
+        deps,
         new TransactWriteCommand({
           TransactItems: [
             {
@@ -532,42 +577,54 @@ export async function give(
   point: string,
   item: BlanketItem,
   size: number,
+  key?: string,
 ): Promise<{ track: string; id: string }> {
   const at = await get<CollectionPoint>(deps, keys.point(point));
   if (!at) throw new Refused("gone");
-  const id = deps.newId().slice(0, 8);
-  const track = deps.newId();
-  await deps.ddb.send(
-    new TransactWriteCommand({
-      TransactItems: [
-        {
-          Put: {
-            TableName: deps.table,
-            Item: {
-              ...keys.bundle(point, id),
-              type: "Bundle",
-              point,
-              id,
-              item,
-              size,
-              status: "AVAILABLE",
-              tag: "LIVE",
-              track,
-              givenAt: deps.now().toISOString(),
+  // Idempotent: the phone sends one random key per gift. The bundle id and
+  // the donor's code both come from that key, so a double tap or a retry
+  // writes nothing new and gets the same code back.
+  const hash = (salt: string) => createHash("sha256").update(`${salt}:${key}`).digest("hex");
+  const id = key ? hash("bundle").slice(0, 10) : deps.newId().slice(0, 8);
+  const track = key ? hash("track").slice(0, 32) : deps.newId();
+  if (key && (await get(deps, keys.track(track)))) return { track, id };
+  try {
+    await transact(
+      deps,
+      new TransactWriteCommand({
+        TransactItems: [
+          {
+            Put: {
+              TableName: deps.table,
+              Item: {
+                ...keys.bundle(point, id),
+                type: "Bundle",
+                point,
+                id,
+                item,
+                size,
+                status: "AVAILABLE",
+                tag: "LIVE",
+                track,
+                givenAt: deps.now().toISOString(),
+              },
+              ConditionExpression: "attribute_not_exists(PK)",
             },
-            ConditionExpression: "attribute_not_exists(PK)",
           },
-        },
-        {
-          Put: {
-            TableName: deps.table,
-            Item: { ...keys.track(track), type: "Track", point, bundle: id },
-            ConditionExpression: "attribute_not_exists(PK)",
+          {
+            Put: {
+              TableName: deps.table,
+              Item: { ...keys.track(track), type: "Track", point, bundle: id },
+              ConditionExpression: "attribute_not_exists(PK)",
+            },
           },
-        },
-      ],
-    }),
-  );
+        ],
+      }),
+    );
+  } catch (e) {
+    // Two identical sends raced. The first one wrote it.
+    if (!key || !lost(e)) throw e;
+  }
   return { track, id };
 }
 
