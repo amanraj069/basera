@@ -19,7 +19,7 @@ import { RoleLinks } from "../Roles";
 import { T } from "../T";
 import { StarField } from "./Space";
 import { Snow } from "./Snow";
-import { ReplayCard } from "./ReplayCard";
+import { ISLAND, ReplayCard } from "./ReplayCard";
 import { ShelterMap } from "./ShelterMap";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -172,22 +172,25 @@ export function Hero() {
         <div className="mx-auto flex min-h-[calc(100svh+44px)] max-w-[1000px] flex-col items-center justify-center px-6 pt-10 pb-[216px] text-center max-sm:min-h-[calc(100svh-6px)] max-sm:px-4 max-sm:pt-8 max-sm:pb-[160px]">
           <Headline />
           <Rise i={0}>
-            <p className="type-lead mx-auto mt-[clamp(16px,2.6svh,28px)] max-w-[36em] text-on-frame-2">
+            <p className="type-lead mx-auto mt-[clamp(16px,2.6svh,28px)] max-w-[36em] text-on-frame-2 max-sm:text-[16px] max-sm:leading-[26px]">
               <T
                 en="A passerby shares where someone sleeps. Basera sends the nearest van to the nearest free bed, and counts them sheltered only when the caretaker confirms."
                 hi="कोई राहगीर बताता है कि कोई कहाँ सो रहा है। बसेरा सबसे पास की वैन को सबसे पास के खाली बिस्तर तक भेजता है, और आश्रय में तभी गिनता है जब देखभालकर्ता पुष्टि करे।"
               />
             </p>
           </Rise>
-          <Rise i={1} className="mt-[clamp(20px,3.6svh,36px)] flex flex-wrap justify-center gap-3">
+          <Rise
+            i={1}
+            className="mt-[clamp(20px,3.6svh,36px)] flex flex-wrap justify-center gap-3 max-sm:w-full max-sm:flex-col"
+          >
             <Link
               href="/report"
-              className={`${buttonClass("frame-primary", "lg")} hover:shadow-[0_0_0_4px_rgba(191,224,245,0.16),0_10px_30px_-8px_rgba(140,192,224,0.5)]`}
+              className={`${buttonClass("frame-primary", "lg")} max-sm:w-full hover:shadow-[0_0_0_4px_rgba(191,224,245,0.16),0_10px_30px_-8px_rgba(140,192,224,0.5)]`}
             >
               <T en="Share where someone sleeps" hi="बताइए कोई कहाँ सो रहा है" />
               <Arrow />
             </Link>
-            <Link href="/night" className={buttonClass("frame-secondary", "lg")}>
+            <Link href="/night" className={`${buttonClass("frame-secondary", "lg")} max-sm:w-full`}>
               <T en="Watch a night replay" hi="एक रात का रीप्ले देखें" />
             </Link>
           </Rise>
@@ -200,7 +203,7 @@ export function Hero() {
       {/* The latest saved night, rising out of the hero. */}
       <div className={`${CONTAINER} relative z-10 -mt-[200px] max-sm:-mt-[150px]`}>
         <TiltIn>
-          <div className="card overflow-hidden rounded-window shadow-[var(--highlight),0_50px_100px_-40px_rgba(4,8,11,0.6)]">
+          <div className="card overflow-hidden rounded-window shadow-[var(--highlight),0_50px_100px_-40px_rgba(4,8,11,0.6)] max-sm:shadow-[var(--highlight),0_24px_48px_-28px_rgba(4,8,11,0.4)]">
             <div className="flex h-11 items-center gap-2.5 border-b border-line bg-panel px-4">
               <span className="flex gap-1.5" aria-hidden="true">
                 <span className="size-2.5 rounded-full bg-line-strong" />
@@ -225,22 +228,44 @@ export function Hero() {
                 <Arrow />
               </Link>
             </div>
-            <div className="flex flex-wrap">
-              <ReplayCard />
-              <figure className="m-0 min-w-0 flex-[1_1_320px] border-l border-line p-5 max-[960px]:border-t max-[960px]:border-l-0">
-                <figcaption className="type-heading">
+            {/* The shelter map fills the window. The night floats over it. */}
+            <div className="relative bg-panel md:h-[560px]">
+              <div aria-hidden="true" className="map-dots absolute inset-0" />
+              <figure className="relative m-0 mx-auto w-[78%] max-w-[360px] pt-6 md:absolute md:top-1/2 md:right-[5.5%] md:w-[min(31%,390px)] md:max-w-none md:-translate-y-1/2 md:pt-0">
+                <figcaption className="sr-only">
                   <T en="Delhi's night shelters" hi="दिल्ली के रैन बसेरे" />
                 </figcaption>
-                <p className="type-body-sm mt-0.5 mb-3 text-text-2">
-                  <T
-                    en={`${SHELTER_COUNT} shelters, ${fmt.format(BED_COUNT)} beds, from the public shelter pages`}
-                    hi={`${SHELTER_COUNT} आश्रय, ${fmt.format(BED_COUNT)} बिस्तर, सार्वजनिक आश्रय पेजों से`}
-                  />
-                </p>
-                <div className="mx-auto max-w-[340px] px-6">
-                  <ShelterMap />
-                </div>
+                <ShelterMap />
               </figure>
+              <div className={`${ISLAND} absolute top-5 right-5 px-4 py-3 max-md:hidden`}>
+                <p className="type-label">
+                  <T en="Delhi's night shelters" hi="दिल्ली के रैन बसेरे" />
+                </p>
+                <p className="mt-1 flex items-baseline gap-4">
+                  <span>
+                    <span className="type-heading tabular-nums">{SHELTER_COUNT}</span>{" "}
+                    <span className="type-caption text-text-2">
+                      <T en="shelters" hi="आश्रय" />
+                    </span>
+                  </span>
+                  <span>
+                    <span className="type-heading tabular-nums">{fmt.format(BED_COUNT)}</span>{" "}
+                    <span className="type-caption text-text-2">
+                      <T en="beds" hi="बिस्तर" />
+                    </span>
+                  </span>
+                </p>
+              </div>
+              <div
+                className={`${ISLAND} type-caption absolute right-5 bottom-5 flex items-center gap-2.5 px-3 py-2 text-text-2 max-md:hidden`}
+              >
+                <span className="flex items-center gap-1" aria-hidden="true">
+                  <span className="size-1.5 rounded-full bg-brand/60" />
+                  <span className="size-2.5 rounded-full bg-brand/60" />
+                </span>
+                <T en="One dot per shelter, sized by beds" hi="हर आश्रय एक बिंदु, बिस्तरों के हिसाब से" />
+              </div>
+              <ReplayCard />
             </div>
           </div>
         </TiltIn>

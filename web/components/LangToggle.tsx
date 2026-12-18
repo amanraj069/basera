@@ -17,7 +17,7 @@ export function LangToggle({ onInk = false }: { onInk?: boolean }) {
     <div
       role="group"
       aria-label="Language"
-      className={`type-label inline-grid h-8 w-[120px] grid-cols-2 rounded-control border p-0.5 max-[480px]:w-[84px] ${onInk ? "border-frame-line bg-white/[0.04]" : "border-line bg-surface-sunken"}`}
+      className={`type-label inline-grid h-8 w-[76px] grid-cols-2 rounded-control p-0.5 ${onInk ? "bg-white/[0.06]" : "bg-surface-sunken"}`}
       data-testid="lang-toggle"
     >
       {OPTIONS.map((o) => {
@@ -46,8 +46,7 @@ export function LangToggle({ onInk = false }: { onInk?: boolean }) {
                 transition={{ type: "spring", stiffness: 500, damping: 38 }}
               />
             )}
-            <span className="relative max-[480px]:hidden">{o.label}</span>
-            <span className="relative min-[481px]:hidden">{o.short}</span>
+            <span className="relative">{o.short}</span>
           </button>
         );
       })}

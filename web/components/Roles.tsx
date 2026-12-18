@@ -96,19 +96,19 @@ export function RoleLinks({ center = false }: { center?: boolean }) {
       <p className="type-caption text-on-frame-2">
         <T en="Open a team screen, no sign up" hi="टीम की स्क्रीन खोलें, साइन अप नहीं" />
       </p>
-      <div className={`flex flex-wrap gap-2 ${center ? "justify-center" : ""}`}>
+      <div className={`flex flex-wrap gap-2 max-sm:gap-1.5 ${center ? "justify-center" : ""}`}>
         {ROLES.map((r) => (
           <button
             key={r.user}
             type="button"
             disabled={busy !== null}
             onClick={() => void open(r.user, r.to)}
-            className="group type-body-sm inline-flex h-9 items-center gap-2 rounded-full border border-frame-line bg-white/[0.03] pr-3.5 pl-3 text-on-frame transition-[background-color,border-color,transform] duration-150 hover:border-white/25 hover:bg-white/[0.07] active:scale-[0.97] disabled:opacity-50"
+            className="group type-body-sm inline-flex h-9 items-center gap-2 rounded-full border border-frame-line bg-white/[0.03] pr-3.5 pl-3 text-on-frame transition-[background-color,border-color,transform] max-sm:px-3 duration-150 hover:border-white/25 hover:bg-white/[0.07] active:scale-[0.97] disabled:opacity-50"
           >
             {busy === r.user ? (
               <Spinner />
             ) : (
-              <Icon name={r.icon} size={16} className="text-on-frame-2" />
+              <Icon name={r.icon} size={16} className="text-on-frame-2 max-sm:hidden" />
             )}
             <T fixed en={r.name.en} hi={r.name.hi} />
           </button>
@@ -222,7 +222,7 @@ export function RoleMenu() {
         aria-expanded={shown}
         aria-haspopup="menu"
         onClick={() => setShown((s) => !s)}
-        className={`${buttonClass("secondary", "sm")} w-[128px]`}
+        className={`${buttonClass("ghost", "sm")} w-[118px] px-2.5 text-text-2 hover:text-text`}
       >
         <T fixed en="Team sign in" hi="टीम साइन इन" />
         <Icon

@@ -17,7 +17,6 @@ const NAV = [
   { href: "/tonight", en: "Tonight", hi: "आज रात" },
   { href: "/#how", en: "How it works", hi: "कैसे काम करता है" },
   { href: "/night", en: "Night replay", hi: "रात का रीप्ले" },
-  { href: "/#privacy", en: "Privacy", hi: "निजता" },
   { href: "/about", en: "About", hi: "परिचय" },
 ];
 
@@ -49,15 +48,16 @@ export function SiteHeader() {
               key={n.href}
               href={n.href}
               aria-current={path === n.href ? "page" : undefined}
-              className="nav-link type-body-sm relative inline-flex h-9 items-center rounded-control px-3 text-text-2 aria-[current=page]:text-text aria-[current=page]:after:absolute aria-[current=page]:after:bottom-[3px] aria-[current=page]:after:left-1/2 aria-[current=page]:after:h-[2px] aria-[current=page]:after:w-3 aria-[current=page]:after:-translate-x-1/2 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-text"
+              className="nav-link type-body-sm relative inline-flex h-9 items-center rounded-control px-3.5 text-text-2 [&_.t-fixed]:justify-items-center aria-[current=page]:text-text aria-[current=page]:after:absolute aria-[current=page]:after:bottom-[3px] aria-[current=page]:after:left-1/2 aria-[current=page]:after:h-[2px] aria-[current=page]:after:w-3 aria-[current=page]:after:-translate-x-1/2 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-text"
             >
               <T fixed en={n.en} hi={n.hi} />
             </Link>
           ))}
         </nav>
-        <div className="col-start-3 flex items-center gap-2 justify-self-end">
+        <div className="col-start-3 flex items-center gap-1.5 justify-self-end">
           <LangToggle />
           <ThemeToggle />
+          <span className="mx-1 h-5 w-px bg-line max-md:hidden" aria-hidden="true" />
           <span className="max-md:hidden">
             <RoleMenu />
           </span>

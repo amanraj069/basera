@@ -8,6 +8,7 @@ import { buttonClass } from "@/components/Buttons";
 import { CONTAINER } from "@/components/Page";
 import { Hero } from "@/components/home/Hero";
 import { HowItWorks } from "@/components/home/HowItWorks";
+import { ColdNight } from "@/components/home/ColdNight";
 import { ServiceMarquee } from "@/components/home/Services";
 
 const REPO = "https://github.com/amanraj069/basera/blob/main/infra/lib/night-definition.ts";
@@ -23,7 +24,7 @@ export default function Home() {
         <section
           id="aws"
           aria-labelledby="aws-title"
-          className="mt-20 snap-start scroll-mt-24 max-sm:mt-14"
+          className="mt-[var(--space-section)] snap-start scroll-mt-24"
         >
           <Reveal
             className={`${CONTAINER} flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center`}
@@ -42,7 +43,7 @@ export default function Home() {
               <Arrow />
             </a>
           </Reveal>
-          <div className="mx-auto mt-6 max-w-[1440px]">
+          <div className="mx-auto mt-10 max-w-[1440px]">
             <ServiceMarquee />
           </div>
         </section>
@@ -50,7 +51,7 @@ export default function Home() {
         <section
           id="how"
           aria-labelledby="how-title"
-          className={`${CONTAINER} mt-[var(--space-section)] scroll-mt-24`}
+          className={`${CONTAINER} mt-[var(--space-section)] scroll-mt-16`}
         >
           <span id="privacy" className="block scroll-mt-24" aria-hidden="true" />
           <HowItWorks />
@@ -58,10 +59,13 @@ export default function Home() {
 
         <section
           aria-labelledby="closing-title"
-          className={`${CONTAINER} mt-[var(--space-section)] flex snap-start flex-col items-center pt-6 text-center`}
+          className={`${CONTAINER} mt-[var(--space-section)] grid snap-start grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-16 max-md:grid-cols-1 max-md:gap-8`}
         >
-          <Reveal className="flex flex-col items-center">
-            <h2 id="closing-title" className="type-h2 max-w-[16em]">
+          <Reveal>
+            <ColdNight className="mx-auto block h-auto w-full max-w-[460px]" />
+          </Reveal>
+          <Reveal className="flex flex-col items-start">
+            <h2 id="closing-title" className="type-h2 max-w-[14em]">
               <T en="Seen someone sleeping outside tonight?" hi="आज रात किसी को बाहर सोते देखा?" />
             </h2>
             <p className="type-lead mt-4 max-w-[30em] text-text-2">

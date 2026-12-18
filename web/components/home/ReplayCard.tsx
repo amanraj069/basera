@@ -13,7 +13,6 @@ import { Skeleton } from "../States";
 import { T, W } from "../T";
 import { Arrow } from "../Arrow";
 import { Icon } from "../icons/Icon";
-import { buttonClass } from "../Buttons";
 
 const TICK_MS = 250;
 // A night plays back in about 30 seconds, never slower than real time.
@@ -60,7 +59,13 @@ function noteOf(s: Stop): Words | null {
   }
 }
 
+// A floating panel over the map.
+export const ISLAND =
+  "rounded-panel bg-surface/90 shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-md)] backdrop-blur-xl";
+
 // The newest saved night, played back in the browser from its real events.
+// It floats over the shelter map as a stack of islands: the clock, the stops
+// and the count.
 export function ReplayCard() {
   const { data: saved, error: listError } = useSWR<{ replays: SavedReplay[] }>("/replays", getJson);
   const newest = saved?.replays[0];
@@ -70,35 +75,32 @@ export function ReplayCard() {
   return (
     <section
       aria-labelledby="replay-card-title"
-      className="min-w-0 flex-[1.8_1_560px] overflow-hidden"
+      className={`${ISLAND} relative z-10 m-3 flex min-w-0 flex-col p-5 md:absolute md:inset-y-5 md:left-5 md:m-0 md:w-[calc(59%-20px)] md:p-6`}
       data-testid="replay-card"
     >
       {listError || error ? (
-        <Frame>
-          <p className="type-body-sm p-5 text-text-2">
-            <T
-              en="The saved night did not load. The full replay page tries again."
-              hi="सेव की गई रात लोड नहीं हुई। पूरे रीप्ले पेज पर फिर कोशिश होती है।"
-            />
-          </p>
-        </Frame>
+        <Message>
+          <T
+            en="The saved night did not load. The full replay page tries again."
+            hi="सेव की गई रात लोड नहीं हुई। पूरे रीप्ले पेज पर फिर कोशिश होती है।"
+          />
+        </Message>
       ) : saved && !newest ? (
-        <Frame>
-          <p className="type-body-sm p-5 text-text-2">
-            <T
-              en="No night has been saved yet. A night is saved here when it closes at 04:00."
-              hi="अभी कोई रात सेव नहीं हुई। रात सुबह 4 बजे खत्म होने पर यहाँ सेव होती है।"
-            />
-          </p>
-        </Frame>
+        <Message>
+          <T
+            en="No night has been saved yet. A night is saved here when it closes at 04:00."
+            hi="अभी कोई रात सेव नहीं हुई। रात सुबह 4 बजे खत्म होने पर यहाँ सेव होती है।"
+          />
+        </Message>
       ) : !replay ? (
-        <Frame>
-          <div className="flex flex-col gap-3 p-5" data-testid="loading">
+        <>
+          <Head />
+          <div className="mt-5 flex flex-col gap-3" data-testid="loading">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-10 w-full" />
+              <Skeleton key={i} className="h-12 w-full" />
             ))}
           </div>
-        </Frame>
+        </>
       ) : (
         <Playback replay={replay} />
       )}
@@ -106,26 +108,30 @@ export function ReplayCard() {
   );
 }
 
-function Frame({
-  children,
-  clock,
-  extra,
-}: {
-  children: React.ReactNode;
-  clock?: string;
-  extra?: React.ReactNode;
-}) {
+function Message({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-5 py-4">
-        <h2 id="replay-card-title" className="type-body font-[600]">
+      <Head />
+      <p className="type-body-sm mt-5 text-text-2">{children}</p>
+    </>
+  );
+}
+
+function Head({ clock, extra }: { clock?: string; extra?: React.ReactNode }) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="replay-card-title" className="type-heading">
           <T en="Control room" hi="कंट्रोल रूम" />
         </h2>
-        {clock && <span className="type-mono font-[500]">{clock}</span>}
-        {extra}
+        {clock && <span className="type-mono font-[500] tabular-nums">{clock}</span>}
       </div>
-      {children}
-    </>
+      {extra && (
+        <div className="type-caption mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-text-2">
+          {extra}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -170,99 +176,79 @@ function Playback({ replay }: { replay: Replay }) {
   const replayHref = `/night?date=${replay.night}&run=${encodeURIComponent(replay.runId)}`;
 
   return (
-    <Frame
-      clock={mmss(offset)}
-      extra={
-        <>
-          <span className="type-body-sm text-text-2">
-            <T en={`Played back at ${speed}x`} hi={`${speed} गुना तेज़`} />
-          </span>
-          {replay.severity === "severe" && (
-            <span className="type-caption inline-flex h-6 items-center gap-1.5 rounded-full border border-line px-2.5 text-text-2">
-              <span className="size-1.5 rounded-full bg-waiting" aria-hidden="true" />
-              <T en="Severe night" hi="बहुत ठंडी रात" />
+    <>
+      <Head
+        clock={mmss(offset)}
+        extra={
+          <>
+            <span>
+              <T
+                en={`Saved night, played back at ${speed}x`}
+                hi={`सेव की गई रात, ${speed} गुना तेज़`}
+              />
             </span>
-          )}
-          <span className="ml-auto">
+            {replay.severity === "severe" && (
+              <span className="text-waiting">
+                <T en="Severe cold" hi="कड़ी ठंड" />
+              </span>
+            )}
             <DataTag
               tag={replay.tag}
-              align="end"
               source="A saved night replayed from its events. People and reports are simulated."
             />
-          </span>
-        </>
-      }
-    >
-      <div className="relative -mt-px h-px" aria-hidden="true">
-        <div
-          className="h-px bg-brand transition-[width] duration-[250ms] ease-linear"
-          style={{ width: `${length ? (offset / length) * 100 : 100}%` }}
-        />
-      </div>
-      <table className="w-full border-collapse" data-testid="replay-card-table">
-        <thead>
-          <tr className="type-label text-text-2">
-            <th scope="col" className="h-10 pl-5 text-left font-[500]">
-              <T en="Stop" hi="स्टॉप" />
-            </th>
-            <th scope="col" className="h-10 px-2 text-left font-[500]">
-              <T en="State" hi="स्थिति" />
-            </th>
-            <th scope="col" className="h-10 px-2 text-left font-[500] max-sm:hidden">
-              <T en="Shelter" hi="आश्रय" />
-            </th>
-            <th scope="col" className="h-10 pr-5 text-right font-[500]">
-              <T en="At" hi="समय" />
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {stops.map((s) => {
-            const note = noteOf(s);
-            const last = s.history?.[s.history.length - 1]?.at;
-            const d = displayOf(s.state);
-            return (
-              <tr
-                key={`${s.van}.${s.stop}.${s.revisit}`}
-                className="row-in border-t border-line align-top transition-colors duration-[120ms] hover:bg-surface-sunken"
-                data-testid="replay-card-row"
-                data-state={s.state}
-              >
-                <td className="type-mono py-3 pl-5 whitespace-nowrap">
-                  {s.van}.{s.stop}
+          </>
+        }
+      />
+      <ol
+        className="-mx-2.5 mt-5 flex min-h-0 flex-1 flex-col gap-1 overflow-hidden [mask-image:linear-gradient(to_bottom,#000_88%,transparent)] max-md:max-h-[360px]"
+        data-testid="replay-card-table"
+        aria-label="Stops"
+      >
+        {stops.map((s) => {
+          const note = noteOf(s);
+          const last = s.history?.[s.history.length - 1]?.at;
+          const d = displayOf(s.state);
+          return (
+            <li
+              key={`${s.van}.${s.stop}.${s.revisit}`}
+              className="row-in flex items-start gap-3 rounded-control px-2.5 py-2.5 transition-colors duration-[120ms] hover:bg-surface-sunken"
+              data-testid="replay-card-row"
+              data-state={s.state}
+            >
+              <span className="type-mono w-7 shrink-0 pt-px text-text-3">
+                {s.van}.{s.stop}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span
+                  className="type-body-sm flex items-center gap-1.5 font-[500]"
+                  style={{ color: d === "refused" ? undefined : `var(--${glyphColour(d)})` }}
+                >
+                  <StateIcon state={d} />
+                  <W w={stepWordsOf(s)} />
                   {s.revisit && (
-                    <span className="type-body-sm block text-text-2">
+                    <span className="type-caption rounded-tag bg-surface-sunken px-1.5 font-[400] text-text-2">
                       <T en="revisit" hi="फिर से" />
                     </span>
                   )}
-                </td>
-                <td className="px-2 py-3">
-                  <span
-                    className="type-body-sm inline-flex items-center gap-2 font-[500]"
-                    style={{ color: d === "refused" ? undefined : `var(--${glyphColour(d)})` }}
-                  >
-                    <StateIcon state={d} />
-                    <W w={stepWordsOf(s)} />
+                </span>
+                {note && (
+                  <span className="type-caption block truncate text-text-2">
+                    <W w={note} />
                   </span>
-                  {note && (
-                    <span className="type-body-sm block text-text-2">
-                      <W w={note} />
-                    </span>
-                  )}
-                </td>
-                <td className="type-body-sm max-w-[240px] px-2 py-3 text-text-2 max-sm:hidden">
-                  {s.shelter?.name ?? ""}
-                </td>
-                <td className="type-mono py-3 pr-5 text-right text-text-2">
-                  {last ? mmss(new Date(last).getTime() - start) : ""}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4">
-        <p className="type-body-sm mr-auto text-text-2" data-testid="replay-card-tally">
+                )}
+                {s.shelter?.name && (
+                  <span className="type-caption block truncate text-text-3">{s.shelter.name}</span>
+                )}
+              </span>
+              <span className="type-mono shrink-0 pt-px text-text-3 tabular-nums">
+                {last ? mmss(new Date(last).getTime() - start) : ""}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-4 flex items-center gap-3 pt-1">
+        <p className="type-caption mr-auto text-text-2" data-testid="replay-card-tally">
           <T
             en={`${inside} ${inside === 1 ? "person" : "people"} inside. Medical handoff ${medical}, not counted as sheltered.`}
             hi={`${inside} ${inside === 1 ? "व्यक्ति" : "लोग"} अंदर। मेडिकल मदद ${medical}, आश्रय में नहीं गिने गए।`}
@@ -272,20 +258,22 @@ function Playback({ replay }: { replay: Replay }) {
           type="button"
           onClick={play}
           disabled={!done}
-          className={buttonClass("secondary", "sm")}
+          aria-label="Play again"
+          title="Play again"
+          className="grid size-8 shrink-0 place-items-center rounded-control text-text-2 transition-colors hover:bg-surface-sunken hover:text-text disabled:opacity-40"
         >
-          <Icon name="refresh" size={16} className="text-text-2" />
-          <T fixed en="Play again" hi="फिर चलाएँ" />
+          <Icon name="refresh" size={16} />
         </button>
         <Link
           href={replayHref}
-          className="group type-body-sm inline-flex items-center gap-1.5 rounded-control px-1 font-[500] text-brand"
+          aria-label="Open the full replay"
+          className="group type-label inline-flex shrink-0 items-center gap-1 rounded-control text-brand hover:text-brand-hover"
         >
-          <T en="Open the full replay" hi="पूरा रीप्ले खोलें" />
+          <T fixed en="Full replay" hi="पूरा रीप्ले" />
           <Arrow />
         </Link>
       </div>
-    </Frame>
+    </>
   );
 }
 

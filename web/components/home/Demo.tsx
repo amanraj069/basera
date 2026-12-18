@@ -83,22 +83,28 @@ export function DemoCursor({
   const y = useMotionValue(0);
   const [ripple, setRipple] = useState(0);
   const [shown, setShown] = useState(false);
+  const shownRef = useRef(false);
+  shownRef.current = shown;
 
   useLayoutEffect(() => {
     const box = frame.current;
     if (!box) return;
     const r = box.getBoundingClientRect();
     if (!target) {
-      animate(x, r.width - 56, { duration: 0.6, ease: [0.22, 1, 0.36, 1] });
-      animate(y, r.height - 48, { duration: 0.6, ease: [0.22, 1, 0.36, 1] });
+      setShown(false);
       return;
     }
     const el = box.querySelector<HTMLElement>(`[data-c="${target}"]`);
     if (!el) return;
     const e = el.getBoundingClientRect();
-    setShown(true);
     const tx = e.left - r.left + Math.min(e.width * 0.55, e.width - 10);
     const ty = e.top - r.top + e.height * 0.55;
+    // Coming back after a rest, it fades in a short way off the target.
+    if (!shownRef.current) {
+      x.jump(Math.min(tx + 60, r.width - 24));
+      y.jump(Math.min(ty + 70, r.height - 24));
+    }
+    setShown(true);
     const ease = [0.45, 0, 0.2, 1] as const;
     animate(x, tx, { duration: TRAVEL / 1000, ease });
     animate(y, ty, { duration: TRAVEL / 1000, ease });
@@ -115,6 +121,7 @@ export function DemoCursor({
       style={{ x, y }}
       initial={false}
       animate={{ opacity: shown ? 1 : 0 }}
+      transition={{ duration: 0.25 }}
     >
       {ripple > 0 && (
         <motion.span

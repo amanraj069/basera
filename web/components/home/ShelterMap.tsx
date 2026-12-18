@@ -2,7 +2,7 @@ import { LABELS, OUTLINE, POINTS, RIVER } from "@/lib/shelter-map";
 
 const halo = {
   paintOrder: "stroke",
-  stroke: "var(--panel)",
+  stroke: "var(--surface)",
   strokeWidth: 4,
   strokeLinejoin: "round",
 } as const;
@@ -16,9 +16,9 @@ export function ShelterMap() {
       role="img"
       aria-label="Map of Delhi with all 382 night shelters as dots sized by beds"
     >
-      <path d={OUTLINE} fill="var(--panel)" stroke="var(--line-strong)" strokeWidth={1.2} />
+      <path d={OUTLINE} fill="var(--surface)" stroke="var(--line-strong)" strokeWidth={1.2} />
       <path d={RIVER} fill="none" stroke="var(--brand)" strokeOpacity={0.35} strokeWidth={2} />
-      <g fill="var(--brand)" fillOpacity={0.62} stroke="var(--panel)" strokeWidth={0.75}>
+      <g fill="var(--brand)" fillOpacity={0.62} stroke="var(--surface)" strokeWidth={0.75}>
         {POINTS.map(([x, y, r]) => (
           <circle key={`${x}-${y}`} cx={x} cy={y} r={r} />
         ))}

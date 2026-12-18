@@ -87,9 +87,9 @@ const ROWS: [string[], string[]] = [
 function MarqueeRow({ ids, reverse }: { ids: string[]; reverse?: boolean }) {
   const half = [...ids, ...ids].map(serviceById);
   return (
-    <div className="group/mq overflow-hidden py-7 motion-reduce:overflow-x-auto">
+    <div className="group/mq overflow-hidden py-8 motion-reduce:overflow-x-auto">
       <ul
-        className={`marquee flex w-max gap-3 group-hover/mq:[animation-play-state:paused] ${reverse ? "marquee-reverse" : ""}`}
+        className={`marquee flex w-max gap-4 group-hover/mq:[animation-play-state:paused] ${reverse ? "marquee-reverse" : ""}`}
       >
         {half.map((s, i) => (
           <ServiceCard key={`a${i}`} s={s} hidden={i >= ids.length} />
@@ -106,9 +106,9 @@ function MarqueeRow({ ids, reverse }: { ids: string[]; reverse?: boolean }) {
 // Hovering a row stops it so a card can be read.
 export function ServiceMarquee() {
   return (
-    <div className="-my-7 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+    <div className="-my-8 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
       <MarqueeRow ids={ROWS[0]} />
-      <div className="-mt-11">
+      <div className="-mt-12">
         <MarqueeRow ids={ROWS[1]} reverse />
       </div>
     </div>

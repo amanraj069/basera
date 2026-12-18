@@ -59,20 +59,21 @@
   --ease-basera: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Light: paper white, quiet greys, one cold blue for links and data. */
+/* Light: frosted white over cool blue greys, layered from the page up to
+   the cards, with one cold blue for links and data. */
 :root {
-  --bg: #f7f8fa;
+  --bg: #f3f6f9;
   --surface: #ffffff;
-  --surface-sunken: #f0f2f5;
-  --panel: #fafbfc;
-  --line: #e5e8ec;
-  --line-strong: #d0d5db;
-  --text: #0d1318;
-  --text-2: #4d5761;
-  --text-3: #5f6973;
+  --surface-sunken: #e9eff5;
+  --panel: #f8fafc;
+  --line: #d9e2ea;
+  --line-strong: #bfcbd6;
+  --text: #0a1520;
+  --text-2: #465564;
+  --text-3: #5e6c7a;
   --brand: #1f5f8b;
   --brand-hover: #184d72;
-  --brand-tint: #e9f1f6;
+  --brand-tint: #e3edf6;
   --on-brand: #ffffff;
   --primary: #0d1318;
   --primary-hover: #1e262d;
@@ -85,10 +86,12 @@
   --frame-line: rgba(255, 255, 255, 0.1);
   --focus-on-frame: #a7d0ea;
   --glow: #cfe6f5;
-  --sh-xs: 0 1px 2px rgba(13, 19, 24, 0.05);
-  --sh-md: 0 1px 2px rgba(13, 19, 24, 0.06), 0 16px 40px -20px rgba(13, 19, 24, 0.18);
+  --sh-xs: 0 1px 2px rgba(16, 42, 68, 0.07);
+  --sh-md:
+    0 1px 2px rgba(16, 42, 68, 0.06), 0 6px 16px -6px rgba(16, 42, 68, 0.1),
+    0 22px 44px -22px rgba(16, 42, 68, 0.24);
   --sh-window: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 80px -40px rgba(0, 0, 0, 0.9);
-  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
   --sheltered: #0f6b5c;
   --sheltered-tint: #e3f1ee;
   --waiting: #3d4f8f;
@@ -116,22 +119,23 @@
   }
 }
 
-/* Dark: a cold night, never pure black. Follows the system until the
+/* Dark: layers of night blue, each surface a step lighter than the one
+   below, never pure black. Follows the system until the
    visitor picks a theme. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #07090c;
-    --surface: #0d1115;
-    --surface-sunken: #050709;
-    --panel: #11161b;
-    --line: #1a2026;
-    --line-strong: #283039;
-    --text: #e9edf0;
-    --text-2: #9ba5ae;
-    --text-3: #75808a;
+    --bg: #060a10;
+    --surface: #0d141d;
+    --surface-sunken: #04070b;
+    --panel: #111a25;
+    --line: #1e2a38;
+    --line-strong: #2d3d4f;
+    --text: #e8eef5;
+    --text-2: #9dabb9;
+    --text-3: #7b8a99;
     --brand: #8cc0e0;
     --brand-hover: #a7d0ea;
-    --brand-tint: #10222f;
+    --brand-tint: #0e2233;
     --on-brand: #0d1318;
     --primary: #e9edf0;
     --primary-hover: #ffffff;
@@ -144,10 +148,12 @@
     --frame-line: rgba(255, 255, 255, 0.08);
     --focus-on-frame: #a7d0ea;
     --glow: #cfe6f5;
-    --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
-    --sh-md: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 24px 48px -24px rgba(0, 0, 0, 0.8);
+    --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.55);
+    --sh-md:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.45),
+      0 24px 48px -24px rgba(0, 0, 0, 0.9);
     --sh-window: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 80px -40px rgba(0, 0, 0, 0.9);
-    --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --sheltered: #5cc2a6;
     --sheltered-tint: #0e2a25;
     --waiting: #a9b6f2;
@@ -162,18 +168,18 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #07090c;
-  --surface: #0d1115;
-  --surface-sunken: #050709;
-  --panel: #11161b;
-  --line: #1a2026;
-  --line-strong: #283039;
-  --text: #e9edf0;
-  --text-2: #9ba5ae;
-  --text-3: #75808a;
+  --bg: #060a10;
+  --surface: #0d141d;
+  --surface-sunken: #04070b;
+  --panel: #111a25;
+  --line: #1e2a38;
+  --line-strong: #2d3d4f;
+  --text: #e8eef5;
+  --text-2: #9dabb9;
+  --text-3: #7b8a99;
   --brand: #8cc0e0;
   --brand-hover: #a7d0ea;
-  --brand-tint: #10222f;
+  --brand-tint: #0e2233;
   --on-brand: #0d1318;
   --primary: #e9edf0;
   --primary-hover: #ffffff;
@@ -186,10 +192,12 @@
   --frame-line: rgba(255, 255, 255, 0.08);
   --focus-on-frame: #a7d0ea;
   --glow: #cfe6f5;
-  --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --sh-md: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 24px 48px -24px rgba(0, 0, 0, 0.8);
+  --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.55);
+  --sh-md:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 24px 48px -24px rgba(0, 0, 0, 0.9);
   --sh-window: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 80px -40px rgba(0, 0, 0, 0.9);
-  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --sheltered: #5cc2a6;
   --sheltered-tint: #0e2a25;
   --waiting: #a9b6f2;
@@ -312,7 +320,10 @@
   background-color: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
-  box-shadow: var(--highlight), var(--sh-xs);
+  box-shadow:
+    var(--highlight),
+    var(--sh-xs),
+    0 6px 16px -10px rgba(16, 42, 68, 0.14);
 }
 /* A card that leads somewhere firms its edge and its shadow. It never moves. */
 @utility card-link {
@@ -515,10 +526,10 @@
 
 /* Inside the night frame every token is the night palette, in both themes. */
 .frame-scope {
-  --bg: #07090c;
+  --bg: #060a10;
   --surface: #0d1115;
   --surface-sunken: #050709;
-  --panel: #11161b;
+  --panel: #111a25;
   --line: #1a2026;
   --line-strong: #283039;
   --text: #e9edf0;
@@ -526,7 +537,7 @@
   --text-3: #75808a;
   --brand: #8cc0e0;
   --brand-hover: #a7d0ea;
-  --brand-tint: #10222f;
+  --brand-tint: #0e2233;
   --on-brand: #0d1318;
   --primary: #e9edf0;
   --primary-hover: #ffffff;
@@ -540,9 +551,11 @@
   --focus-on-frame: #a7d0ea;
   --glow: #cfe6f5;
   --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --sh-md: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 24px 48px -24px rgba(0, 0, 0, 0.8);
+  --sh-md:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 24px 48px -24px rgba(0, 0, 0, 0.9);
   --sh-window: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 80px -40px rgba(0, 0, 0, 0.9);
-  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --sheltered: #5cc2a6;
   --sheltered-tint: #0e2a25;
   --waiting: #a9b6f2;
@@ -653,7 +666,7 @@
    track and half a gap loops without a seam. */
 @keyframes marquee {
   to {
-    transform: translateX(calc(-50% - 6px));
+    transform: translateX(calc(-50% - 8px));
   }
 }
 .marquee {
@@ -672,4 +685,376 @@
 html:has(main[data-snap]) {
   scroll-snap-type: y proximity;
   scroll-padding-top: 64px;
+}
+
+/* The rest line under a chosen tab, filling once from left to right. */
+@keyframes tab-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.tab-progress {
+  animation: tab-progress linear forwards;
+}
+
+/* Stripes on the medical share of a bar: shown, but kept apart. */
+.bar-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.35) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+/* A faint dot grid behind the hero map, fading out at the edges. */
+.map-dots {
+  background-image: radial-gradient(var(--line-strong) 1px, transparent 1px);
+  background-size: 20px 20px;
+  mask-image: radial-gradient(ellipse at 66% 50%, #000 20%, transparent 75%);
+}
+
+/* The foot of the page: no panel and no border in either theme. A soft
+   glow, falling snow and the name, cut off by the bottom of the page. */
+.footer-night {
+  display: none;
+}
+.footer-flake {
+  color: color-mix(in srgb, var(--brand) 55%, var(--glow));
+}
+.snow-ink {
+  color: color-mix(in srgb, var(--brand) 40%, var(--glow));
+}
+/* Light: deep blue at the top for reading, easing to pale blue below. */
+.footer-mark {
+  background-image: linear-gradient(180deg, #14344f 0%, #1f5078 34%, #4a84b0 66%, #a4c9e2 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  mask-image: linear-gradient(180deg, #000 60%, rgba(0, 0, 0, 0.55) 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .footer-night {
+    display: block;
+  }
+  :root:not([data-theme="light"]) .footer-flake,
+  :root:not([data-theme="light"]) .snow-ink {
+    color: #e6f1f8;
+  }
+  :root:not([data-theme="light"]) .footer-mark {
+    background-image:
+      radial-gradient(60% 80% at 30% 10%, rgba(255, 255, 255, 0.9), transparent 60%),
+      linear-gradient(180deg, #f3f7fa 0%, #cfe6f5 32%, #8cc0e0 58%, #3f7aa6 82%);
+    mask-image: linear-gradient(180deg, #000 45%, rgba(0, 0, 0, 0.35) 78%, transparent 96%);
+  }
+}
+:root[data-theme="dark"] .footer-night {
+  display: block;
+}
+:root[data-theme="dark"] .footer-flake,
+:root[data-theme="dark"] .snow-ink {
+  color: #e6f1f8;
+}
+:root[data-theme="dark"] .footer-mark {
+  background-image:
+    radial-gradient(60% 80% at 30% 10%, rgba(255, 255, 255, 0.9), transparent 60%),
+    linear-gradient(180deg, #f3f7fa 0%, #cfe6f5 32%, #8cc0e0 58%, #3f7aa6 82%);
+  mask-image: linear-gradient(180deg, #000 45%, rgba(0, 0, 0, 0.35) 78%, transparent 96%);
+}
+
+/* Crystals in the footer band turn very slowly. */
+@keyframes flake-turn {
+  from {
+    transform: rotate(0deg) translateY(0);
+  }
+  50% {
+    transform: rotate(180deg) translateY(6px);
+  }
+  to {
+    transform: rotate(360deg) translateY(0);
+  }
+}
+.flake-turn {
+  animation: flake-turn linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flake-turn {
+    animation: none;
+  }
+}
+
+/* The cold night drawing: a shiver in short bursts, breath that rises and
+   fades, snow that drifts down, a window glow that breathes. */
+@keyframes cold-shiver {
+  0%,
+  60%,
+  100% {
+    transform: translateX(0);
+  }
+  64% {
+    transform: translateX(-1.2px);
+  }
+  68% {
+    transform: translateX(1.2px);
+  }
+  72% {
+    transform: translateX(-1px);
+  }
+  76% {
+    transform: translateX(1px);
+  }
+  80% {
+    transform: translateX(0);
+  }
+}
+.cold-shiver,
+.cold-marks {
+  animation: cold-shiver 2.6s ease-in-out infinite;
+}
+.cold-marks {
+  animation-name: cold-marks;
+}
+@keyframes cold-marks {
+  0%,
+  58%,
+  86%,
+  100% {
+    opacity: 0;
+  }
+  64%,
+  80% {
+    opacity: 1;
+  }
+}
+@keyframes cold-breath {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px) scale(0.8);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -14px) scale(1.15);
+  }
+}
+.cold-breath {
+  transform-box: fill-box;
+  transform-origin: left bottom;
+  animation: cold-breath 3.2s ease-out infinite;
+}
+@keyframes cold-snow {
+  from {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.35;
+  }
+  85% {
+    opacity: 0.35;
+  }
+  to {
+    transform: translateY(140px);
+    opacity: 0;
+  }
+}
+.cold-snow {
+  animation: cold-snow 6s linear infinite;
+}
+@keyframes cold-glow {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+.cold-glow {
+  animation: cold-glow 4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cold-shiver,
+  .cold-marks,
+  .cold-breath,
+  .cold-snow,
+  .cold-glow {
+    animation: none;
+  }
+}
+
+/* Motion in the step drawings. */
+@keyframes vig-snow {
+  from {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+  20%,
+  80% {
+    opacity: 0.45;
+  }
+  to {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+}
+.vig-snow {
+  animation: vig-snow 3.6s linear infinite;
+}
+@keyframes vig-drop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+.vig-drop {
+  animation: vig-drop 2.4s ease-in-out infinite;
+}
+@keyframes vig-drive {
+  from {
+    transform: translateX(-4px);
+  }
+  to {
+    transform: translateX(32px);
+  }
+}
+.vig-drive {
+  animation: vig-drive 3.2s cubic-bezier(0.45, 0, 0.2, 1) infinite alternate;
+}
+@keyframes vig-wave {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+.vig-wave {
+  animation: vig-wave 1.6s ease-in-out infinite;
+}
+@keyframes vig-warm {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.vig-warm {
+  animation: vig-warm 3s ease-in-out infinite;
+}
+@keyframes vig-z {
+  from {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(8px, -10px);
+    opacity: 0;
+  }
+}
+.vig-z {
+  animation: vig-z 2.8s ease-out infinite;
+}
+@keyframes vig-strike {
+  0%,
+  20% {
+    stroke-dashoffset: 1;
+  }
+  45%,
+  85% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 1;
+  }
+}
+.vig-strike {
+  stroke-dasharray: 1;
+  animation: vig-strike 3.4s ease-in-out infinite;
+}
+@keyframes vig-pop {
+  0%,
+  12% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  24% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  30%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.vig-pop {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: vig-pop 5s ease-out infinite both;
+}
+@keyframes vig-shadow {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.7);
+  }
+}
+.vig-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vig-shadow 2.4s ease-in-out infinite;
+}
+@keyframes vig-write {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  18%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+.vig-write {
+  stroke-dasharray: 1;
+  animation: vig-write 5s ease-out infinite both;
+}
+@keyframes vig-rays {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.vig-rays {
+  animation: vig-rays 3.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vig-snow,
+  .vig-drop,
+  .vig-drive,
+  .vig-wave,
+  .vig-warm,
+  .vig-z,
+  .vig-strike {
+    animation: none;
+  }
 }

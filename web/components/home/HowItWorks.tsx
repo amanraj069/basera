@@ -8,21 +8,25 @@ import {
   useState,
   type ComponentType,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
 import {
   AnimatePresence,
   motion,
   useInView,
+  useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
-  useScroll,
-  useTransform,
+  useSpring,
+  type MotionValue,
 } from "motion/react";
 import type { Words } from "@/lib/lang";
 import { Arrow } from "../Arrow";
 import { T, W } from "../T";
 import { ServiceChips } from "./Services";
-import { DemoCursor, demoLength, useDemo, type Beat } from "./Demo";
+import { Snowflake } from "../Snowflake";
+import { DemoCursor, useDemo, type Beat } from "./Demo";
+import { Vignette } from "./Vignettes";
 import {
   BED_BEATS,
   BRIEFING_BEATS,
@@ -39,15 +43,6 @@ import {
 
 type Key = "report" | "plan" | "briefing" | "bed" | "tally";
 
-// One step of the trail beside each demo. state is the real name, from the
-// state machine or the service, and at is the demo stage that reaches it.
-interface Step {
-  state: string;
-  line: Words;
-  at: number;
-  alt?: boolean;
-}
-
 interface Moment {
   id: Key;
   at: string;
@@ -55,7 +50,8 @@ interface Moment {
   role: Words;
   title: Words;
   body: Words;
-  trail: Step[];
+  // Short points beside the demo. at is the demo stage that reaches each.
+  points: (Words & { at: number })[];
   services: string[];
   link: { href: string; w: Words };
   window: Words;
@@ -74,36 +70,18 @@ const MOMENTS: Moment[] = [
       en: "A spot, a head count and a landmark note. No photos and no names, ever.",
       hi: "एक जगह, लोगों की गिनती और एक पहचान नोट। कभी कोई फ़ोटो या नाम नहीं।",
     },
-    trail: [
+    points: [
       {
-        state: "Pin",
-        at: 1,
-        line: {
-          en: "The exact spot goes only to the crew sent there",
-          hi: "सही जगह सिर्फ़ वहाँ भेजी गई क्रू को",
-        },
-      },
-      {
-        state: "Count",
+        en: "The exact spot goes only to the crew sent there",
+        hi: "सटीक जगह सिर्फ़ उस क्रू को दिखती है जिसे वहाँ भेजा गया",
         at: 2,
-        line: {
-          en: "How many people, nothing else about them",
-          hi: "कितने लोग, उनके बारे में और कुछ नहीं",
-        },
       },
       {
-        state: "Landmark",
+        en: "Only a head count, nothing else about them",
+        hi: "सिर्फ़ गिनती, उनके बारे में और कुछ नहीं",
         at: 3,
-        line: { en: "A note of 80 characters at most", hi: "ज़्यादा से ज़्यादा 80 अक्षरों का नोट" },
       },
-      {
-        state: "DynamoDB",
-        at: 4,
-        line: {
-          en: "Saved with a 48 hour TTL. Public views round the spot to about 1 km",
-          hi: "48 घंटे के TTL के साथ। सार्वजनिक जगहों पर लगभग 1 किमी तक गोल",
-        },
-      },
+      { en: "Deletes itself after 48 hours", hi: "48 घंटे बाद अपने आप मिट जाती है", at: 5 },
     ],
     services: ["dynamodb"],
     link: { href: "/report", w: { en: "Share a location", hi: "जगह बताइए" } },
@@ -121,31 +99,18 @@ const MOMENTS: Moment[] = [
       en: "Pins become stops, each with the nearest free bed by road. No van moves until a person signs off.",
       hi: "पिनें स्टॉप बनती हैं, हर एक को सड़क से सबसे पास का खाली बिस्तर। किसी इंसान की मंज़ूरी से पहले कोई वैन नहीं चलती।",
     },
-    trail: [
+    points: [
       {
-        state: "Route",
+        en: "Each stop gets the nearest free bed by road",
+        hi: "हर जगह को सड़क से सबसे पास का खाली बिस्तर मिलता है",
         at: 1,
-        line: {
-          en: "Amazon Location works out the drive time to every free bed",
-          hi: "Amazon Location हर खाली बिस्तर तक गाड़ी का समय निकालता है",
-        },
       },
       {
-        state: "OfficerApproval",
+        en: "Waits up to 20 minutes for the officer, then asks again",
+        hi: "अफ़सर का 20 मिनट तक इंतज़ार, फिर दोबारा पूछती है",
         at: 2,
-        line: {
-          en: "Waits for the officer for up to 20 minutes, then asks again",
-          hi: "अफ़सर का 20 मिनट तक इंतज़ार, फिर दोबारा पूछता है",
-        },
       },
-      {
-        state: "Vans",
-        at: 3,
-        line: {
-          en: "A Map state runs every van, and inside it every stop",
-          hi: "एक Map स्टेट हर वैन चलाता है, और उसके अंदर हर स्टॉप",
-        },
-      },
+      { en: "Every van and every stop runs on its own", hi: "हर वैन और हर जगह अलग चलती है", at: 3 },
     ],
     services: ["location", "step-functions"],
     link: { href: "/about#night", w: { en: "How a night runs", hi: "एक रात कैसे चलती है" } },
@@ -163,36 +128,14 @@ const MOMENTS: Moment[] = [
       en: "The model only writes. Code checks every number against the plan before anyone hears it.",
       hi: "मॉडल सिर्फ़ लिखता है। किसी के सुनने से पहले कोड हर संख्या को योजना से मिलाता है।",
     },
-    trail: [
+    points: [
+      { en: "Nova Micro only writes the words", hi: "Nova Micro सिर्फ़ शब्द लिखता है", at: 2 },
       {
-        state: "CrewAccept",
-        at: 1,
-        line: {
-          en: "The crew has 10 minutes, then the run is reassigned",
-          hi: "क्रू के पास 10 मिनट, फिर रन किसी और को",
-        },
-      },
-      {
-        state: "Briefing",
-        at: 2,
-        line: {
-          en: "Nova Micro on Bedrock writes from tonight's facts only",
-          hi: "Bedrock पर Nova Micro सिर्फ़ आज रात के तथ्यों से लिखता है",
-        },
-      },
-      {
-        state: "check.ts",
+        en: "Code checks every number before the crew sees it",
+        hi: "क्रू के देखने से पहले कोड हर संख्या जाँचता है",
         at: 3,
-        line: {
-          en: "One wrong number and the fixed template plays instead",
-          hi: "एक भी गलत संख्या तो तय टेम्पलेट चलता है",
-        },
       },
-      {
-        state: "Polly",
-        at: 4,
-        line: { en: "The Kajal voice reads it aloud in Hindi", hi: "काजल की आवाज़ हिंदी में पढ़ती है" },
-      },
+      { en: "Polly reads it aloud in the van", hi: "Polly इसे वैन में पढ़कर सुनाता है", at: 4 },
     ],
     services: ["bedrock", "polly"],
     link: { href: "/about#night", w: { en: "How the check works", hi: "जाँच कैसे होती है" } },
@@ -210,39 +153,17 @@ const MOMENTS: Moment[] = [
       en: "Picked up is not sheltered. Only the caretaker's tap counts, and silence never goes unnoticed.",
       hi: "गाड़ी में बैठना आश्रय नहीं है। सिर्फ़ देखभालकर्ता का टैप गिना जाता है, और चुप्पी कभी अनदेखी नहीं होती।",
     },
-    trail: [
+    points: [
+      { en: "Picked up is not counted yet", hi: "गाड़ी में बैठाना अभी गिना नहीं जाता", at: 1 },
       {
-        state: "CrewAtStop",
-        at: 1,
-        line: {
-          en: "The crew marks picked up, which is not sheltered",
-          hi: "क्रू गाड़ी में बैठाना दर्ज करती है, जो आश्रय नहीं",
-        },
-      },
-      {
-        state: "CaretakerConfirm",
-        at: 1,
-        line: {
-          en: "Waits up to 45 minutes for the caretaker's tap",
-          hi: "देखभालकर्ता के टैप का 45 मिनट तक इंतज़ार",
-        },
-      },
-      {
-        state: "StopDone",
+        en: "The caretaker's tap is what counts a bed",
+        hi: "देखभालकर्ता के टैप से ही बिस्तर गिना जाता है",
         at: 2,
-        line: {
-          en: "Bed given. Now, and only now, it counts",
-          hi: "बिस्तर दिया। अब, और सिर्फ़ अब, गिना गया",
-        },
       },
       {
-        state: "Reroute",
-        at: 99,
-        alt: true,
-        line: {
-          en: "No tap in time: the next nearest free bed, then an SNS email to the officer",
-          hi: "समय पर टैप नहीं: अगला खाली बिस्तर, फिर अफ़सर को SNS ईमेल",
-        },
+        en: "No tap in 45 minutes and the stop is rerouted",
+        hi: "45 मिनट में टैप न हो तो जगह दोबारा भेजी जाती है",
+        at: 2,
       },
     ],
     services: ["step-functions", "sns"],
@@ -264,27 +185,17 @@ const MOMENTS: Moment[] = [
       en: "The night always runs to 04:00. Then code counts it, and a doctor visit is never called a bed.",
       hi: "रात हमेशा 04:00 तक चलती है। फिर कोड गिनता है, और डॉक्टर के पास जाना कभी बिस्तर नहीं कहलाता।",
     },
-    trail: [
+    points: [
       {
-        state: "WaitUntil0200",
+        en: "Anyone who said no gets a second visit at 02:00",
+        hi: "जिसने मना किया उसके पास 02:00 बजे दोबारा जाते हैं",
         at: 1,
-        line: {
-          en: "Anyone who said no gets a second visit at 02:00",
-          hi: "जिसने मना किया, उसके पास 02:00 बजे दोबारा",
-        },
       },
+      { en: "Code counts the night at 04:00", hi: "04:00 बजे कोड रात की गिनती करता है", at: 2 },
       {
-        state: "Tally",
-        at: 2,
-        line: { en: "At 04:00 code counts the whole night", hi: "04:00 बजे कोड पूरी रात गिनता है" },
-      },
-      {
-        state: "Medical",
+        en: "A medical handoff is never counted as sheltered",
+        hi: "मेडिकल हैंडऑफ़ कभी आश्रय में नहीं गिना जाता",
         at: 3,
-        line: {
-          en: "A medical handoff is never counted as sheltered",
-          hi: "मेडिकल हैंडऑफ़ कभी आश्रय में नहीं गिना जाता",
-        },
       },
     ],
     services: ["step-functions", "s3"],
@@ -295,75 +206,21 @@ const MOMENTS: Moment[] = [
   },
 ];
 
-const HOLD_END = 1200;
-
 // The steps behind the demo, each lighting up as the demo reaches it.
-function Trail({ steps, stage }: { steps: Step[]; stage: number }) {
-  return (
-    <ol className="relative mt-7 flex flex-col">
-      {steps.map((st, i) => {
-        const reached = !st.alt && stage >= st.at;
-        const current =
-          reached && (i === steps.length - 1 || stage < steps[i + 1]!.at || steps[i + 1]!.alt);
-        return (
-          <li key={st.state} className="relative flex gap-4 pb-5 last:pb-0">
-            {i < steps.length - 1 && (
-              <span aria-hidden="true" className="absolute top-5 bottom-0 left-[7px] w-px bg-line">
-                <motion.span
-                  className="absolute inset-x-0 top-0 bg-brand"
-                  initial={false}
-                  animate={{
-                    height: stage >= (steps[i + 1]!.alt ? 99 : steps[i + 1]!.at) ? "100%" : "0%",
-                  }}
-                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                />
-              </span>
-            )}
-            <span
-              aria-hidden="true"
-              className={`relative mt-1 grid size-[15px] shrink-0 place-items-center rounded-full transition-colors duration-300 ${
-                st.alt
-                  ? "border border-dashed border-line-strong"
-                  : reached
-                    ? "bg-brand"
-                    : "border border-line-strong bg-surface"
-              }`}
-            >
-              {current && <span className="live-dot absolute inset-0 rounded-full bg-brand" />}
-              {reached && <span className="size-[5px] rounded-full bg-surface" />}
-            </span>
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span
-                className={`font-mono text-[12px] leading-4 transition-colors duration-300 ${
-                  reached ? "text-text" : "text-text-3"
-                }`}
-              >
-                {st.state}
-              </span>
-              <span
-                className={`type-body-sm transition-colors duration-300 ${
-                  reached ? "text-text-2" : "text-text-3"
-                }`}
-              >
-                <W w={st.line} />
-              </span>
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-// Scroll, in svh, that each step takes while the section is pinned.
-const STEP = 75;
+// Scroll, in vh, between two steps while the section is pinned.
+const STEP = 70;
 const N = MOMENTS.length;
+// How long a finished step rests before the next one, in seconds.
+const IDLE = 1.8;
+// The header height. The pinned section sits just below it.
+const BAR = 64;
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 // Pinning needs room for the whole panel: a wide and tall enough screen.
 function usePinned() {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    const q = matchMedia("(min-width: 1024px) and (min-height: 700px)");
+    const q = matchMedia("(min-width: 1024px) and (min-height: 600px)");
     const set = () => setOn(q.matches);
     set();
     q.addEventListener("change", set);
@@ -372,175 +229,407 @@ function usePinned() {
   return on;
 }
 
-// One night told by the clock. On a wide screen the section pins and the
-// scroll moves through the five steps, each settling into place and playing
-// its screen with a cursor. On a phone the tabs move on by themselves and a
-// tap plays any step again.
+// The tab strip. On a wide screen the pill follows the scroll: still for the
+// first part of a step, leaning a little toward the next tab, then gliding
+// across when the step changes.
+function Tabs({
+  index,
+  pick,
+  progress,
+  countdown,
+}: {
+  index: number;
+  pick: (i: number) => void;
+  progress: MotionValue<number> | null;
+  countdown: ReactNode;
+}) {
+  const still = useReducedMotion();
+  const list = useRef<HTMLDivElement>(null);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const spots = useRef<{ l: number; r: number }[]>([]);
+  const placed = useRef(false);
+  const x = useSpring(0, { stiffness: 420, damping: 36, mass: 0.6 });
+  const w = useSpring(0, { stiffness: 420, damping: 36, mass: 0.6 });
+
+  const place = useCallback(
+    (p: number) => {
+      const R = spots.current;
+      if (!R.length) return;
+      const pos = Math.min(N - 1, Math.max(0, p * (N - 1)));
+      const a = Math.round(pos);
+      const d = pos - a;
+      const cur = R[a]!;
+      const toward = d > 0 ? R[a + 1] : d < 0 ? R[a - 1] : undefined;
+      let l = cur.l;
+      let r = cur.r;
+      if (toward && !still) {
+        const k = Math.pow(Math.abs(d) / 0.5, 2) * 0.14;
+        if (d > 0) {
+          l += (toward.l - cur.l) * k * 0.1;
+          r += (toward.r - cur.r) * k;
+        } else {
+          l += (toward.l - cur.l) * k;
+          r += (toward.r - cur.r) * k * 0.1;
+        }
+      }
+      if (!placed.current) {
+        x.jump(l);
+        w.jump(r - l);
+        placed.current = true;
+      } else {
+        x.set(l);
+        w.set(r - l);
+      }
+    },
+    [x, w, still],
+  );
+
+  // Off the pin the pill simply sits on the chosen tab.
+  const at = progress ? null : index;
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const measure = () => {
+      spots.current = tabs.current.map((t) => ({
+        l: t?.offsetLeft ?? 0,
+        r: (t?.offsetLeft ?? 0) + (t?.offsetWidth ?? 0),
+      }));
+      place(progress ? progress.get() : (at ?? 0) / (N - 1));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [place, progress, at]);
+  useMotionValueEvent(progress ?? x, "change", (p) => {
+    if (progress) place(p);
+  });
+
+  const onKey = (e: KeyboardEvent) => {
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const i = Math.min(N - 1, Math.max(0, index + d));
+    pick(i);
+    tabs.current[i]?.focus();
+  };
+
+  return (
+    <div className="flex justify-center overflow-x-auto pb-1">
+      <div
+        ref={list}
+        role="tablist"
+        aria-label="One night"
+        onKeyDown={onKey}
+        className="relative z-0 inline-flex rounded-full bg-surface-sunken p-1.5 shadow-[inset_0_1px_2px_rgba(16,42,68,0.08),0_0_0_1px_var(--line)] max-sm:w-full"
+      >
+        <motion.span
+          aria-hidden="true"
+          className="absolute top-1.5 bottom-1.5 left-0 -z-10 rounded-full bg-surface shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-xs),0_6px_14px_-8px_rgba(16,42,68,0.25)]"
+          style={{ x, width: w }}
+        />
+        {MOMENTS.map((m, i) => {
+          const on = i === index;
+          return (
+            <button
+              key={m.id}
+              ref={(el) => {
+                tabs.current[i] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`moment-${m.id}`}
+              aria-selected={on}
+              aria-controls="moment-panel"
+              tabIndex={on ? 0 : -1}
+              onClick={() => pick(i)}
+              className={`relative flex h-11 shrink-0 items-center gap-2.5 overflow-hidden rounded-full px-5 transition-colors duration-200 max-sm:px-3.5 ${
+                on ? "text-text" : "text-text-2 hover:text-text"
+              }`}
+            >
+              <span
+                className={`type-caption tabular-nums transition-colors duration-200 max-sm:hidden ${
+                  on ? "text-brand" : "text-text-3"
+                }`}
+              >
+                {m.at}
+              </span>
+              <span className="type-label">
+                <T fixed en={m.tab.en} hi={m.tab.hi} />
+              </span>
+              {on && countdown}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// One night told by the clock. On a wide screen the section pins: one scroll
+// gesture moves exactly one step, the window stays put while its screen
+// changes, and a finished step rests a moment before moving on. On a phone
+// the tabs move on by themselves and a tap plays any step again.
 export function HowItWorks() {
   const still = useReducedMotion();
   const pinned = usePinned() && !still;
   const [index, setIndex] = useState(0);
   const [run, setRun] = useState(0);
-  const [auto, setAuto] = useState(true);
+  const [engaged, setEngaged] = useState(false);
+  const [restart, setRestart] = useState(0);
+  const [demoDone, setDemoDone] = useState(false);
   const track = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const inView = useInView(box, { amount: 0.4 });
   const m = MOMENTS[index]!;
 
   const current = useRef(0);
-  const go = useCallback((i: number) => {
-    if (i === current.current) return;
+  const show = useCallback((i: number, again = false) => {
+    if (i === current.current && !again) return;
     current.current = i;
     setIndex(i);
     setRun((r) => r + 1);
+    setDemoDone(false);
   }, []);
 
-  // While pinned, the scroll picks the step.
-  const { scrollYProgress } = useScroll({ target: track, offset: ["start 64px", "end end"] });
-  useMotionValueEvent(scrollYProgress, "change", (p) => {
-    if (pinned) go(Math.min(N - 1, Math.max(0, Math.floor(p * N))));
-  });
-  const within = useTransform(scrollYProgress, (p) =>
-    Math.min(1, Math.max(0, p * N - current.current)),
-  );
+  // While pinned the scroll picks the step, rounded to the nearest one. The
+  // position is measured fresh each time: a cached one goes stale when the
+  // page above changes height after load, and the steps would stop changing.
+  const progress = useMotionValue(0);
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    if (!pinned) return;
+    let last = -1;
+    const check = () => {
+      const el = track.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const range = el.offsetHeight - (innerHeight - BAR);
+      const p = Math.min(1, Math.max(0, (BAR - r.top) / range));
+      // Engaged while the section holds the screen: pinned, or close enough
+      // that the next glide will pin it.
+      const on = r.top <= innerHeight * 0.4 && r.bottom >= innerHeight - 80;
+      setEngaged((e) => (e === on ? e : on));
+      if (p === last) return;
+      last = p;
+      progress.set(p);
+      show(Math.min(N - 1, Math.round(p * (N - 1))));
+      // The rest starts over once scrolling stops.
+      clearTimeout(settle.current);
+      settle.current = setTimeout(() => setRestart((n) => n + 1), 140);
+    };
+    check();
+    addEventListener("scroll", check, { passive: true });
+    addEventListener("resize", check);
+    // The page above can grow after load, which moves this section.
+    const ro = new ResizeObserver(check);
+    ro.observe(document.body);
+    return () => {
+      removeEventListener("scroll", check);
+      removeEventListener("resize", check);
+      ro.disconnect();
+      clearTimeout(settle.current);
+    };
+  }, [pinned, progress, show]);
 
-  // Off the pin, the tabs move on after a short rest, unless a tap took over.
-  const autoRef = useRef(auto);
-  autoRef.current = auto && !pinned;
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const next = useCallback(() => {
-    if (!autoRef.current) return;
-    timer.current = setTimeout(() => {
-      if (!autoRef.current) return;
-      const i = (current.current + 1) % N;
-      current.current = i;
-      setIndex(i);
-      setRun((r) => r + 1);
-    }, HOLD_END);
-  }, []);
-  const { stage, target, pressing } = useDemo(m.beats, run, inView, next);
-  const length = demoLength(m.beats) + HOLD_END;
-
-  const pick = (i: number) => {
-    clearTimeout(timer.current);
+  // Glide to the middle of a step. Input waits a moment so the glide can finish.
+  const lockUntil = useRef(0);
+  const goTo = useCallback((k: number) => {
     const el = track.current;
-    if (pinned && el) {
-      const top = el.getBoundingClientRect().top + scrollY - 64;
-      const span = el.offsetHeight - (innerHeight - 64);
-      scrollTo({ top: top + ((i + 0.5) / N) * span, behavior: "smooth" });
-      return;
-    }
-    setAuto(false);
-    current.current = i;
-    setIndex(i);
-    setRun((r) => r + 1);
-  };
-  const onKey = (e: KeyboardEvent) => {
-    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (!d) return;
-    e.preventDefault();
-    const i = (index + d + N) % N;
-    pick(i);
-    tabs.current[i]?.focus();
-  };
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + scrollY - BAR;
+    const range = el.offsetHeight - (innerHeight - BAR);
+    lockUntil.current = performance.now() + 480;
+    scrollTo({ top: top + range * (k / (N - 1)), behavior: "smooth" });
+  }, []);
 
-  const fade = still
-    ? {}
-    : {
-        initial: { opacity: 0, y: 10 },
-        animate: { opacity: 1, y: 0 },
-        exit: { opacity: 0, y: -6 },
-        transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] as const },
-      };
+  // One gesture, one step. While pinned, a burst of wheel events with no gap
+  // over 140ms moves exactly one step and the rest of it, momentum included,
+  // is held back. From the first step up, or the last step down, a fresh
+  // gesture lets the page carry on. Arriving from above or below catches the
+  // visitor on the first or last step.
+  useEffect(() => {
+    if (!pinned) return;
+    const g = { last: 0, releasing: false, handled: false, dir: 0, start: 0, peak: 0 };
+    const stepFrom = (dir: 1 | -1) => {
+      const el = track.current;
+      if (!el) return "none" as const;
+      const r = el.getBoundingClientRect();
+      const vh = innerHeight;
+      const range = el.offsetHeight - (vh - BAR);
+      if (r.top <= BAR + 1 && r.bottom >= vh - 1) {
+        const p = Math.min(0.999999, Math.max(0, (BAR - r.top) / range));
+        const next = Math.min(N - 1, Math.round(p * (N - 1))) + dir;
+        if (next < 0 || next > N - 1) return "release" as const;
+        goTo(next);
+        return "step" as const;
+      }
+      return { r, vh };
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaY) < 1) return;
+      const now = performance.now();
+      const dir = e.deltaY > 0 ? 1 : -1;
+      const size = Math.abs(e.deltaY);
+      const fresh =
+        now - g.last > 140 ||
+        dir !== g.dir ||
+        (now > lockUntil.current && size > g.peak * 1.6 && size > 12) ||
+        (now > lockUntil.current && now - g.start > 1100);
+      if (fresh) {
+        g.releasing = false;
+        g.handled = false;
+        g.dir = dir;
+        g.start = now;
+        g.peak = size;
+      } else {
+        g.peak = Math.max(size, g.peak * 0.85);
+      }
+      g.last = now;
+      if (g.releasing) return;
+      if (g.handled || now < lockUntil.current) {
+        const el = track.current?.getBoundingClientRect();
+        if (el && el.top <= BAR + 1 && el.bottom >= innerHeight - 1) e.preventDefault();
+        else if (g.handled) e.preventDefault();
+        return;
+      }
+      const res = stepFrom(dir);
+      if (res === "step") {
+        g.handled = true;
+        e.preventDefault();
+      } else if (res === "release") {
+        g.releasing = true;
+      } else if (res !== "none") {
+        const { r, vh } = res;
+        if (dir > 0 && r.top > BAR + 1 && r.top - e.deltaY <= BAR + 1) {
+          e.preventDefault();
+          g.handled = true;
+          goTo(0);
+        } else if (dir < 0 && r.bottom < vh - 1 && r.bottom - e.deltaY >= vh - 1) {
+          e.preventDefault();
+          g.handled = true;
+          goTo(N - 1);
+        }
+      }
+    };
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (t?.getAttribute("role") === "tab") return;
+      const down = e.key === "ArrowDown" || e.key === "PageDown" || (e.key === " " && !e.shiftKey);
+      const up = e.key === "ArrowUp" || e.key === "PageUp" || (e.key === " " && e.shiftKey);
+      if (!down && !up) return;
+      if (performance.now() < lockUntil.current) {
+        const el = track.current?.getBoundingClientRect();
+        if (el && el.top <= BAR + 1 && el.bottom >= innerHeight - 1) e.preventDefault();
+        return;
+      }
+      if (stepFrom(down ? 1 : -1) === "step") e.preventDefault();
+    };
+    addEventListener("wheel", onWheel, { passive: false });
+    addEventListener("keydown", onKey);
+    return () => {
+      removeEventListener("wheel", onWheel);
+      removeEventListener("keydown", onKey);
+    };
+  }, [pinned, goTo]);
+
+  const onDone = useCallback(() => setDemoDone(true), []);
+  const { stage, target, pressing } = useDemo(m.beats, run, inView, onDone);
+
+  const pick = (i: number) => (pinned ? goTo(i) : show(i, true));
+
+  // The line under the chosen tab: it counts down the rest once the demo
+  // has played, then moves to the next step.
+  const counting = !still && demoDone && (pinned ? engaged && index < N - 1 : inView);
+  const countdown = counting ? (
+    <span
+      aria-hidden="true"
+      className="absolute inset-x-5 bottom-1.5 h-[2px] overflow-hidden rounded-full"
+    >
+      <span
+        key={`${index}-${restart}-${run}`}
+        className="tab-progress block h-full origin-left rounded-full bg-brand/60"
+        style={{
+          animationDuration: `${IDLE}s`,
+        }}
+        onAnimationEnd={() => (pinned ? goTo(index + 1) : show((index + 1) % N))}
+      />
+    </span>
+  ) : null;
 
   const body = (
     <div
       ref={box}
       className={
-        pinned ? "sticky top-16 flex h-[calc(100svh-64px)] flex-col justify-center" : undefined
+        pinned ? "sticky top-16 flex h-[calc(100vh-64px)] flex-col justify-center pb-4" : undefined
       }
     >
       <h2 id="how-title" className="type-h2 text-center">
         <T en="One night, by the clock." hi="एक रात, घड़ी के साथ।" />
       </h2>
-      <div className="mt-8 flex justify-center overflow-x-auto pb-1">
-        <div
-          role="tablist"
-          aria-label="One night"
-          onKeyDown={onKey}
-          className="inline-flex gap-1 rounded-panel bg-surface-sunken p-1 max-sm:w-full"
-        >
-          {MOMENTS.map((x, i) => {
-            const on = i === index;
-            return (
-              <button
-                key={x.id}
-                ref={(el) => {
-                  tabs.current[i] = el;
-                }}
-                type="button"
-                role="tab"
-                id={`moment-${x.id}`}
-                aria-selected={on}
-                tabIndex={on ? 0 : -1}
-                onClick={() => pick(i)}
-                className={`relative flex h-10 shrink-0 items-center gap-2 overflow-hidden rounded-control px-4 transition-colors duration-200 max-sm:px-3 ${
-                  on ? "text-text" : "text-text-2 hover:text-text"
-                }`}
-              >
-                {on && (
-                  <motion.span
-                    layoutId="moment-thumb"
-                    className="absolute inset-0 rounded-control bg-surface shadow-[0_1px_2px_rgba(13,19,24,0.08),0_0_0_1px_var(--line)]"
-                    transition={{ type: "spring", stiffness: 500, damping: 40 }}
-                  />
-                )}
-                <span className="type-mono relative text-text-3 max-sm:hidden">{x.at}</span>
-                <span className="type-label relative">
-                  <T fixed en={x.tab.en} hi={x.tab.hi} />
-                </span>
-                {on && pinned && (
-                  <motion.span
-                    aria-hidden="true"
-                    className="absolute right-2 bottom-0 left-2 h-[2px] origin-left rounded-full bg-brand"
-                    style={{ scaleX: within }}
-                  />
-                )}
-                {on && !pinned && auto && inView && !still && (
-                  <motion.span
-                    key={`${run}-${index}`}
-                    aria-hidden="true"
-                    className="absolute right-2 bottom-0 left-2 h-[2px] origin-left rounded-full bg-brand"
-                    initial={{ scaleX: 0 }}
-                    animate={{ scaleX: 1 }}
-                    transition={{ duration: length / 1000, ease: "linear" }}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
+      <div className="mt-7">
+        <Tabs index={index} pick={pick} progress={pinned ? progress : null} countdown={countdown} />
       </div>
       <div
+        ref={panel}
+        id="moment-panel"
         role="tabpanel"
         aria-labelledby={`moment-${m.id}`}
-        className="mt-8 grid grid-cols-[5fr_7fr] items-center gap-14 max-lg:grid-cols-1 max-lg:gap-8"
+        onPointerDown={() => setRestart((r) => r + 1)}
+        className="mt-8 grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] items-center gap-14 max-lg:grid-cols-1 max-lg:gap-8"
       >
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={`${m.id}-text`} {...fade} className="flex flex-col items-start">
-            <p className="type-label text-text-3">
-              <W w={m.role} />
-            </p>
-            <h3 className="type-title mt-2">
-              <W w={m.title} />
-            </h3>
-            <p className="type-body mt-3 text-text-2">
+          <motion.div
+            key={`${m.id}-text`}
+            initial={still ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={still ? undefined : { opacity: 0, y: -8 }}
+            transition={{ duration: 0.28, ease: EASE }}
+            className="flex flex-col items-start"
+          >
+            <div className="flex items-center gap-5 max-sm:flex-col max-sm:items-start">
+              <div className="h-[124px] w-[220px] shrink-0 overflow-hidden rounded-panel bg-brand-tint shadow-[var(--highlight),0_0_0_1px_var(--line)]">
+                <Vignette id={m.id} />
+              </div>
+              <div>
+                <p className="type-label text-text-3">
+                  <W w={m.role} />
+                </p>
+                <h3 className="type-title mt-1.5 max-w-[9.5em] text-balance">
+                  <W w={m.title} />
+                </h3>
+              </div>
+            </div>
+            <p className="type-body mt-6 max-w-[46ch] text-text-2">
               <W w={m.body} />
             </p>
-            <Trail steps={m.trail} stage={stage} />
+            <ul className="mt-6 flex flex-col gap-3">
+              {m.points.map((pt) => {
+                const done = stage >= pt.at;
+                return (
+                  <li key={pt.en} className="flex items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className={`mt-px grid size-6 shrink-0 place-items-center rounded-full transition-[background-color,color,box-shadow,rotate,scale] duration-500 ease-out ${
+                        done
+                          ? "scale-100 rotate-[60deg] bg-brand-tint text-brand shadow-[var(--highlight),0_0_0_1px_var(--line),0_0_12px_-2px_var(--glow)]"
+                          : "scale-90 rotate-0 text-line-strong"
+                      }`}
+                    >
+                      <Snowflake size={18} />
+                    </span>
+                    <span
+                      className={`type-body-sm transition-colors duration-300 ${done ? "text-text" : "text-text-2"}`}
+                    >
+                      <W w={pt} />
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
             <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
               <ServiceChips ids={m.services} />
               <Link
@@ -553,14 +642,38 @@ export function HowItWorks() {
             </div>
           </motion.div>
         </AnimatePresence>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={`${m.id}-mock`} {...fade}>
-            <Window title={<W w={m.window} />} frameRef={frame}>
-              <m.Mock key={run} stage={stage} />
-              {!still && <DemoCursor frame={frame} target={target} pressing={pressing} />}
-            </Window>
-          </motion.div>
-        </AnimatePresence>
+        {/* The window never leaves. Only its title and its screen change. */}
+        <Window
+          frameRef={frame}
+          title={
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={m.id}
+                className="inline-block"
+                initial={still ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={still ? undefined : { opacity: 0, y: -4 }}
+                transition={{ duration: 0.18, ease: EASE }}
+              >
+                <W w={m.window} />
+              </motion.span>
+            </AnimatePresence>
+          }
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`${m.id}-${run}`}
+              className="h-full"
+              initial={still ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={still ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: EASE }}
+            >
+              <m.Mock stage={stage} />
+            </motion.div>
+          </AnimatePresence>
+          {!still && <DemoCursor frame={frame} target={target} pressing={pressing} />}
+        </Window>
       </div>
     </div>
   );
@@ -570,17 +683,8 @@ export function HowItWorks() {
     <div
       ref={track}
       className="relative"
-      style={{ height: `calc(100svh - 64px + ${N * STEP}svh)` }}
+      style={{ height: `calc(100vh - ${BAR}px + ${(N - 1) * STEP}vh)` }}
     >
-      {/* One resting point per step, so the scroll settles on each. */}
-      {MOMENTS.map((x, i) => (
-        <span
-          key={x.id}
-          aria-hidden="true"
-          className="pointer-events-none absolute left-0 size-px snap-start"
-          style={{ top: `${(i + 0.5) * STEP}svh` }}
-        />
-      ))}
       {body}
     </div>
   );
