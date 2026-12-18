@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
 // One column width for every page, so each edge lines up with the logo.
-export const CONTAINER = "mx-auto w-full max-w-[1200px] px-6 max-sm:px-4";
+export const CONTAINER = "mx-auto w-full max-w-[1200px] px-6 max-sm:px-5";
 // The wider shell for the working screens: replay, control room, crew, shelter.
-export const SHELL = "mx-auto w-full max-w-[1440px] px-6 max-sm:px-4";
+export const SHELL = "mx-auto w-full max-w-[1440px] px-6 max-sm:px-5";
 
 // The same plain head at the top of every content page. Pass T with fixed
 // so the band keeps its size when the language changes.
