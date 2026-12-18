@@ -1,17 +1,44 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ComponentType } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type KeyboardEvent,
+} from "react";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import type { Words } from "@/lib/lang";
-import { IconTile, type IconName } from "../icons/Icon";
-import { Segmented } from "../Segmented";
 import { Arrow } from "../Arrow";
 import { T, W } from "../T";
 import { ServiceChips } from "./Services";
-import { BriefingMock, CaretakerMock, PlanMock, ReportMock, TallyMock, Window } from "./Mocks";
+import { DemoCursor, demoLength, useDemo, type Beat } from "./Demo";
+import {
+  BED_BEATS,
+  BRIEFING_BEATS,
+  BriefingMock,
+  CaretakerMock,
+  PLAN_BEATS,
+  PlanMock,
+  REPORT_BEATS,
+  ReportMock,
+  TALLY_BEATS,
+  TallyMock,
+  Window,
+} from "./Mocks";
 
 type Key = "report" | "plan" | "briefing" | "bed" | "tally";
+
+// One step of the trail beside each demo. state is the real name, from the
+// state machine or the service, and at is the demo stage that reaches it.
+interface Step {
+  state: string;
+  line: Words;
+  at: number;
+  alt?: boolean;
+}
 
 interface Moment {
   id: Key;
@@ -20,11 +47,12 @@ interface Moment {
   role: Words;
   title: Words;
   body: Words;
-  rows: { icon: IconName; title: Words; line: Words }[];
+  trail: Step[];
   services: string[];
   link: { href: string; w: Words };
   window: Words;
-  Mock: ComponentType;
+  beats: Beat[];
+  Mock: ComponentType<{ stage: number }>;
 }
 
 const MOMENTS: Moment[] = [
@@ -35,35 +63,44 @@ const MOMENTS: Moment[] = [
     role: { en: "Passerby", hi: "राहगीर" },
     title: { en: "Share a pin, not a photo.", hi: "पिन भेजिए, फ़ोटो नहीं।" },
     body: {
-      en: "A spot, a head count and a landmark note of up to 80 characters. Nearby pins become one stop.",
-      hi: "एक जगह, लोगों की गिनती और 80 अक्षरों तक का पहचान नोट। पास की पिनें एक स्टॉप बन जाती हैं।",
+      en: "A spot, a head count and a landmark note. No photos and no names, ever.",
+      hi: "एक जगह, लोगों की गिनती और एक पहचान नोट। कभी कोई फ़ोटो या नाम नहीं।",
     },
-    rows: [
+    trail: [
       {
-        icon: "no-photo",
-        title: { en: "No photos, no names", hi: "न फ़ोटो, न नाम" },
+        state: "Pin",
+        at: 1,
         line: {
-          en: "Not for people outside, not for caretakers.",
-          hi: "न बाहर सोने वालों का, न देखभालकर्ताओं का।",
+          en: "The exact spot goes only to the crew sent there",
+          hi: "सही जगह सिर्फ़ वहाँ भेजी गई क्रू को",
         },
       },
       {
-        icon: "pin-rounded",
-        title: { en: "Exact spot for one crew", hi: "सही जगह सिर्फ़ एक क्रू को" },
+        state: "Count",
+        at: 2,
         line: {
-          en: "Everyone else sees it rounded to about 1 km.",
-          hi: "बाकी सबको लगभग 1 किमी तक गोल करके दिखती है।",
+          en: "How many people, nothing else about them",
+          hi: "कितने लोग, उनके बारे में और कुछ नहीं",
         },
       },
       {
-        icon: "gone-48h",
-        title: { en: "Gone in 48 hours", hi: "48 घंटे में मिट जाती है" },
-        line: { en: "Every report deletes itself.", hi: "हर सूचना अपने आप मिट जाती है।" },
+        state: "Landmark",
+        at: 3,
+        line: { en: "A note of 80 characters at most", hi: "ज़्यादा से ज़्यादा 80 अक्षरों का नोट" },
+      },
+      {
+        state: "DynamoDB",
+        at: 4,
+        line: {
+          en: "Saved with a 48 hour TTL. Public views round the spot to about 1 km",
+          hi: "48 घंटे के TTL के साथ। सार्वजनिक जगहों पर लगभग 1 किमी तक गोल",
+        },
       },
     ],
     services: ["dynamodb"],
     link: { href: "/report", w: { en: "Share a location", hi: "जगह बताइए" } },
     window: { en: "Share a location", hi: "जगह बताइए" },
+    beats: REPORT_BEATS,
     Mock: ReportMock,
   },
   {
@@ -73,35 +110,39 @@ const MOMENTS: Moment[] = [
     role: { en: "Night officer", hi: "रात के अफ़सर" },
     title: { en: "Code plans, the officer approves.", hi: "कोड योजना बनाता है, अफ़सर मंज़ूरी देता है।" },
     body: {
-      en: "At 22:00 code groups the pins, finds the nearest free bed by drive time and drafts each van's stops. Nothing moves until the officer approves.",
-      hi: "रात 22:00 बजे कोड पिनों को जोड़ता है, गाड़ी के समय से सबसे पास का खाली बिस्तर ढूँढता है और हर वैन के स्टॉप तय करता है। अफ़सर की मंज़ूरी के बिना कुछ नहीं चलता।",
+      en: "Pins become stops, each with the nearest free bed by road. No van moves until a person signs off.",
+      hi: "पिनें स्टॉप बनती हैं, हर एक को सड़क से सबसे पास का खाली बिस्तर। किसी इंसान की मंज़ूरी से पहले कोई वैन नहीं चलती।",
     },
-    rows: [
+    trail: [
       {
-        icon: "plan",
-        title: { en: "Drive times, not straight lines", hi: "सीधी रेखा नहीं, गाड़ी का समय" },
+        state: "Route",
+        at: 1,
         line: {
-          en: "Each stop gets the nearest free bed by road.",
-          hi: "हर स्टॉप को सड़क से सबसे पास का खाली बिस्तर।",
+          en: "Amazon Location works out the drive time to every free bed",
+          hi: "Amazon Location हर खाली बिस्तर तक गाड़ी का समय निकालता है",
         },
       },
       {
-        icon: "officer",
-        title: { en: "One approval per night", hi: "हर रात एक मंज़ूरी" },
+        state: "OfficerApproval",
+        at: 2,
         line: {
-          en: "A person signs off before any van moves.",
-          hi: "किसी वैन के चलने से पहले एक इंसान मंज़ूरी देता है।",
+          en: "Waits for the officer for up to 20 minutes, then asks again",
+          hi: "अफ़सर का 20 मिनट तक इंतज़ार, फिर दोबारा पूछता है",
         },
       },
       {
-        icon: "timer",
-        title: { en: "Every wait has a timeout", hi: "हर इंतज़ार की समय सीमा" },
-        line: { en: "No step can hang the night.", hi: "कोई कदम रात को रोक नहीं सकता।" },
+        state: "Vans",
+        at: 3,
+        line: {
+          en: "A Map state runs every van, and inside it every stop",
+          hi: "एक Map स्टेट हर वैन चलाता है, और उसके अंदर हर स्टॉप",
+        },
       },
     ],
     services: ["location", "step-functions"],
     link: { href: "/about#night", w: { en: "How a night runs", hi: "एक रात कैसे चलती है" } },
     window: { en: "Control room", hi: "कंट्रोल रूम" },
+    beats: PLAN_BEATS,
     Mock: PlanMock,
   },
   {
@@ -111,35 +152,44 @@ const MOMENTS: Moment[] = [
     role: { en: "Van crew", hi: "वैन क्रू" },
     title: { en: "A Hindi briefing, checked by code.", hi: "हिंदी ब्रीफ़िंग, कोड से जाँची हुई।" },
     body: {
-      en: "Nova Micro writes it and Polly reads it aloud. Code checks every number against the plan. If one differs, a fixed template plays instead.",
-      hi: "मॉडल लिखता है और आवाज़ पढ़कर सुनाती है। कोड हर संख्या को योजना से मिलाता है। एक भी अलग हो तो तय टेम्पलेट चलता है।",
+      en: "The model only writes. Code checks every number against the plan before anyone hears it.",
+      hi: "मॉडल सिर्फ़ लिखता है। किसी के सुनने से पहले कोड हर संख्या को योजना से मिलाता है।",
     },
-    rows: [
+    trail: [
       {
-        icon: "briefing",
-        title: { en: "Written from tonight's facts", hi: "आज रात के तथ्यों से लिखी" },
+        state: "CrewAccept",
+        at: 1,
         line: {
-          en: "The model only writes. It never decides.",
-          hi: "मॉडल सिर्फ़ लिखता है, फ़ैसला नहीं करता।",
+          en: "The crew has 10 minutes, then the run is reassigned",
+          hi: "क्रू के पास 10 मिनट, फिर रन किसी और को",
         },
       },
       {
-        icon: "bedrock-check",
-        title: { en: "Every number checked", hi: "हर संख्या जाँची" },
+        state: "Briefing",
+        at: 2,
         line: {
-          en: "Try the Caught view to see a wrong one stopped.",
-          hi: "पकड़ा देखिए, गलत संख्या कैसे रुकती है।",
+          en: "Nova Micro on Bedrock writes from tonight's facts only",
+          hi: "Bedrock पर Nova Micro सिर्फ़ आज रात के तथ्यों से लिखता है",
         },
       },
       {
-        icon: "speaker",
-        title: { en: "Heard, not read", hi: "पढ़नी नहीं, सुननी है" },
-        line: { en: "The crew listens while driving.", hi: "क्रू गाड़ी चलाते हुए सुनती है।" },
+        state: "check.ts",
+        at: 3,
+        line: {
+          en: "One wrong number and the fixed template plays instead",
+          hi: "एक भी गलत संख्या तो तय टेम्पलेट चलता है",
+        },
+      },
+      {
+        state: "Polly",
+        at: 4,
+        line: { en: "The Kajal voice reads it aloud in Hindi", hi: "काजल की आवाज़ हिंदी में पढ़ती है" },
       },
     ],
     services: ["bedrock", "polly"],
     link: { href: "/about#night", w: { en: "How the check works", hi: "जाँच कैसे होती है" } },
     window: { en: "Van crew", hi: "वैन क्रू" },
+    beats: BRIEFING_BEATS,
     Mock: BriefingMock,
   },
   {
@@ -149,30 +199,42 @@ const MOMENTS: Moment[] = [
     role: { en: "Shelter caretaker", hi: "आश्रय देखभालकर्ता" },
     title: { en: "One tap means one bed.", hi: "एक टैप, एक बिस्तर।" },
     body: {
-      en: "Picked up is not sheltered. Only the caretaker's tap counts. If nobody answers in 45 minutes, the van is rerouted, then the officer gets an email.",
-      hi: "गाड़ी में बैठना आश्रय नहीं है। सिर्फ़ देखभालकर्ता का टैप गिना जाता है। 45 मिनट में जवाब न मिले तो वैन दूसरी जगह भेजी जाती है, फिर अफ़सर को ईमेल जाता है।",
+      en: "Picked up is not sheltered. Only the caretaker's tap counts, and silence never goes unnoticed.",
+      hi: "गाड़ी में बैठना आश्रय नहीं है। सिर्फ़ देखभालकर्ता का टैप गिना जाता है, और चुप्पी कभी अनदेखी नहीं होती।",
     },
-    rows: [
+    trail: [
       {
-        icon: "sheltered",
-        title: { en: "Only the tap counts", hi: "सिर्फ़ टैप गिना जाता है" },
+        state: "CrewAtStop",
+        at: 1,
         line: {
-          en: "Nobody is sheltered until a caretaker says so.",
-          hi: "देखभालकर्ता के कहे बिना कोई आश्रय में नहीं।",
+          en: "The crew marks picked up, which is not sheltered",
+          hi: "क्रू गाड़ी में बैठाना दर्ज करती है, जो आश्रय नहीं",
         },
       },
       {
-        icon: "reroute",
-        title: { en: "Silence reroutes the van", hi: "चुप्पी पर वैन आगे जाती है" },
+        state: "CaretakerConfirm",
+        at: 1,
         line: {
-          en: "The next nearest free bed, worked out again.",
-          hi: "अगला सबसे पास का खाली बिस्तर, फिर से निकाला गया।",
+          en: "Waits up to 45 minutes for the caretaker's tap",
+          hi: "देखभालकर्ता के टैप का 45 मिनट तक इंतज़ार",
         },
       },
       {
-        icon: "escalate",
-        title: { en: "Then the officer hears", hi: "फिर अफ़सर को खबर" },
-        line: { en: "An email, so no stop is forgotten.", hi: "एक ईमेल, ताकि कोई स्टॉप छूटे नहीं।" },
+        state: "StopDone",
+        at: 2,
+        line: {
+          en: "Bed given. Now, and only now, it counts",
+          hi: "बिस्तर दिया। अब, और सिर्फ़ अब, गिना गया",
+        },
+      },
+      {
+        state: "Reroute",
+        at: 99,
+        alt: true,
+        line: {
+          en: "No tap in time: the next nearest free bed, then an SNS email to the officer",
+          hi: "समय पर टैप नहीं: अगला खाली बिस्तर, फिर अफ़सर को SNS ईमेल",
+        },
       },
     ],
     services: ["step-functions", "sns"],
@@ -181,6 +243,7 @@ const MOMENTS: Moment[] = [
       w: { en: "What happens on a timeout", hi: "समय सीमा पर क्या होता है" },
     },
     window: { en: "Shelter caretaker", hi: "आश्रय देखभालकर्ता" },
+    beats: BED_BEATS,
     Mock: CaretakerMock,
   },
   {
@@ -190,45 +253,150 @@ const MOMENTS: Moment[] = [
     role: { en: "Morning", hi: "सुबह" },
     title: { en: "An honest morning count.", hi: "सुबह की सच्ची गिनती।" },
     body: {
-      en: "At 02:00 the crew revisits anyone who said no. At 04:00 the night closes. A medical handoff is never counted as sheltered.",
-      hi: "रात 02:00 बजे क्रू उन लोगों के पास फिर जाता है जिन्होंने मना किया था। सुबह 04:00 बजे रात बंद होती है। मेडिकल हैंडऑफ़ को कभी आश्रय में नहीं गिना जाता।",
+      en: "The night always runs to 04:00. Then code counts it, and a doctor visit is never called a bed.",
+      hi: "रात हमेशा 04:00 तक चलती है। फिर कोड गिनता है, और डॉक्टर के पास जाना कभी बिस्तर नहीं कहलाता।",
     },
-    rows: [
+    trail: [
       {
-        icon: "revisit",
-        title: { en: "02:00 revisit", hi: "02:00 बजे दोबारा" },
-        line: { en: "A second chance on the coldest hours.", hi: "सबसे ठंडे घंटों में दूसरा मौका।" },
-      },
-      {
-        icon: "tally",
-        title: { en: "04:00 close", hi: "04:00 बजे बंद" },
-        line: { en: "The night always runs to the end.", hi: "रात हमेशा आखिर तक चलती है।" },
-      },
-      {
-        icon: "medical",
-        title: { en: "Medical stays separate", hi: "मेडिकल अलग रहता है" },
+        state: "WaitUntil0200",
+        at: 1,
         line: {
-          en: "A doctor visit is care, not a bed.",
-          hi: "डॉक्टर के पास जाना देखभाल है, बिस्तर नहीं।",
+          en: "Anyone who said no gets a second visit at 02:00",
+          hi: "जिसने मना किया, उसके पास 02:00 बजे दोबारा",
+        },
+      },
+      {
+        state: "Tally",
+        at: 2,
+        line: { en: "At 04:00 code counts the whole night", hi: "04:00 बजे कोड पूरी रात गिनता है" },
+      },
+      {
+        state: "Medical",
+        at: 3,
+        line: {
+          en: "A medical handoff is never counted as sheltered",
+          hi: "मेडिकल हैंडऑफ़ कभी आश्रय में नहीं गिना जाता",
         },
       },
     ],
     services: ["step-functions", "s3"],
     link: { href: "/night", w: { en: "Watch a night replay", hi: "एक रात का रीप्ले देखें" } },
     window: { en: "Morning view", hi: "सुबह का हाल" },
+    beats: TALLY_BEATS,
     Mock: TallyMock,
   },
 ];
 
-// One night told by the clock: five tabs, a still picture of each screen.
+const HOLD_END = 1200;
+
+// The steps behind the demo, each lighting up as the demo reaches it.
+function Trail({ steps, stage }: { steps: Step[]; stage: number }) {
+  return (
+    <ol className="relative mt-7 flex flex-col">
+      {steps.map((st, i) => {
+        const reached = !st.alt && stage >= st.at;
+        const current =
+          reached && (i === steps.length - 1 || stage < steps[i + 1]!.at || steps[i + 1]!.alt);
+        return (
+          <li key={st.state} className="relative flex gap-4 pb-5 last:pb-0">
+            {i < steps.length - 1 && (
+              <span aria-hidden="true" className="absolute top-5 bottom-0 left-[7px] w-px bg-line">
+                <motion.span
+                  className="absolute inset-x-0 top-0 bg-brand"
+                  initial={false}
+                  animate={{
+                    height: stage >= (steps[i + 1]!.alt ? 99 : steps[i + 1]!.at) ? "100%" : "0%",
+                  }}
+                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                />
+              </span>
+            )}
+            <span
+              aria-hidden="true"
+              className={`relative mt-1 grid size-[15px] shrink-0 place-items-center rounded-full transition-colors duration-300 ${
+                st.alt
+                  ? "border border-dashed border-line-strong"
+                  : reached
+                    ? "bg-brand"
+                    : "border border-line-strong bg-surface"
+              }`}
+            >
+              {current && <span className="live-dot absolute inset-0 rounded-full bg-brand" />}
+              {reached && <span className="size-[5px] rounded-full bg-surface" />}
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span
+                className={`font-mono text-[12px] leading-4 transition-colors duration-300 ${
+                  reached ? "text-text" : "text-text-3"
+                }`}
+              >
+                {st.state}
+              </span>
+              <span
+                className={`type-body-sm transition-colors duration-300 ${
+                  reached ? "text-text-2" : "text-text-3"
+                }`}
+              >
+                <W w={st.line} />
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+// One night told by the clock. Each tab plays its screen with a cursor, and
+// the tabs move on by themselves while the section is in view. A click on a
+// tab stops that and plays its demo again.
 export function HowItWorks() {
-  const [key, setKey] = useState<Key>("report");
+  const [index, setIndex] = useState(0);
+  const [run, setRun] = useState(0);
+  const [auto, setAuto] = useState(true);
+  const box = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const inView = useInView(box, { amount: 0.45 });
   const still = useReducedMotion();
+  const m = MOMENTS[index]!;
+
   // /#privacy opens the first tab, which is the privacy story.
   useEffect(() => {
-    if (location.hash === "#privacy") setKey("report");
+    if (location.hash === "#privacy") setIndex(0);
   }, []);
-  const m = MOMENTS.find((x) => x.id === key)!;
+
+  // Moves to the next tab after a short rest, unless a click took over.
+  const autoRef = useRef(auto);
+  autoRef.current = auto;
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const next = useCallback(() => {
+    if (!autoRef.current) return;
+    timer.current = setTimeout(() => {
+      if (!autoRef.current) return;
+      setIndex((i) => (i + 1) % MOMENTS.length);
+      setRun((r) => r + 1);
+    }, HOLD_END);
+  }, []);
+  const { stage, target, pressing } = useDemo(m.beats, run, inView, next);
+  const length = demoLength(m.beats) + HOLD_END;
+
+  const pick = (i: number) => {
+    clearTimeout(timer.current);
+    setAuto(false);
+    setIndex(i);
+    setRun((r) => r + 1);
+  };
+  const onKey = (e: KeyboardEvent) => {
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const i = (index + d + MOMENTS.length) % MOMENTS.length;
+    pick(i);
+    tabs.current[i]?.focus();
+  };
+
   const fade = still
     ? {}
     : {
@@ -239,60 +407,77 @@ export function HowItWorks() {
       };
 
   return (
-    <div>
+    <div ref={box}>
       <div className="flex justify-center overflow-x-auto pb-1">
-        <Segmented
-          tabs
-          label="One night"
-          value={key}
-          onChange={setKey}
-          className="max-sm:w-full"
-          items={MOMENTS.map((x) => ({
-            id: x.id,
-            label: (
-              <span className="inline-flex items-center gap-2">
-                <span className="type-mono text-text-3 max-sm:hidden">{x.at}</span>
-                <T fixed en={x.tab.en} hi={x.tab.hi} />
-              </span>
-            ),
-          }))}
-        />
+        <div
+          role="tablist"
+          aria-label="One night"
+          onKeyDown={onKey}
+          className="inline-flex gap-1 rounded-panel bg-surface-sunken p-1 max-sm:w-full"
+        >
+          {MOMENTS.map((x, i) => {
+            const on = i === index;
+            return (
+              <button
+                key={x.id}
+                ref={(el) => {
+                  tabs.current[i] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`moment-${x.id}`}
+                aria-selected={on}
+                tabIndex={on ? 0 : -1}
+                onClick={() => pick(i)}
+                className={`relative flex h-10 shrink-0 items-center gap-2 overflow-hidden rounded-control px-4 transition-colors duration-200 max-sm:px-3 ${
+                  on ? "text-text" : "text-text-2 hover:text-text"
+                }`}
+              >
+                {on && (
+                  <motion.span
+                    layoutId="moment-thumb"
+                    className="absolute inset-0 rounded-control bg-surface shadow-[0_1px_2px_rgba(13,19,24,0.08),0_0_0_1px_var(--line)]"
+                    transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                  />
+                )}
+                <span className="type-mono relative text-text-3 max-sm:hidden">{x.at}</span>
+                <span className="type-label relative">
+                  <T fixed en={x.tab.en} hi={x.tab.hi} />
+                </span>
+                {on && auto && inView && !still && (
+                  <motion.span
+                    key={`${run}-${index}`}
+                    aria-hidden="true"
+                    className="absolute bottom-0 left-2 h-[2px] origin-left rounded-full bg-brand"
+                    style={{ right: 8 }}
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ duration: length / 1000, ease: "linear" }}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
       <div
         role="tabpanel"
-        aria-label={m.tab.en}
-        className="mt-8 grid min-h-[460px] grid-cols-[5fr_7fr] items-center gap-12 max-lg:grid-cols-1"
+        aria-labelledby={`moment-${m.id}`}
+        className="mt-10 grid min-h-[480px] grid-cols-[5fr_7fr] items-center gap-14 max-lg:grid-cols-1 max-lg:gap-8"
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={`${m.id}-text`} {...fade} className="flex flex-col items-start">
-            <p className="eyebrow">
-              <span className="type-mono normal-case tracking-normal">{m.at}</span>
-              <span>
-                <W w={m.role} />
-              </span>
+            <p className="type-label text-text-3">
+              <W w={m.role} />
             </p>
-            <h3 className="type-title mt-4">
+            <h3 className="type-title mt-2">
               <W w={m.title} />
             </h3>
             <p className="type-body mt-3 text-text-2">
               <W w={m.body} />
             </p>
-            <ul className="mt-6 flex flex-col gap-4">
-              {m.rows.map((r) => (
-                <li key={r.icon} className="flex items-start gap-3.5">
-                  <IconTile name={r.icon} />
-                  <span className="flex flex-col">
-                    <span className="type-heading">
-                      <W w={r.title} />
-                    </span>
-                    <span className="type-body-sm text-text-2">
-                      <W w={r.line} />
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <Trail steps={m.trail} stage={stage} />
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
               <ServiceChips ids={m.services} />
               <Link
                 href={m.link.href}
@@ -306,8 +491,9 @@ export function HowItWorks() {
         </AnimatePresence>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={`${m.id}-mock`} {...fade}>
-            <Window title={<W w={m.window} />}>
-              <m.Mock />
+            <Window title={<W w={m.window} />} frameRef={frame}>
+              <m.Mock key={run} stage={stage} />
+              {!still && <DemoCursor frame={frame} target={target} pressing={pressing} />}
             </Window>
           </motion.div>
         </AnimatePresence>

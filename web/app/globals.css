@@ -324,25 +324,6 @@
     box-shadow: var(--highlight), var(--sh-md);
   }
 }
-/* A small label above a section title, led by a short rule. */
-@utility eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 14px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-3);
-  &::before {
-    content: "";
-    width: 24px;
-    height: 1px;
-    background: var(--line-strong);
-  }
-}
 
 @layer base {
   *,
@@ -453,16 +434,6 @@
 }
 .maplibregl-ctrl-attrib a {
   color: var(--text-2) !important;
-}
-
-/* Eyebrows in Hindi use the text face, since mono spacing pulls the joined
-   letters apart. */
-.eyebrow [lang="hi"] {
-  font-family: var(--font-plex-deva), sans-serif;
-  font-size: 12px;
-  line-height: 16px;
-  letter-spacing: 0;
-  text-transform: none;
 }
 
 /* Nav links: a soft pill on hover, and the current page in full ink. */
@@ -676,4 +647,29 @@
 }
 .row-in {
   animation: row-in 240ms var(--ease-basera) backwards;
+}
+
+/* An endless row. Two equal halves sit side by side, so moving by half the
+   track and half a gap loops without a seam. */
+@keyframes marquee {
+  to {
+    transform: translateX(calc(-50% - 6px));
+  }
+}
+.marquee {
+  animation: marquee 60s linear infinite;
+}
+.marquee-reverse {
+  animation-direction: reverse;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    animation: none;
+  }
+}
+
+/* The home page settles on each section as it scrolls, below the header. */
+html:has(main[data-snap]) {
+  scroll-snap-type: y proximity;
+  scroll-padding-top: 64px;
 }

@@ -1,23 +1,31 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { motion, useReducedMotion } from "motion/react";
 import { W } from "../T";
 import { serviceById, type Service } from "./service-data";
 
 const tint = (s: Service) => ({ ["--svc" as string]: s.colour }) as CSSProperties;
 
-// The official logo, grey at rest and in its own colour when its card is hovered.
-export function ServiceLogo({ s, size = 40 }: { s: Service; size?: 20 | 40 }) {
+// The official logo. Grey at rest unless coloured is set, in its own colour
+// when its card is hovered.
+export function ServiceLogo({
+  s,
+  size = 40,
+  coloured = false,
+}: {
+  s: Service;
+  size?: 20 | 40;
+  coloured?: boolean;
+}) {
   return (
     <img
       src={`/services/${s.id}.png`}
       alt=""
       width={size}
       height={size}
-      className={`shrink-0 grayscale-[1] opacity-70 transition-[filter,opacity] duration-200 ease-basera group-hover:grayscale-0 group-hover:opacity-100 ${
-        size === 20 ? "rounded-[4px]" : "rounded-[8px]"
-      }`}
+      className={`shrink-0 transition-[filter,opacity,transform] duration-200 ease-basera group-hover:grayscale-0 group-hover:opacity-100 ${
+        coloured ? "relative group-hover:scale-[1.06]" : "grayscale-[1] opacity-70"
+      } ${size === 20 ? "rounded-[4px]" : "rounded-[8px]"}`}
     />
   );
 }
@@ -34,7 +42,7 @@ export function ServiceChips({ ids }: { ids: string[] }) {
             style={tint(s)}
             className="group inline-flex h-8 items-center gap-2 rounded-control border border-line bg-surface pr-3 pl-1.5 font-mono text-[12px] text-text-2 transition-colors duration-200 hover:border-[color-mix(in_srgb,var(--svc)_45%,transparent)] hover:text-text"
           >
-            <ServiceLogo s={s} size={20} />
+            <ServiceLogo s={s} size={20} coloured />
             {s.short}
           </span>
         );
@@ -43,58 +51,66 @@ export function ServiceChips({ ids }: { ids: string[] }) {
   );
 }
 
-// One service: its logo, its name and what it does here. A soft surface
-// with no hard edge, lit in the service's colour when hovered.
-function ServiceCard({ s, i }: { s: Service; i: number }) {
-  const still = useReducedMotion();
+// One service: its coloured logo, its name and what it does here. No edge
+// at rest. On hover the whole card takes on the service's colour.
+function ServiceCard({ s, hidden }: { s: Service; hidden?: boolean }) {
   return (
-    <motion.li
-      initial={still ? false : { opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{
-        duration: 0.5,
-        delay: (i % 4) * 0.06 + Math.floor(i / 4) * 0.12,
-        ease: [0.22, 1, 0.36, 1],
-      }}
+    <li
+      aria-hidden={hidden || undefined}
       style={tint(s)}
-      className="group relative flex min-w-0 items-center gap-3.5 overflow-hidden rounded-panel bg-surface px-4 py-3.5 shadow-[0_0_0_1px_color-mix(in_srgb,var(--line)_70%,transparent),0_1px_2px_rgba(13,19,24,0.04)] transition-shadow duration-200 ease-basera hover:shadow-[0_0_0_1px_color-mix(in_srgb,var(--svc)_40%,transparent),0_12px_32px_-16px_color-mix(in_srgb,var(--svc)_50%,transparent)]"
+      className="group relative flex w-[300px] shrink-0 items-center gap-3.5 rounded-panel bg-surface px-4 py-3.5 shadow-[0_1px_2px_rgba(13,19,24,0.05),0_4px_12px_-8px_rgba(13,19,24,0.08)] transition-[box-shadow,transform] duration-300 ease-basera hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_color-mix(in_srgb,var(--svc)_28%,transparent),0_10px_22px_-14px_color-mix(in_srgb,var(--svc)_60%,transparent)] max-sm:w-[264px]"
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-10 -left-10 size-28 rounded-full bg-[var(--svc)] opacity-0 blur-[40px] transition-opacity duration-300 group-hover:opacity-[0.14]"
+        className="pointer-events-none absolute inset-0 rounded-panel bg-[radial-gradient(120%_140%_at_0%_50%,color-mix(in_srgb,var(--svc)_7%,transparent),transparent_60%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
       />
-      <ServiceLogo s={s} />
-      <span className="flex min-w-0 flex-col">
+      <ServiceLogo s={s} coloured />
+      <span className="relative flex min-w-0 flex-col">
         <span className="type-label">{s.name}</span>
-        <span className="type-body-sm text-text-2">
+        <span className="type-body-sm text-text-2 transition-colors duration-300 group-hover:text-text">
           <W w={s.role} />
         </span>
       </span>
-    </motion.li>
+    </li>
   );
 }
 
-// Every AWS service the night runs on, all eight in view: two rows of four
-// on a wide screen, then two columns, then one on a phone.
-// The order keeps services of the same colour apart, in four columns and in two.
-const GRID_ORDER = [
-  "step-functions",
-  "bedrock",
-  "s3",
-  "cloudwatch",
-  "polly",
-  "location",
-  "sns",
-  "dynamodb",
+// Two rows, four services each, so no two of one colour meet, even where a
+// row wraps around.
+const ROWS: [string[], string[]] = [
+  ["step-functions", "bedrock", "cloudwatch", "s3"],
+  ["polly", "sns", "dynamodb", "location"],
 ];
 
-export function ServiceGrid() {
+// One endless row. Each half holds the row twice so the track is always
+// wider than the screen, and moving by half loops without a seam.
+function MarqueeRow({ ids, reverse }: { ids: string[]; reverse?: boolean }) {
+  const half = [...ids, ...ids].map(serviceById);
   return (
-    <ul className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-sm:grid-cols-1">
-      {GRID_ORDER.map(serviceById).map((s, i) => (
-        <ServiceCard key={s.id} s={s} i={i} />
-      ))}
-    </ul>
+    <div className="group/mq overflow-hidden py-7 motion-reduce:overflow-x-auto">
+      <ul
+        className={`marquee flex w-max gap-3 group-hover/mq:[animation-play-state:paused] ${reverse ? "marquee-reverse" : ""}`}
+      >
+        {half.map((s, i) => (
+          <ServiceCard key={`a${i}`} s={s} hidden={i >= ids.length} />
+        ))}
+        {half.map((s, i) => (
+          <ServiceCard key={`b${i}`} s={s} hidden />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// Every AWS service the night runs on, in two rows drifting opposite ways.
+// Hovering a row stops it so a card can be read.
+export function ServiceMarquee() {
+  return (
+    <div className="-my-7 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+      <MarqueeRow ids={ROWS[0]} />
+      <div className="-mt-11">
+        <MarqueeRow ids={ROWS[1]} reverse />
+      </div>
+    </div>
   );
 }

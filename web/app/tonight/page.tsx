@@ -26,12 +26,11 @@ export default function TonightPage() {
       <SiteHeader />
       <main>
         <PageHead
-          eyebrow={<T en="Near Kashmere Gate" hi="कश्मीरी गेट के पास" />}
           title={<T en="Free beds tonight" hi="आज रात के खाली बिस्तर" />}
           lead={
             <T
-              en="Free beds at the nearest night shelters, checked again every 5 seconds."
-              hi="सबसे पास के रैन बसेरों में खाली बिस्तर, हर 5 सेकंड में फिर से जाँचे गए।"
+              en="Free beds at the night shelters nearest Kashmere Gate, checked again every 5 seconds."
+              hi="कश्मीरी गेट के सबसे पास के रैन बसेरों में खाली बिस्तर, हर 5 सेकंड में फिर से जाँचे गए।"
             />
           }
         />

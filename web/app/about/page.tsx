@@ -108,7 +108,6 @@ export default function AboutPage() {
       <SiteHeader />
       <main>
         <PageHead
-          eyebrow={<T en="About" hi="परिचय" />}
           title={<T en="How Basera works" hi="बसेरा कैसे काम करता है" />}
           lead={
             <T

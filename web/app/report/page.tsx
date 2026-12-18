@@ -89,7 +89,6 @@ export default function ReportPage() {
       <SiteHeader />
       <main>
         <PageHead
-          eyebrow={<T en="Passerby" hi="राहगीर" />}
           title={<T en="Report someone outside" hi="बाहर सो रहे व्यक्ति की सूचना दें" />}
           lead={
             <T

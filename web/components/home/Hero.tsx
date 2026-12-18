@@ -18,6 +18,7 @@ import { buttonClass } from "../Buttons";
 import { RoleLinks } from "../Roles";
 import { T } from "../T";
 import { StarField } from "./Space";
+import { Snow } from "./Snow";
 import { ReplayCard } from "./ReplayCard";
 import { ShelterMap } from "./ShelterMap";
 
@@ -108,7 +109,7 @@ function NightSky({ children }: { children: React.ReactNode }) {
   const s = (v: object) => (still ? undefined : v);
 
   return (
-    <div className="px-3 pt-3">
+    <div className="snap-start px-3 pt-3">
       <section
         ref={ref}
         aria-labelledby="hero-title"
@@ -129,6 +130,7 @@ function NightSky({ children }: { children: React.ReactNode }) {
             <StarField count={28} maxTop={75} seed={7} />
           </motion.div>
         </motion.div>
+        <Snow />
         {/* A cold glow low in the frame, where the product rises from. */}
         <motion.div
           aria-hidden="true"
@@ -167,7 +169,7 @@ export function Hero() {
   return (
     <>
       <NightSky>
-        <div className="mx-auto flex max-w-[1000px] flex-col items-center px-6 pt-[clamp(40px,7svh,80px)] pb-[216px] text-center max-sm:px-4 max-sm:pt-10 max-sm:pb-[160px]">
+        <div className="mx-auto flex min-h-[calc(100svh+44px)] max-w-[1000px] flex-col items-center justify-center px-6 pt-10 pb-[216px] text-center max-sm:min-h-[calc(100svh-6px)] max-sm:px-4 max-sm:pt-8 max-sm:pb-[160px]">
           <Rise i={-3}>
             <Link
               href="/#how"

@@ -8,7 +8,7 @@ import { buttonClass } from "@/components/Buttons";
 import { CONTAINER, SectionHead } from "@/components/Page";
 import { Hero } from "@/components/home/Hero";
 import { HowItWorks } from "@/components/home/HowItWorks";
-import { ServiceGrid } from "@/components/home/Services";
+import { ServiceMarquee } from "@/components/home/Services";
 
 const REPO = "https://github.com/amanraj069/basera/blob/main/infra/lib/night-definition.ts";
 
@@ -18,9 +18,13 @@ export default function Home() {
   return (
     <>
       <SiteHeader />
-      <main>
+      <main data-snap>
         <Hero />
-        <section id="aws" aria-labelledby="aws-title" className="mt-20 scroll-mt-24 max-sm:mt-14">
+        <section
+          id="aws"
+          aria-labelledby="aws-title"
+          className="mt-20 snap-start scroll-mt-24 max-sm:mt-14"
+        >
           <Reveal
             className={`${CONTAINER} flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center`}
           >
@@ -38,22 +42,21 @@ export default function Home() {
               <Arrow />
             </a>
           </Reveal>
-          <div className={`${CONTAINER} mt-6`}>
-            <ServiceGrid />
+          <div className="mx-auto mt-6 max-w-[1440px]">
+            <ServiceMarquee />
           </div>
         </section>
 
         <section
           id="how"
           aria-labelledby="how-title"
-          className={`${CONTAINER} mt-[var(--space-section)] scroll-mt-24`}
+          className={`${CONTAINER} mt-[var(--space-section)] snap-start scroll-mt-24`}
         >
           <span id="privacy" className="block scroll-mt-24" aria-hidden="true" />
           <Reveal>
             <SectionHead
               align="center"
               id="how-title"
-              eyebrow={<T en="One night" hi="एक रात" />}
               title={<T en="One night, by the clock." hi="एक रात, घड़ी के साथ।" />}
               lead={
                 <T
@@ -70,7 +73,7 @@ export default function Home() {
 
         <section
           aria-labelledby="closing-title"
-          className={`${CONTAINER} mt-[var(--space-section)] flex flex-col items-center pt-6 text-center`}
+          className={`${CONTAINER} mt-[var(--space-section)] flex snap-start flex-col items-center pt-6 text-center`}
         >
           <Reveal className="flex flex-col items-center">
             <h2 id="closing-title" className="type-h2 max-w-[16em]">

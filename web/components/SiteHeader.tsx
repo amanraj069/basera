@@ -91,7 +91,7 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <p className="eyebrow mt-2">
+        <p className="type-label mt-2 text-text-3">
           <T en="Team screens" hi="टीम स्क्रीन" />
         </p>
         <div className="grid grid-cols-2 gap-2">
