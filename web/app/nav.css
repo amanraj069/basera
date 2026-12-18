@@ -64,3 +64,14 @@ dialog.sheet[data-closing]::backdrop {
     animation: none;
   }
 }
+
+/* A team screen with its side menu: the page starts where the menu ends. */
+@media (min-width: 1024px) {
+  body:has([data-sidebar]) {
+    padding-left: 240px;
+  }
+  /* The menu already shows the logo and the role. */
+  body:has([data-sidebar]) [data-topbar-brand] {
+    display: none;
+  }
+}
