@@ -122,7 +122,7 @@ function Shell({
   return (
     <>
       {demo && <DemoBanner />}
-      <TopBar night={night} role={<T en="Replay" hi="रीप्ले" />} centre={centre} wide />
+      <TopBar night={night} role={<T fixed en="Replay" hi="रीप्ले" />} centre={centre} wide />
       <main>{children}</main>
     </>
   );

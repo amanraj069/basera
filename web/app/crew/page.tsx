@@ -202,7 +202,7 @@ function Crew() {
   return (
     <>
       {demo && <DemoBanner />}
-      <TopBar night={data?.night} role={<T en="Crew" hi="क्रू" />} />
+      <TopBar night={data?.night} role={<T fixed en="Crew" hi="क्रू" />} />
       <main className={`${CONTAINER} flex flex-col gap-6 pt-10 ${sheet ? "pb-[360px]" : "pb-20"}`}>
         {body}
         {err && (

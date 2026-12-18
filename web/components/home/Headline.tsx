@@ -1,31 +1,38 @@
 "use client";
 
-import BlurText from "../bits/BlurText";
+import { motion, useReducedMotion } from "motion/react";
 
-const Part = ({ text, tone = "" }: { text: string; tone?: string }) => (
-  <BlurText
-    text={text}
-    trigger="load"
-    delay={70}
-    stepDuration={0.32}
-    blur={8}
-    distance={18}
-    direction="bottom"
-    className={`justify-center ${tone}`}
-  />
-);
+const LINES = {
+  en: ["Find the free bed", "before the cold finds them."],
+  hi: ["खाली बिस्तर ढूँढिए,", "ठंड के पहुँचने से पहले।"],
+};
 
-// The hero headline, revealed word by word in the picked language.
+// The hero line, light and large, each line rising in on load.
 export function Headline() {
+  const still = useReducedMotion();
   return (
-    <h1 className="type-hero mx-auto max-w-[17ch] text-center text-on-frame">
-      <span data-l="en" className="block">
-        <Part text="Find the free bed" />
-        <Part text="before the cold finds them." tone="text-on-frame-2" />
-      </span>
-      <span data-l="hi" lang="hi" className="block">
-        <Part text="खाली बिस्तर ढूँढिए," />
-        <Part text="ठंड के पहुँचने से पहले।" tone="text-on-frame-2" />
+    <h1 className="mx-auto max-w-[16ch] text-[clamp(40px,6.4vw,80px)] leading-[1.04] font-[300] tracking-[-0.045em] text-on-frame">
+      <span className="t-fixed w-full">
+        {(["en", "hi"] as const).map((l) => (
+          <span
+            key={l}
+            data-l={l}
+            lang={l === "hi" ? "hi" : undefined}
+            className={l === "hi" ? "leading-[1.25]" : undefined}
+          >
+            {LINES[l].map((line, i) => (
+              <motion.span
+                key={line}
+                className="block"
+                initial={still ? false : { opacity: 0, y: 18, filter: "blur(6px)" }}
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                transition={{ duration: 0.8, delay: 0.08 + i * 0.1, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {line}{" "}
+              </motion.span>
+            ))}
+          </span>
+        ))}
       </span>
     </h1>
   );

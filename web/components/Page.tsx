@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 // One column width for every page, so each edge lines up with the logo.
 export const CONTAINER = "mx-auto w-full max-w-[1200px] px-6 max-sm:px-4";
 
-// The same heading block at the top of every content page.
+// The same heading block at the top of every content page. Pass T with
+// fixed so the block keeps its size when the language changes.
 export function PageHead({
   eyebrow,
   title,

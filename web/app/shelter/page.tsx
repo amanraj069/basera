@@ -220,7 +220,7 @@ function Shelter() {
   return (
     <>
       {demo && <DemoBanner />}
-      <TopBar night={data?.night} role={<T en="Caretaker" hi="देखभालकर्ता" />} />
+      <TopBar night={data?.night} role={<T fixed en="Caretaker" hi="देखभालकर्ता" />} />
       <main className={`${CONTAINER} flex flex-col gap-6 pt-10 pb-20`}>
         {body}
         {err && (

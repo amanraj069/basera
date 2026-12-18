@@ -346,14 +346,28 @@
   display: none !important;
 }
 
+/* Fixed text: both languages share one grid cell and the other one is only
+   invisible, so switching language never moves the layout. */
+.t-fixed {
+  display: inline-grid;
+}
+.t-fixed > [data-l] {
+  grid-area: 1 / 1;
+}
+:root:not([data-lang="hi"]) .t-fixed > [data-l="hi"],
+:root[data-lang="hi"] .t-fixed > [data-l="en"] {
+  display: block !important;
+  visibility: hidden;
+}
+
 /* Devanagari needs room above and below for its marks, and no negative
-   tracking, or the joined letters break apart. */
-:root[data-lang="hi"] :is(.type-hero, .type-h2, .type-display, .type-title) {
-  line-height: 1.28;
+   tracking, or the joined letters break apart. Set on the Hindi text itself,
+   so its room is the same whichever language is showing. */
+[lang="hi"] {
   letter-spacing: 0;
 }
-:root[data-lang="hi"] :is(.type-heading, .font-display, body) {
-  letter-spacing: 0;
+:is(.type-hero, .type-h2, .type-display, .type-title) [lang="hi"] {
+  line-height: 1.28;
 }
 
 /* MapLibre controls restyled with the tokens. */
@@ -379,10 +393,11 @@
 
 /* Eyebrows in Hindi use the text face, since mono spacing pulls the joined
    letters apart. */
-:root[data-lang="hi"] .eyebrow {
+.eyebrow [lang="hi"] {
   font-family: var(--font-sans);
   font-size: 13px;
   letter-spacing: 0;
+  text-transform: none;
 }
 
 /* Section titles fade from full ink at the top to a softer tone below. */
@@ -413,5 +428,41 @@
   &:hover {
     background-color: color-mix(in srgb, var(--text) 6%, transparent);
     color: var(--text);
+  }
+}
+
+/* Theme toggle icon, the Classic toggle from Theme Toggles (MIT). */
+.theme-toggle {
+  --theme-toggle__classic--duration: 0.5s;
+}
+.theme-toggle__classic path {
+  transition-timing-function: cubic-bezier(0, 0, 0.15, 1.25);
+  transform-origin: center;
+  transition-duration: calc(var(--theme-toggle__classic--duration) * 0.8);
+}
+.theme-toggle__classic g path {
+  transition-property: opacity, transform;
+  transition-delay: calc(var(--theme-toggle__classic--duration) * 0.2);
+}
+.theme-toggle__classic :first-child path {
+  transition-property: transform, d;
+}
+.theme-toggle--toggled.theme-toggle .theme-toggle__classic g path {
+  transform: scale(0.5) rotate(45deg);
+  opacity: 0;
+  transition-delay: 0s;
+}
+.theme-toggle--toggled.theme-toggle .theme-toggle__classic :first-child path {
+  d: path("M-12 5h30a1 1 0 0 0 9 13v24h-39Z");
+  transition-delay: calc(var(--theme-toggle__classic--duration) * 0.2);
+}
+@supports not (d: path("")) {
+  .theme-toggle--toggled.theme-toggle .theme-toggle__classic :first-child path {
+    transform: translate3d(-12px, 10px, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle * {
+    transition: none !important;
   }
 }

@@ -32,7 +32,10 @@ export function SiteHeader() {
             basera
           </span>
         </Link>
-        <nav aria-label="Main" className="type-body-sm -ml-2 flex gap-1 text-text-2 max-lg:hidden">
+        <nav
+          aria-label="Main"
+          className="type-body-sm -ml-2 flex gap-1 text-center text-text-2 max-lg:hidden"
+        >
           {NAV.map((n) => (
             <Link
               key={n.href}
@@ -40,7 +43,7 @@ export function SiteHeader() {
               aria-current={path === n.href ? "page" : undefined}
               className="nav-link aria-[current=page]:font-[500] aria-[current=page]:text-text"
             >
-              <T en={n.en} hi={n.hi} />
+              <T fixed en={n.en} hi={n.hi} />
             </Link>
           ))}
         </nav>
@@ -51,13 +54,13 @@ export function SiteHeader() {
             href="/about#try"
             className="type-body-sm rounded-control border border-line-strong bg-surface px-3 py-[7px] font-[500] shadow-xs transition-[background-color,border-color,transform] duration-150 hover:border-text-3 hover:bg-panel active:scale-[0.97] max-md:hidden"
           >
-            <T en="Team sign in" hi="टीम साइन इन" />
+            <T fixed en="Team sign in" hi="टीम साइन इन" />
           </Link>
           <Link
             href="/report"
             className="type-body-sm rounded-control bg-brand px-3.5 py-2 font-[500] whitespace-nowrap text-on-brand shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-[background-color,box-shadow,transform] duration-150 hover:bg-brand-hover hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_0_0_4px_color-mix(in_srgb,var(--brand)_16%,transparent)] active:scale-[0.97] max-sm:hidden"
           >
-            <T en="Share a location" hi="जगह बताइए" />
+            <T fixed en="Share a location" hi="जगह बताइए" />
           </Link>
         </div>
       </header>

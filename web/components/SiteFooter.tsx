@@ -51,7 +51,7 @@ export function SiteFooter() {
           {COLS.map((c) => (
             <div key={c.head.en} className="type-body-sm flex flex-col gap-2.5">
               <p className="font-[600]">
-                <T en={c.head.en} hi={c.head.hi} />
+                <T fixed en={c.head.en} hi={c.head.hi} />
               </p>
               {c.links.map((l) => (
                 <Link
@@ -59,7 +59,7 @@ export function SiteFooter() {
                   href={l.href}
                   className="self-start rounded-control text-text-2 hover:text-text"
                 >
-                  <T en={l.en} hi={l.hi} />
+                  <T fixed en={l.en} hi={l.hi} />
                 </Link>
               ))}
             </div>

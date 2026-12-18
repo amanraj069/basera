@@ -124,12 +124,11 @@ export function RoleCards() {
   );
 }
 
-// The same three team screens as small links, for the closing panel.
-export function RoleLinks() {
+// Signs in with a ready made account, then opens that role's screen.
+export function useRoleOpener() {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-
   async function open(user: string, to: string) {
     setFailed(false);
     setBusy(user);
@@ -141,6 +140,12 @@ export function RoleLinks() {
       setBusy(null);
     }
   }
+  return { open, busy, failed };
+}
+
+// The same three team screens as small links, for the closing panel.
+export function RoleLinks() {
+  const { open, busy, failed } = useRoleOpener();
 
   return (
     <div className="flex flex-col items-center gap-3">
@@ -157,9 +162,9 @@ export function RoleLinks() {
             className="group type-body-sm inline-flex min-h-9 items-center gap-1.5 rounded-full border border-frame-line bg-[rgba(255,255,255,0.04)] px-3.5 font-[500] text-on-frame transition-[background-color,border-color,transform] duration-150 hover:border-[rgba(255,255,255,0.24)] hover:bg-[rgba(255,255,255,0.08)] active:scale-[0.97] disabled:opacity-60"
           >
             {busy === r.user ? (
-              <T en="Signing in" hi="साइन इन हो रहा है" />
+              <T fixed en="Signing in" hi="साइन इन हो रहा है" />
             ) : (
-              <T en={r.name.en} hi={r.name.hi} />
+              <T fixed en={r.name.en} hi={r.name.hi} />
             )}
             <Arrow />
           </button>
