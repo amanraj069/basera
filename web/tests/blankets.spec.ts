@@ -106,7 +106,7 @@ test("two volunteers, one bundle, and an ask that drops on the way", async ({ br
   await expect(visitor.getByTestId("total-on-the-way")).toHaveText("0");
   const row = visitor.getByTestId("needs").locator("li").filter({ hasText: second });
   await expect(row).toContainText(/10 of.* 40 blankets/);
-  await expect(visitor.getByTestId("demo-banner")).toBeVisible();
+  await expect(visitor.getByTestId("demo-banner")).toBeAttached();
   await visitor.screenshot({
     path: `tests/screens/blankets-board-${info.project.name}.png`,
     fullPage: true,

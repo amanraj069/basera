@@ -17,7 +17,6 @@ import { TabBar } from "./TabBar";
 const NAV = [
   { href: "/tonight", en: "Tonight", hi: "आज रात" },
   { href: "/blankets", en: "Blanket Run", hi: "कंबल सेवा" },
-  { href: "/#how", en: "How it works", hi: "कैसे काम करता है" },
   { href: "/about", en: "About", hi: "परिचय" },
 ];
 
@@ -41,13 +40,11 @@ export function SiteHeader() {
     <>
       <TabBar />
       <div className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-md">
-        <header
-          className={`${CONTAINER} grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-6 max-sm:h-14`}
-        >
-          <Link href="/" aria-label="Basera home" className="justify-self-start rounded-control">
+        <header className={`${CONTAINER} flex h-16 items-center gap-8 max-sm:h-14`}>
+          <Link href="/" aria-label="Basera home" className="rounded-control">
             <Wordmark />
           </Link>
-          <nav aria-label="Main" className="flex gap-1 max-lg:hidden">
+          <nav aria-label="Main" className="flex flex-1 justify-center gap-1 max-lg:hidden">
             {NAV.map((n) => (
               <Link
                 key={n.href}
@@ -59,7 +56,7 @@ export function SiteHeader() {
               </Link>
             ))}
           </nav>
-          <div className="col-start-3 flex items-center gap-1.5 justify-self-end">
+          <div className="flex items-center gap-1.5 max-lg:ml-auto">
             <LangToggle />
             <ThemeToggle />
             <span className="mx-1 h-5 w-px bg-line max-md:hidden" aria-hidden="true" />
