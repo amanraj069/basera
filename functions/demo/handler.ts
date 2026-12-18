@@ -1,6 +1,6 @@
 // "Try a role": signs a visitor in as one of the seeded demo users.
 //   POST /demo/session  { user }
-// The password stays in SSM and never reaches the browser. Only the five
+// The password stays in SSM and never reaches the browser. Only the seven
 // seeded demo accounts can be used here.
 
 import {
@@ -17,6 +17,8 @@ export const DEMO_USERS = {
   crew2: "crew",
   caretaker1: "caretaker",
   caretaker2: "caretaker",
+  volunteer1: "volunteer",
+  volunteer2: "volunteer",
 } as const;
 
 export interface Deps {

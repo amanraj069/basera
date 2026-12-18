@@ -33,6 +33,17 @@ export const keys = {
   harvest: (iso: string): Key => ({ PK: "HARVEST", SK: iso }),
   // Which shelter a caretaker account looks after. Holds no name or phone.
   user: (username: string): Key => ({ PK: `USER#${username}`, SK: "META" }),
+  // Blanket Run. Points and bundles share one partition, so the board is one query.
+  point: (id: string): Key => ({ PK: "BLANKETS", SK: `POINT#${id}` }),
+  bundle: (point: string, id: string): Key => ({ PK: "BLANKETS", SK: `BUNDLE#${point}#${id}` }),
+  need: (date: string, code: string, item: string): Key => ({
+    PK: `BLANKETS#${date}`,
+    SK: `NEED#${code}#${item}`,
+  }),
+  // A donor's private link to the bundle they left. Holds no name or phone.
+  track: (code: string): Key => ({ PK: `TRACK#${code}`, SK: "META" }),
+  // The one bundle a volunteer holds. Holds no name or phone.
+  volunteerRun: (username: string): Key => ({ PK: `VOLUNTEER#${username}`, SK: "RUN" }),
 };
 
 // GSI1 lists shelters by zone.

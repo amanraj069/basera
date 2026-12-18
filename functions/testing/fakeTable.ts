@@ -71,6 +71,43 @@ export class FakeTable {
         this.items.set(key, item);
         return { Attributes: structuredClone(item) };
       }
+      case "DeleteCommand": {
+        const key = keyOf(input.Key as Item);
+        if (
+          input.ConditionExpression &&
+          !holds(input.ConditionExpression as string, this.items.get(key), attr, values)
+        ) {
+          throw Object.assign(new Error("condition"), { name: "ConditionalCheckFailedException" });
+        }
+        this.items.delete(key);
+        return {};
+      }
+      case "TransactWriteCommand": {
+        // All or nothing: check every condition first, then apply each write.
+        const writes = (input.TransactItems as Record<string, Record<string, unknown>>[]).map(
+          (t) => {
+            const [kind, body] = Object.entries(t)[0]!;
+            return { kind, body };
+          },
+        );
+        for (const { kind, body } of writes) {
+          const key = keyOf((kind === "Put" ? body.Item : body.Key) as Item);
+          const n = (body.ExpressionAttributeNames ?? {}) as Record<string, string>;
+          const v = (body.ExpressionAttributeValues ?? {}) as Record<string, unknown>;
+          if (
+            body.ConditionExpression &&
+            !holds(body.ConditionExpression as string, this.items.get(key), (t) => n[t] ?? t, v)
+          ) {
+            throw Object.assign(new Error("cancelled"), { name: "TransactionCanceledException" });
+          }
+        }
+        for (const { kind, body } of writes) {
+          const rest = { ...body };
+          delete rest.ConditionExpression;
+          await this.send({ constructor: { name: `${kind}Command` }, input: rest });
+        }
+        return {};
+      }
       case "QueryCommand": {
         const pk = values[":pk"];
         const prefix = Object.entries(values).find(([k]) => k !== ":pk")?.[1] as string;
