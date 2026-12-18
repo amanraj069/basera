@@ -5,7 +5,7 @@ import { T } from "@/components/T";
 import { Arrow } from "@/components/Arrow";
 import { Reveal } from "@/components/Reveal";
 import { buttonClass } from "@/components/Buttons";
-import { CONTAINER, SectionHead } from "@/components/Page";
+import { CONTAINER } from "@/components/Page";
 import { Hero } from "@/components/home/Hero";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { ServiceMarquee } from "@/components/home/Services";
@@ -50,25 +50,10 @@ export default function Home() {
         <section
           id="how"
           aria-labelledby="how-title"
-          className={`${CONTAINER} mt-[var(--space-section)] snap-start scroll-mt-24`}
+          className={`${CONTAINER} mt-[var(--space-section)] scroll-mt-24`}
         >
           <span id="privacy" className="block scroll-mt-24" aria-hidden="true" />
-          <Reveal>
-            <SectionHead
-              align="center"
-              id="how-title"
-              title={<T en="One night, by the clock." hi="एक रात, घड़ी के साथ।" />}
-              lead={
-                <T
-                  en="Five moments from a simulated night, from the first pin to the morning count."
-                  hi="एक सिम्युलेटेड रात के पाँच पल, पहली पिन से सुबह की गिनती तक।"
-                />
-              }
-            />
-          </Reveal>
-          <div className="mt-12">
-            <HowItWorks />
-          </div>
+          <HowItWorks />
         </section>
 
         <section

@@ -170,18 +170,6 @@ export function Hero() {
     <>
       <NightSky>
         <div className="mx-auto flex min-h-[calc(100svh+44px)] max-w-[1000px] flex-col items-center justify-center px-6 pt-10 pb-[216px] text-center max-sm:min-h-[calc(100svh-6px)] max-sm:px-4 max-sm:pt-8 max-sm:pb-[160px]">
-          <Rise i={-3}>
-            <Link
-              href="/#how"
-              className="group type-body-sm mb-[clamp(20px,3.6svh,36px)] inline-flex items-center gap-2 rounded-full border border-frame-line bg-white/[0.04] py-1 pr-3 pl-1 text-on-frame-2 transition-colors duration-200 hover:border-white/25 hover:text-on-frame"
-            >
-              <span className="rounded-full bg-[rgba(140,192,224,0.16)] px-2 py-0.5 font-[500] text-[#bfe0f5]">
-                22:00 <T en="to" hi="से" /> 04:00
-              </span>
-              <T en="See how one night runs" hi="देखिए एक रात कैसे चलती है" />
-              <Arrow />
-            </Link>
-          </Rise>
           <Headline />
           <Rise i={0}>
             <p className="type-lead mx-auto mt-[clamp(16px,2.6svh,28px)] max-w-[36em] text-on-frame-2">

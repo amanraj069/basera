@@ -62,37 +62,3 @@ export function SideSection({
     </section>
   );
 }
-
-// A home section heading: title and lead. Split puts the lead on the
-// right, center stacks everything in the middle.
-export function SectionHead({
-  title,
-  lead,
-  align = "split",
-  id,
-}: {
-  title: ReactNode;
-  lead?: ReactNode;
-  align?: "split" | "center";
-  id?: string;
-}) {
-  if (align === "center")
-    return (
-      <div className="mx-auto flex max-w-[720px] flex-col items-center text-center">
-        <h2 id={id} className="type-h2">
-          {title}
-        </h2>
-        {lead && <p className="type-lead mt-4 max-w-[34em] text-text-2">{lead}</p>}
-      </div>
-    );
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-4">
-      <div className="max-w-[560px]">
-        <h2 id={id} className="type-h2">
-          {title}
-        </h2>
-      </div>
-      {lead && <p className="type-body max-w-[400px] text-text-2">{lead}</p>}
-    </div>
-  );
-}

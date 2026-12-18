@@ -9,7 +9,15 @@ import {
   type ComponentType,
   type KeyboardEvent,
 } from "react";
-import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "motion/react";
 import type { Words } from "@/lib/lang";
 import { Arrow } from "../Arrow";
 import { T, W } from "../T";
@@ -347,35 +355,69 @@ function Trail({ steps, stage }: { steps: Step[]; stage: number }) {
   );
 }
 
-// One night told by the clock. Each tab plays its screen with a cursor, and
-// the tabs move on by themselves while the section is in view. A click on a
-// tab stops that and plays its demo again.
+// Scroll, in svh, that each step takes while the section is pinned.
+const STEP = 75;
+const N = MOMENTS.length;
+
+// Pinning needs room for the whole panel: a wide and tall enough screen.
+function usePinned() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const q = matchMedia("(min-width: 1024px) and (min-height: 700px)");
+    const set = () => setOn(q.matches);
+    set();
+    q.addEventListener("change", set);
+    return () => q.removeEventListener("change", set);
+  }, []);
+  return on;
+}
+
+// One night told by the clock. On a wide screen the section pins and the
+// scroll moves through the five steps, each settling into place and playing
+// its screen with a cursor. On a phone the tabs move on by themselves and a
+// tap plays any step again.
 export function HowItWorks() {
+  const still = useReducedMotion();
+  const pinned = usePinned() && !still;
   const [index, setIndex] = useState(0);
   const [run, setRun] = useState(0);
   const [auto, setAuto] = useState(true);
+  const track = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const inView = useInView(box, { amount: 0.45 });
-  const still = useReducedMotion();
+  const inView = useInView(box, { amount: 0.4 });
   const m = MOMENTS[index]!;
 
-  // /#privacy opens the first tab, which is the privacy story.
-  useEffect(() => {
-    if (location.hash === "#privacy") setIndex(0);
+  const current = useRef(0);
+  const go = useCallback((i: number) => {
+    if (i === current.current) return;
+    current.current = i;
+    setIndex(i);
+    setRun((r) => r + 1);
   }, []);
 
-  // Moves to the next tab after a short rest, unless a click took over.
+  // While pinned, the scroll picks the step.
+  const { scrollYProgress } = useScroll({ target: track, offset: ["start 64px", "end end"] });
+  useMotionValueEvent(scrollYProgress, "change", (p) => {
+    if (pinned) go(Math.min(N - 1, Math.max(0, Math.floor(p * N))));
+  });
+  const within = useTransform(scrollYProgress, (p) =>
+    Math.min(1, Math.max(0, p * N - current.current)),
+  );
+
+  // Off the pin, the tabs move on after a short rest, unless a tap took over.
   const autoRef = useRef(auto);
-  autoRef.current = auto;
+  autoRef.current = auto && !pinned;
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const next = useCallback(() => {
     if (!autoRef.current) return;
     timer.current = setTimeout(() => {
       if (!autoRef.current) return;
-      setIndex((i) => (i + 1) % MOMENTS.length);
+      const i = (current.current + 1) % N;
+      current.current = i;
+      setIndex(i);
       setRun((r) => r + 1);
     }, HOLD_END);
   }, []);
@@ -384,7 +426,15 @@ export function HowItWorks() {
 
   const pick = (i: number) => {
     clearTimeout(timer.current);
+    const el = track.current;
+    if (pinned && el) {
+      const top = el.getBoundingClientRect().top + scrollY - 64;
+      const span = el.offsetHeight - (innerHeight - 64);
+      scrollTo({ top: top + ((i + 0.5) / N) * span, behavior: "smooth" });
+      return;
+    }
     setAuto(false);
+    current.current = i;
     setIndex(i);
     setRun((r) => r + 1);
   };
@@ -392,7 +442,7 @@ export function HowItWorks() {
     const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (!d) return;
     e.preventDefault();
-    const i = (index + d + MOMENTS.length) % MOMENTS.length;
+    const i = (index + d + N) % N;
     pick(i);
     tabs.current[i]?.focus();
   };
@@ -400,15 +450,23 @@ export function HowItWorks() {
   const fade = still
     ? {}
     : {
-        initial: { opacity: 0, y: 8 },
+        initial: { opacity: 0, y: 10 },
         animate: { opacity: 1, y: 0 },
-        exit: { opacity: 0, y: -4 },
-        transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const },
+        exit: { opacity: 0, y: -6 },
+        transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] as const },
       };
 
-  return (
-    <div ref={box}>
-      <div className="flex justify-center overflow-x-auto pb-1">
+  const body = (
+    <div
+      ref={box}
+      className={
+        pinned ? "sticky top-16 flex h-[calc(100svh-64px)] flex-col justify-center" : undefined
+      }
+    >
+      <h2 id="how-title" className="type-h2 text-center">
+        <T en="One night, by the clock." hi="एक रात, घड़ी के साथ।" />
+      </h2>
+      <div className="mt-8 flex justify-center overflow-x-auto pb-1">
         <div
           role="tablist"
           aria-label="One night"
@@ -444,12 +502,18 @@ export function HowItWorks() {
                 <span className="type-label relative">
                   <T fixed en={x.tab.en} hi={x.tab.hi} />
                 </span>
-                {on && auto && inView && !still && (
+                {on && pinned && (
+                  <motion.span
+                    aria-hidden="true"
+                    className="absolute right-2 bottom-0 left-2 h-[2px] origin-left rounded-full bg-brand"
+                    style={{ scaleX: within }}
+                  />
+                )}
+                {on && !pinned && auto && inView && !still && (
                   <motion.span
                     key={`${run}-${index}`}
                     aria-hidden="true"
-                    className="absolute bottom-0 left-2 h-[2px] origin-left rounded-full bg-brand"
-                    style={{ right: 8 }}
+                    className="absolute right-2 bottom-0 left-2 h-[2px] origin-left rounded-full bg-brand"
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: 1 }}
                     transition={{ duration: length / 1000, ease: "linear" }}
@@ -463,7 +527,7 @@ export function HowItWorks() {
       <div
         role="tabpanel"
         aria-labelledby={`moment-${m.id}`}
-        className="mt-10 grid min-h-[480px] grid-cols-[5fr_7fr] items-center gap-14 max-lg:grid-cols-1 max-lg:gap-8"
+        className="mt-8 grid grid-cols-[5fr_7fr] items-center gap-14 max-lg:grid-cols-1 max-lg:gap-8"
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={`${m.id}-text`} {...fade} className="flex flex-col items-start">
@@ -498,6 +562,26 @@ export function HowItWorks() {
           </motion.div>
         </AnimatePresence>
       </div>
+    </div>
+  );
+
+  if (!pinned) return <div ref={track}>{body}</div>;
+  return (
+    <div
+      ref={track}
+      className="relative"
+      style={{ height: `calc(100svh - 64px + ${N * STEP}svh)` }}
+    >
+      {/* One resting point per step, so the scroll settles on each. */}
+      {MOMENTS.map((x, i) => (
+        <span
+          key={x.id}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 size-px snap-start"
+          style={{ top: `${(i + 0.5) * STEP}svh` }}
+        />
+      ))}
+      {body}
     </div>
   );
 }

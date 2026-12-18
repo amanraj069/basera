@@ -23,7 +23,7 @@ export function Window({
   frameRef?: Ref<HTMLDivElement>;
 }) {
   return (
-    <div className="flex h-[460px] flex-col overflow-hidden rounded-window bg-surface shadow-[0_0_0_1px_var(--line),0_30px_60px_-30px_rgba(13,19,24,0.25),0_12px_24px_-16px_rgba(13,19,24,0.12)]">
+    <div className="flex h-[min(460px,calc(100svh-250px))] min-h-[420px] flex-col overflow-hidden rounded-window bg-surface shadow-[0_0_0_1px_var(--line),0_30px_60px_-30px_rgba(13,19,24,0.25),0_12px_24px_-16px_rgba(13,19,24,0.12)]">
       <div className="flex h-10 shrink-0 items-center gap-3 border-b border-line px-4">
         <span className="flex gap-1.5" aria-hidden="true">
           <span className="size-2 rounded-full bg-line-strong" />
