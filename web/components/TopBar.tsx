@@ -6,8 +6,8 @@ import { LangToggle } from "./LangToggle";
 import { ThemeToggle } from "./ThemeToggle";
 import { shortDate } from "@/lib/api";
 import { SHELL } from "./Page";
-import { Icon } from "./icons/Icon";
 import { DashMenu, DashSide } from "./dash/DashNav";
+import { RoleMenu } from "./dash/RoleMenu";
 
 // The bar on every working screen: who you are, which night, and the clock.
 export function TopBar({
@@ -29,7 +29,6 @@ export function TopBar({
       <DashSide path={path} />
       <header className="sticky top-0 z-30 h-14 border-b border-line bg-bg/80 backdrop-blur-md">
         <div data-topbar className={`flex h-full items-center gap-4 max-sm:gap-2 ${SHELL}`}>
-          <DashMenu />
           <Link
             href="/"
             aria-label="Basera home"
@@ -41,17 +40,7 @@ export function TopBar({
               basera
             </span>
           </Link>
-          {role && (
-            <Link
-              href="/signin"
-              title="Switch role"
-              data-topbar-brand
-              className="type-label inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-surface pr-2 pl-3 whitespace-nowrap text-text shadow-xs transition-colors duration-150 hover:border-line-strong"
-            >
-              {role}
-              <Icon name="chevron-down" size={16} className="text-text-3" />
-            </Link>
-          )}
+          {role && <RoleMenu label={role} />}
           <span className="type-mono whitespace-nowrap text-text-2 max-[560px]:hidden">
             {night ? shortDate(night) : ""}
           </span>
@@ -62,6 +51,8 @@ export function TopBar({
             </span>
             <LangToggle />
             <ThemeToggle />
+            {/* The menu button sits on the right, the same place as on the public pages. */}
+            <DashMenu />
           </span>
         </div>
       </header>

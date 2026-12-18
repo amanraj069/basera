@@ -41,6 +41,11 @@ const WORK: Record<Role, { name: Words; icon: IconName; items: Item[] }> = {
     name: { en: "Shelter caretaker", hi: "आश्रय देखभालकर्ता" },
     items: [
       { href: "/shelter", icon: "bed", name: { en: "Free beds", hi: "खाली बिस्तर" } },
+      {
+        href: "/shelter/blankets",
+        icon: "blanket",
+        name: { en: "Blankets and jackets", hi: "कंबल और जैकेट" },
+      },
       { href: "/shelter/history", icon: "tally", name: { en: "Past nights", hi: "पिछली रातें" } },
     ],
   },
@@ -158,7 +163,7 @@ export function DashMenu() {
         type="button"
         aria-label="Team menu"
         onClick={() => setOpen(true)}
-        className="-ml-2 grid size-9 shrink-0 place-items-center rounded-control text-text-2 hover:text-text lg:hidden"
+        className="grid size-9 shrink-0 place-items-center rounded-control text-text-2 hover:text-text lg:hidden"
       >
         <Icon name="menu" size={20} />
       </button>

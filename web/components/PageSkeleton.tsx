@@ -30,7 +30,7 @@ export function PublicSkeleton() {
 // being opened and sits above the body, so it makes its own room for the menu.
 export function ScreenSkeleton({ path, overlay = false }: { path?: string; overlay?: boolean }) {
   const team = path ? roleOf(path) !== null : false;
-  const list = path ? /\/(history|shelters)\/?$/.test(path) : false;
+  const list = path ? /\/(history|shelters|blankets)\/?$/.test(path) : false;
   return (
     <div className={overlay && team ? "lg:pl-[272px]" : ""}>
       <TopBar path={path} />
