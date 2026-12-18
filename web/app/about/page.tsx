@@ -68,8 +68,8 @@ const DATA: { tag: Tag; en: string; hi: string }[] = [
   },
   {
     tag: "SIMULATED",
-    en: "Every person, report and night in a demo. Demo screens also carry a banner.",
-    hi: "डेमो का हर व्यक्ति, हर सूचना और हर रात। डेमो स्क्रीन पर एक पट्टी भी रहती है।",
+    en: "Every person, report and night in a simulated run. Those screens also carry a banner.",
+    hi: "सिम्युलेटेड रन का हर व्यक्ति, हर सूचना और हर रात। उन स्क्रीन पर एक पट्टी भी रहती है।",
   },
 ];
 
@@ -77,10 +77,6 @@ const LIMITS = [
   {
     en: "Basera has no tie up with DUSIB or any government body. It uses their public pages as data only.",
     hi: "बसेरा का DUSIB या किसी सरकारी संस्था से कोई जुड़ाव नहीं है। यह उनके सार्वजनिक पेज सिर्फ़ आँकड़ों के लिए इस्तेमाल करता है।",
-  },
-  {
-    en: "No rescue team uses Basera yet. It is a working prototype.",
-    hi: "कोई बचाव दल अभी बसेरा इस्तेमाल नहीं करता। यह एक चालू प्रोटोटाइप है।",
   },
   {
     en: "Needs a doctor shows 112 to call. Basera does not call anyone.",
@@ -139,8 +135,8 @@ export default function AboutPage() {
           </h2>
           <p className="text-text-2">
             <T
-              en="Each role signs in as a seeded demo account. Nothing to type."
-              hi="हर भूमिका एक तैयार डेमो खाते से साइन इन करती है। कुछ टाइप नहीं करना।"
+              en="Each role opens with a ready made account. Nothing to type."
+              hi="हर भूमिका एक तैयार खाते से खुलती है। कुछ टाइप नहीं करना।"
             />
           </p>
           <div
@@ -180,8 +176,8 @@ export default function AboutPage() {
           {err && (
             <ErrorState>
               <T
-                en="Sign in did not work. The demo accounts may be offline. Try again in a minute."
-                hi="साइन इन नहीं हुआ। डेमो खाते शायद बंद हैं। एक मिनट बाद फिर कोशिश करें।"
+                en="Sign in did not work. The accounts may be offline. Try again in a minute."
+                hi="साइन इन नहीं हुआ। खाते शायद बंद हैं। एक मिनट बाद फिर कोशिश करें।"
               />
             </ErrorState>
           )}

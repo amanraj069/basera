@@ -1,6 +1,6 @@
 "use client";
 
-// The signed in demo role, kept for this browser tab only.
+// The signed in role, kept for this browser tab only.
 
 import { useCallback, useEffect, useState } from "react";
 import { API_URL, ApiError } from "./api";

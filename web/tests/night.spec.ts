@@ -68,7 +68,7 @@ test("one night through officer, crew and caretaker", async ({ browser }, info) 
   // The officer starts a demo run and approves the plan.
   await signIn(officer, "Officer");
   await expect(officer.getByTestId("start-run")).toBeVisible();
-  await officer.getByLabel("Severity for this demo").selectOption("mild");
+  await officer.getByLabel("Severity for this simulated night").selectOption("mild");
   await officer.getByLabel("Vans out tonight").selectOption("1");
   await officer.getByRole("button", { name: "Start night run" }).click();
   await expect(officer.getByTestId("plan-card")).toBeVisible({ timeout: 60_000 });

@@ -24,7 +24,7 @@ import { T, W } from "@/components/T";
 import { useLang, type Words } from "@/lib/lang";
 import { stepWordsBoth } from "@/lib/replay";
 
-// Stops share one tag: SIMULATED on a demo night, LIVE otherwise.
+// Stops share one tag: SIMULATED on a simulated night, LIVE otherwise.
 const stopsTag = (d: OfficerNight) => d.stops[0]?.tag ?? (d.run?.demo ? "SIMULATED" : "LIVE");
 
 export default function ControlPage() {
@@ -430,11 +430,11 @@ function StartRun({ busy, onStart }: { busy: boolean; onStart: (b: object) => vo
           onChange={(e) => setDemo(e.target.checked)}
           className="size-5 accent-[var(--text)]"
         />
-        <T en="Demo night, waits shortened to seconds" hi="डेमो रात, इंतज़ार सेकंडों में" />
+        <T en="Simulated night, waits shortened to seconds" hi="सिम्युलेटेड रात, इंतज़ार सेकंडों में" />
       </label>
       {demo && (
         <label className="type-body-sm flex flex-col gap-1">
-          <T en="Severity for this demo" hi="इस डेमो के लिए ठंड" />
+          <T en="Severity for this simulated night" hi="इस सिम्युलेटेड रात के लिए ठंड" />
           <select
             value={severity}
             onChange={(e) => setSeverity(e.target.value as typeof severity)}

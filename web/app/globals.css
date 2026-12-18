@@ -384,3 +384,34 @@
   font-size: 13px;
   letter-spacing: 0;
 }
+
+/* Section titles fade from full ink at the top to a softer tone below. */
+@utility text-gradient {
+  background-image: linear-gradient(
+    180deg,
+    var(--text) 35%,
+    color-mix(in srgb, var(--text) 62%, var(--bg))
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@utility text-gradient-frame {
+  background-image: linear-gradient(180deg, var(--on-frame) 35%, var(--on-frame-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Nav links: a soft pill on hover, and the current page in full ink. */
+@utility nav-link {
+  border-radius: var(--radius-control);
+  padding: 6px 10px;
+  transition:
+    background-color 160ms var(--ease-basera),
+    color 160ms var(--ease-basera);
+  &:hover {
+    background-color: color-mix(in srgb, var(--text) 6%, transparent);
+    color: var(--text);
+  }
+}

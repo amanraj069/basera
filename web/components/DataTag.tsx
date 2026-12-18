@@ -8,7 +8,7 @@ import { T } from "./T";
 const SOURCE_HI: Record<string, string> = {
   "A saved night replayed from its events. People and reports are simulated.":
     "एक सेव की गई रात, उसकी घटनाओं से दोबारा चलाई गई। लोग और सूचनाएँ सिम्युलेटेड हैं।",
-  "A demo night saved when it closed": "एक डेमो रात, खत्म होने पर सेव की गई",
+  "A simulated night saved when it closed": "एक सिम्युलेटेड रात, खत्म होने पर सेव की गई",
   "A real night saved when it closed": "एक असली रात, खत्म होने पर सेव की गई",
   "Built by Basera from tonight's reports and free beds":
     "आज रात की सूचनाओं और खाली बिस्तरों से बसेरा ने बनाई",

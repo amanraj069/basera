@@ -8,7 +8,7 @@ const COLS = [
     links: [
       { href: "/report", en: "Share a location", hi: "जगह बताइए" },
       { href: "/tonight", en: "Free beds tonight", hi: "आज रात के खाली बिस्तर" },
-      { href: "/night", en: "Demo replay", hi: "डेमो रीप्ले" },
+      { href: "/night", en: "Night replay", hi: "रात का रीप्ले" },
     ],
   },
   {

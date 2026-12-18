@@ -230,8 +230,8 @@ function Crew() {
             setToast({
               msg: demo
                 ? {
-                    en: "Revisit queued. In a demo night it comes back in 1 minute.",
-                    hi: "दोबारा जाना तय। डेमो रात में यह 1 मिनट में वापस आता है।",
+                    en: "Revisit queued. In a simulated night it comes back in 1 minute.",
+                    hi: "दोबारा जाना तय। सिम्युलेटेड रात में यह 1 मिनट में वापस आता है।",
                   }
                 : { en: "Revisit at 02:00.", hi: "रात 2 बजे फिर आएँगे।" },
               state: "waiting",

@@ -11,6 +11,7 @@ import { StateGlyph } from "../StateGlyph";
 import { DataTag } from "../DataTag";
 import { Skeleton } from "../States";
 import { T, W } from "../T";
+import { Arrow } from "../Arrow";
 
 const TICK_MS = 250;
 // A night plays back in about 30 seconds, never slower than real time.
@@ -74,8 +75,8 @@ export function ReplayCard() {
         <Frame>
           <p className="type-body-sm p-5 text-text-2">
             <T
-              en="The demo night did not load. The full replay page tries again."
-              hi="डेमो रात लोड नहीं हुई। पूरे रीप्ले पेज पर फिर कोशिश होती है।"
+              en="The saved night did not load. The full replay page tries again."
+              hi="सेव की गई रात लोड नहीं हुई। पूरे रीप्ले पेज पर फिर कोशिश होती है।"
             />
           </p>
         </Frame>
@@ -172,10 +173,7 @@ function Playback({ replay }: { replay: Replay }) {
       extra={
         <>
           <span className="type-body-sm text-text-2">
-            <T
-              en={`${replay.demo ? "Demo night" : "Saved night"}, played back at ${speed}x`}
-              hi={`${replay.demo ? "डेमो रात" : "सेव की गई रात"}, ${speed} गुना तेज़`}
-            />
+            <T en={`Played back at ${speed}x`} hi={`${speed} गुना तेज़`} />
           </span>
           {replay.severity === "severe" && (
             <span className="type-tag rounded-tag bg-ink px-1.5 py-0.5 text-on-ink">
@@ -273,9 +271,10 @@ function Playback({ replay }: { replay: Replay }) {
         </button>
         <Link
           href={replayHref}
-          className="type-body-sm rounded-control px-1 font-[500] text-brand hover:underline"
+          className="group type-body-sm inline-flex items-center gap-1.5 rounded-control px-1 font-[500] text-brand"
         >
-          <T en="Open the full replay →" hi="पूरा रीप्ले खोलें →" />
+          <T en="Open the full replay" hi="पूरा रीप्ले खोलें" />
+          <Arrow />
         </Link>
       </div>
     </Frame>

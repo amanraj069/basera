@@ -182,7 +182,7 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
             tag={replay.tag}
             source={
               replay.demo
-                ? "A demo night saved when it closed"
+                ? "A simulated night saved when it closed"
                 : "A real night saved when it closed"
             }
           />

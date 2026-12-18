@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useLang } from "@/lib/lang";
 
 type Theme = "light" | "dark";
@@ -31,14 +32,25 @@ export function ThemeToggle() {
       type="button"
       aria-label={label}
       title={label}
-      className="inline-flex size-9 items-center justify-center rounded-control text-text-2 hover:bg-surface-sunken hover:text-text"
+      className="inline-flex size-9 items-center justify-center overflow-hidden rounded-control text-text-2 transition-[background-color,color,transform] duration-150 hover:bg-surface-sunken hover:text-text active:scale-90"
       onClick={() => {
         document.documentElement.dataset.theme = next;
         localStorage.setItem("theme", next);
         setTheme(next);
       }}
     >
-      <Icon size={20} aria-hidden="true" />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={next}
+          initial={{ rotate: -90, opacity: 0, scale: 0.6 }}
+          animate={{ rotate: 0, opacity: 1, scale: 1 }}
+          exit={{ rotate: 90, opacity: 0, scale: 0.6 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="flex"
+        >
+          <Icon size={20} aria-hidden="true" />
+        </motion.span>
+      </AnimatePresence>
     </button>
   );
 }
