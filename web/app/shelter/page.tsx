@@ -5,6 +5,7 @@ import useSWR from "swr";
 import { istTime } from "@/lib/api";
 import { getAuthed, postAuthed } from "@/lib/session";
 import { stopLabel, type ShelterMe } from "@/lib/night";
+import { CONTAINER } from "@/components/Page";
 import { TopBar } from "@/components/TopBar";
 import { RoleGate } from "@/components/RoleGate";
 import { FreeBedsEntry } from "@/components/FreeBedsEntry";
@@ -91,123 +92,125 @@ function Shelter() {
             onSave={(n) => void run(() => postAuthed("/shelter/beds", { freeBeds: n }))}
           />
         ) : (
-          <>
-            <section className="flex flex-col gap-1" aria-labelledby="beds-label">
-              <h2 id="beds-label" className="type-heading">
-                <T en="Tonight's free beds" hi="आज रात के खाली बिस्तर" />
-              </h2>
-              <p className="flex items-center gap-3">
-                <span className="num-lg" data-testid="shelter-free-beds">
-                  {beds?.freeBeds}
-                </span>
-                <DataTag
-                  tag="LIVE"
-                  source={{
-                    en: `Set at this shelter at ${beds?.setAt ? istTime(beds.setAt) : ""} IST, one less for each bed given`,
-                    hi: `इस आश्रय पर ${beds?.setAt ? istTime(beds.setAt) : ""} IST पर दर्ज, हर दिए गए बिस्तर पर एक कम`,
-                  }}
-                />
-              </p>
-            </section>
-
-            {waiting.length === 0 ? (
-              <EmptyState>
-                <T
-                  en="Nobody is on the way yet. When a van picks someone up for this shelter, they show here with a countdown."
-                  hi="अभी कोई रास्ते में नहीं है। जब कोई वैन इस आश्रय के लिए किसी को बैठाएगी, तो वे यहाँ उल्टी गिनती के साथ दिखेंगे।"
-                />
-              </EmptyState>
-            ) : (
-              waiting.map((a) => (
-                <section
-                  key={stopLabel(a)}
-                  className="flex flex-col gap-4 card p-5"
-                  data-testid="arrival"
-                >
-                  <p className="type-heading flex flex-wrap items-center gap-2">
-                    <span>
-                      <T
-                        en={
-                          <>
-                            On the way: <span className="font-mono">{a.people}</span>{" "}
-                            {a.people === 1 ? "person" : "people"} in Van {a.van}
-                          </>
-                        }
-                        hi={
-                          <>
-                            रास्ते में: वैन {a.van} में <span className="font-mono">{a.people}</span>{" "}
-                            {a.people === 1 ? "व्यक्ति" : "लोग"}
-                          </>
-                        }
-                      />
-                    </span>
-                    <DataTag tag={a.tag} source="Counted by the crew at the stop" />
-                  </p>
-                  {a.awaitDeadline && (
-                    <Countdown
-                      deadline={a.awaitDeadline}
-                      label={{ en: "Reroutes in", hi: "आगे भेजने में" }}
-                    />
-                  )}
-                  <CaretakerDecisions
-                    bedGiven={{
-                      disabled: busy,
-                      onClick: () =>
-                        void run(() =>
-                          postAuthed("/decisions", { key: a.awaitKey, outcome: "bed_given" }),
-                        ),
-                    }}
-                    notArrived={{
-                      disabled: busy,
-                      onClick: () =>
-                        void run(() =>
-                          postAuthed("/decisions", { key: a.awaitKey, outcome: "not_arrived" }),
-                        ),
+          <div className="grid grid-cols-[minmax(0,340px)_minmax(0,1fr)] items-start gap-8 max-lg:grid-cols-1">
+            <div className="flex flex-col gap-6 lg:sticky lg:top-24">
+              <section className="flex flex-col gap-1" aria-labelledby="beds-label">
+                <h2 id="beds-label" className="type-heading">
+                  <T en="Tonight's free beds" hi="आज रात के खाली बिस्तर" />
+                </h2>
+                <p className="flex items-center gap-3">
+                  <span className="num-lg" data-testid="shelter-free-beds">
+                    {beds?.freeBeds}
+                  </span>
+                  <DataTag
+                    tag="LIVE"
+                    source={{
+                      en: `Set at this shelter at ${beds?.setAt ? istTime(beds.setAt) : ""} IST, one less for each bed given`,
+                      hi: `इस आश्रय पर ${beds?.setAt ? istTime(beds.setAt) : ""} IST पर दर्ज, हर दिए गए बिस्तर पर एक कम`,
                     }}
                   />
+                </p>
+              </section>
+              {given.length > 0 && (
+                <section className="flex flex-col gap-2">
+                  <h2 className="type-label text-text-2">
+                    <T en="Beds given tonight" hi="आज रात दिए गए बिस्तर" />
+                  </h2>
+                  <ul>
+                    {given.map((g) => (
+                      <li
+                        key={stopLabel(g)}
+                        className="flex items-center justify-between border-b border-line py-2 last:border-b-0"
+                      >
+                        <StateLabel state="sheltered" />
+                        <span className="type-body-sm text-text-2">
+                          <T
+                            en={
+                              <>
+                                Van {g.van}, <span className="font-mono">{g.people}</span>{" "}
+                                {g.people === 1 ? "person" : "people"}
+                              </>
+                            }
+                            hi={
+                              <>
+                                वैन {g.van}, <span className="font-mono">{g.people}</span>{" "}
+                                {g.people === 1 ? "व्यक्ति" : "लोग"}
+                              </>
+                            }
+                          />{" "}
+                          <DataTag
+                            tag={g.tag}
+                            align="end"
+                            source="Confirmed at this shelter tonight"
+                          />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 </section>
-              ))
-            )}
-
-            {given.length > 0 && (
-              <section className="flex flex-col gap-2">
-                <h2 className="type-label text-text-2">
-                  <T en="Beds given tonight" hi="आज रात दिए गए बिस्तर" />
-                </h2>
-                <ul>
-                  {given.map((g) => (
-                    <li
-                      key={stopLabel(g)}
-                      className="flex items-center justify-between border-b border-line py-2 last:border-b-0"
-                    >
-                      <StateLabel state="sheltered" />
-                      <span className="type-body-sm text-text-2">
+              )}
+            </div>
+            <div className="flex min-w-0 flex-col gap-4">
+              {waiting.length === 0 ? (
+                <EmptyState>
+                  <T
+                    en="Nobody is on the way yet. When a van picks someone up for this shelter, they show here with a countdown."
+                    hi="अभी कोई रास्ते में नहीं है। जब कोई वैन इस आश्रय के लिए किसी को बैठाएगी, तो वे यहाँ उल्टी गिनती के साथ दिखेंगे।"
+                  />
+                </EmptyState>
+              ) : (
+                waiting.map((a) => (
+                  <section
+                    key={stopLabel(a)}
+                    className="flex flex-col gap-4 card p-5"
+                    data-testid="arrival"
+                  >
+                    <p className="type-heading flex flex-wrap items-center gap-2">
+                      <span>
                         <T
                           en={
                             <>
-                              Van {g.van}, <span className="font-mono">{g.people}</span>{" "}
-                              {g.people === 1 ? "person" : "people"}
+                              On the way: <span className="font-mono">{a.people}</span>{" "}
+                              {a.people === 1 ? "person" : "people"} in Van {a.van}
                             </>
                           }
                           hi={
                             <>
-                              वैन {g.van}, <span className="font-mono">{g.people}</span>{" "}
-                              {g.people === 1 ? "व्यक्ति" : "लोग"}
+                              रास्ते में: वैन {a.van} में <span className="font-mono">{a.people}</span>{" "}
+                              {a.people === 1 ? "व्यक्ति" : "लोग"}
                             </>
                           }
-                        />{" "}
-                        <DataTag
-                          tag={g.tag}
-                          align="end"
-                          source="Confirmed at this shelter tonight"
                         />
                       </span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </>
+                      <DataTag tag={a.tag} source="Counted by the crew at the stop" />
+                    </p>
+                    {a.awaitDeadline && (
+                      <Countdown
+                        deadline={a.awaitDeadline}
+                        label={{ en: "Reroutes in", hi: "आगे भेजने में" }}
+                      />
+                    )}
+                    <CaretakerDecisions
+                      bedGiven={{
+                        disabled: busy,
+                        onClick: () =>
+                          void run(() =>
+                            postAuthed("/decisions", { key: a.awaitKey, outcome: "bed_given" }),
+                          ),
+                      }}
+                      notArrived={{
+                        disabled: busy,
+                        onClick: () =>
+                          void run(() =>
+                            postAuthed("/decisions", { key: a.awaitKey, outcome: "not_arrived" }),
+                          ),
+                      }}
+                    />
+                  </section>
+                ))
+              )}
+            </div>
+          </div>
         )}
       </>
     );
@@ -218,7 +221,7 @@ function Shelter() {
     <>
       {demo && <DemoBanner />}
       <TopBar night={data?.night} role={<T en="Caretaker" hi="देखभालकर्ता" />} />
-      <main className="mx-auto flex max-w-[560px] flex-col gap-6 px-4 pt-8 pb-20">
+      <main className={`${CONTAINER} flex flex-col gap-6 pt-10 pb-20`}>
         {body}
         {err && (
           <ErrorState>

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CONTAINER, PageHead, SideSection } from "@/components/Page";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { DataTag } from "@/components/DataTag";
@@ -116,29 +117,29 @@ export default function AboutPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto flex max-w-[720px] flex-col gap-16 px-4 pt-14">
-        <div className="flex flex-col gap-4">
-          <h1 className="type-display">
-            <T en="How Basera works" hi="बसेरा कैसे काम करता है" />
-          </h1>
-          <p className="type-lead text-text-2">
+      <main className={`${CONTAINER} pt-14 pb-12`}>
+        <PageHead
+          eyebrow={<T en="About" hi="परिचय" />}
+          title={<T en="How Basera works" hi="बसेरा कैसे काम करता है" />}
+          lead={
             <T
               en="Basera gets people sleeping outside on cold Delhi nights into a free shelter bed. It counts someone as sheltered only when the shelter's caretaker confirms the bed."
               hi="बसेरा दिल्ली की ठंडी रातों में बाहर सो रहे लोगों को आश्रय के खाली बिस्तर तक पहुँचाता है। कोई तभी आश्रय में गिना जाता है जब आश्रय के देखभालकर्ता बिस्तर पक्का करते हैं।"
             />
-          </p>
-        </div>
+          }
+        />
 
-        <section id="try" aria-labelledby="try-label" className="flex scroll-mt-8 flex-col gap-3">
-          <h2 id="try-label" className="type-title">
-            <T en="Try a role" hi="कोई भूमिका आज़माएँ" />
-          </h2>
-          <p className="text-text-2">
+        <SideSection
+          id="try"
+          labelId="try-label"
+          title={<T en="Try a role" hi="कोई भूमिका आज़माएँ" />}
+          sub={
             <T
               en="Each role opens with a ready made account. Nothing to type."
               hi="हर भूमिका एक तैयार खाते से खुलती है। कुछ टाइप नहीं करना।"
             />
-          </p>
+          }
+        >
           <div
             role="group"
             aria-label={lang === "hi" ? "कोई भूमिका आज़माएँ" : "Try a role"}
@@ -181,12 +182,13 @@ export default function AboutPage() {
               />
             </ErrorState>
           )}
-        </section>
+        </SideSection>
 
-        <section aria-labelledby="night-label" className="flex flex-col gap-4">
-          <h2 id="night-label" className="type-title">
-            <T en="How a night runs" hi="एक रात कैसे चलती है" />
-          </h2>
+        <SideSection
+          labelId="night-label"
+          title={<T en="How a night runs" hi="एक रात कैसे चलती है" />}
+          sub={<T en="From 22:00 to 04:00, every night." hi="रात 10 बजे से सुबह 4 बजे तक, हर रात।" />}
+        >
           <ol className="card flex flex-col overflow-hidden">
             {STEPS.map((s, i) => (
               <li key={s.en} className="flex gap-4 border-b border-line px-5 py-4 last:border-b-0">
@@ -199,18 +201,19 @@ export default function AboutPage() {
               </li>
             ))}
           </ol>
-        </section>
+        </SideSection>
 
-        <section id="data" aria-labelledby="data-label" className="flex scroll-mt-8 flex-col gap-4">
-          <h2 id="data-label" className="type-title">
-            <T en="Where the numbers come from" hi="आँकड़े कहाँ से आते हैं" />
-          </h2>
-          <p className="text-text-2">
+        <SideSection
+          id="data"
+          labelId="data-label"
+          title={<T en="Where the numbers come from" hi="आँकड़े कहाँ से आते हैं" />}
+          sub={
             <T
               en="Every number on Basera carries one of these tags. Code decides every number."
               hi="बसेरा की हर संख्या पर इनमें से एक टैग होता है। हर संख्या कोड तय करता है।"
             />
-          </p>
+          }
+        >
           <dl className="card flex flex-col px-5">
             {DATA.map((d) => (
               <div
@@ -226,12 +229,12 @@ export default function AboutPage() {
               </div>
             ))}
           </dl>
-        </section>
+        </SideSection>
 
-        <section aria-labelledby="limits-label" className="flex flex-col gap-4">
-          <h2 id="limits-label" className="type-title">
-            <T en="Limits, said plainly" hi="सीमाएँ, साफ़ शब्दों में" />
-          </h2>
+        <SideSection
+          labelId="limits-label"
+          title={<T en="Limits, said plainly" hi="सीमाएँ, साफ़ शब्दों में" />}
+        >
           <ul className="card flex flex-col gap-2 p-5">
             {LIMITS.map((l) => (
               <li key={l.en} className="flex gap-3">
@@ -242,7 +245,7 @@ export default function AboutPage() {
               </li>
             ))}
           </ul>
-        </section>
+        </SideSection>
       </main>
       <SiteFooter />
     </>

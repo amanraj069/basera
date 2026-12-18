@@ -5,6 +5,7 @@ import { LiveClock } from "./LiveClock";
 import { LangToggle } from "./LangToggle";
 import { ThemeToggle } from "./ThemeToggle";
 import { shortDate } from "@/lib/api";
+import { CONTAINER } from "./Page";
 
 // The bar on every working screen: who you are, which night, and the clock.
 export function TopBar({
@@ -20,7 +21,7 @@ export function TopBar({
 }) {
   return (
     <header className="sticky top-0 z-30 h-14 border-b border-line bg-bg/80 backdrop-blur-md">
-      <div className={`mx-auto flex h-full items-center gap-4 px-4 ${wide ? "" : "max-w-[640px]"}`}>
+      <div className={`flex h-full items-center gap-4 ${wide ? "px-6 max-sm:px-4" : CONTAINER}`}>
         <Link href="/" aria-label="Basera home" className="flex items-center gap-2 rounded-control">
           <Mark />
           <span className="font-display text-[19px] leading-none font-[600] tracking-[-0.04em] max-[400px]:hidden">

@@ -9,6 +9,7 @@ import { Arrow } from "@/components/Arrow";
 import { Count } from "@/components/Count";
 import { Reveal } from "@/components/Reveal";
 import { Spotlight } from "@/components/Spotlight";
+import { CONTAINER } from "@/components/Page";
 import { ShelterMap } from "@/components/home/ShelterMap";
 import { ReplayCard } from "@/components/home/ReplayCard";
 import { RoleCards } from "@/components/home/RoleCards";
@@ -39,7 +40,7 @@ export default function Home() {
 }
 
 const Wrap = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <div className={`mx-auto max-w-[1200px] px-6 max-sm:px-4 ${className}`}>{children}</div>
+  <div className={`${CONTAINER} ${className}`}>{children}</div>
 );
 
 const onFrame =

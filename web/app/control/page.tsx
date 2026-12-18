@@ -6,6 +6,7 @@ import useSWR from "swr";
 import { istTime } from "@/lib/api";
 import { getAuthed, postAuthed } from "@/lib/session";
 import { displayOf, stopLabel, type OfficerNight, type Stop } from "@/lib/night";
+import { CONTAINER } from "@/components/Page";
 import { TopBar } from "@/components/TopBar";
 import { RoleGate } from "@/components/RoleGate";
 import { ColdCheckLine } from "@/components/ColdCheckLine";
@@ -43,7 +44,7 @@ function Control() {
   if (error && !data) {
     return (
       <Shell>
-        <div className="p-6">
+        <div className={`${CONTAINER} py-10`}>
           <ErrorState>
             <T
               en="Tonight's run did not load. Basera tries again every 5 seconds."

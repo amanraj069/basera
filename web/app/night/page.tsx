@@ -9,6 +9,7 @@ import { displayOf, type ShelterMarker } from "@/lib/night";
 import { stepWords, stepWordsBoth, stopsAt, type Replay, type SavedReplay } from "@/lib/replay";
 import { T, W } from "@/components/T";
 import { useLang } from "@/lib/lang";
+import { CONTAINER } from "@/components/Page";
 import { TopBar } from "@/components/TopBar";
 import { ColdCheckLine } from "@/components/ColdCheckLine";
 import { DemoBanner } from "@/components/DemoBanner";
@@ -128,7 +129,7 @@ function Shell({
 }
 
 const Pad = ({ children }: { children: React.ReactNode }) => (
-  <div className="flex max-w-[640px] flex-col gap-4 p-6">{children}</div>
+  <div className={`${CONTAINER} flex flex-col gap-4 py-10`}>{children}</div>
 );
 
 function Loading() {
@@ -365,7 +366,7 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
 
       <section
         aria-labelledby="morning-label"
-        className="flex max-w-[960px] flex-col gap-6 px-4 py-10"
+        className={`${CONTAINER} flex flex-col gap-6 py-12`}
         data-testid="morning-view"
       >
         <h2 id="morning-label" className="type-title">
@@ -390,7 +391,7 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
             ) : (
               <HotspotTable hotspots={replay.hotspots} />
             )}
-            <div className="max-w-[480px]">
+            <div className="max-w-[560px]">
               <TallyCard outcome={replay.outcome!} tag={replay.outcomeTag ?? replay.tag} />
             </div>
           </>

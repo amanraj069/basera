@@ -5,6 +5,7 @@ import useSWR from "swr";
 import { getAuthed, postAuthed } from "@/lib/session";
 import { displayOf, stopLabel, type CrewRun, type Stop } from "@/lib/night";
 import type { Tag } from "@/lib/api";
+import { CONTAINER } from "@/components/Page";
 import { TopBar } from "@/components/TopBar";
 import { RoleGate } from "@/components/RoleGate";
 import { ColdCheckLine } from "@/components/ColdCheckLine";
@@ -93,47 +94,49 @@ function Crew() {
       );
     const base = data.stops.filter((s) => !s.revisit).sort((a, b) => a.stop - b.stop);
     return (
-      <>
-        <ColdCheckLine check={data.coldCheck} />
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="type-title" data-testid="van-title">
-            <T
-              en={
-                <>
-                  Van {data.van.van}, <span className="font-mono">{base.length}</span>{" "}
-                  {base.length === 1 ? "stop" : "stops"}
-                </>
-              }
-              hi={
-                <>
-                  वैन {data.van.van}, <span className="font-mono">{base.length}</span> स्टॉप
-                </>
-              }
-            />
-          </h1>
-          <DataTag tag={data.van.tag} align="end" source="Stops in tonight's approved plan" />
-        </div>
-        {data.briefing ? (
-          <BriefingCard briefing={data.briefing} />
-        ) : data.van.awaitKind === "accept" ? (
-          <section className="card p-5">
-            <p>
+      <div className="grid grid-cols-[minmax(0,400px)_minmax(0,1fr)] items-start gap-8 max-lg:grid-cols-1">
+        <div className="flex flex-col gap-6 lg:sticky lg:top-24">
+          <ColdCheckLine check={data.coldCheck} />
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="type-title" data-testid="van-title">
               <T
-                en="The Hindi briefing for this run appears here after you accept it."
-                hi="रन स्वीकार करने के बाद हिंदी ब्रीफ़िंग यहाँ आएगी।"
+                en={
+                  <>
+                    Van {data.van.van}, <span className="font-mono">{base.length}</span>{" "}
+                    {base.length === 1 ? "stop" : "stops"}
+                  </>
+                }
+                hi={
+                  <>
+                    वैन {data.van.van}, <span className="font-mono">{base.length}</span> स्टॉप
+                  </>
+                }
               />
-            </p>
-          </section>
-        ) : (
-          <section className="flex flex-col gap-3 card p-5" data-testid="briefing-loading">
-            <p className="type-body-sm text-text-2">
-              <T en="Writing tonight's briefing." hi="आज रात की ब्रीफ़िंग लिखी जा रही है।" />
-            </p>
-            <Skeleton className="h-11 w-40" />
-            <Skeleton className="h-16 w-full" />
-          </section>
-        )}
-        <ol className="flex flex-col gap-4">
+            </h1>
+            <DataTag tag={data.van.tag} align="end" source="Stops in tonight's approved plan" />
+          </div>
+          {data.briefing ? (
+            <BriefingCard briefing={data.briefing} />
+          ) : data.van.awaitKind === "accept" ? (
+            <section className="card p-5">
+              <p>
+                <T
+                  en="The Hindi briefing for this run appears here after you accept it."
+                  hi="रन स्वीकार करने के बाद हिंदी ब्रीफ़िंग यहाँ आएगी।"
+                />
+              </p>
+            </section>
+          ) : (
+            <section className="flex flex-col gap-3 card p-5" data-testid="briefing-loading">
+              <p className="type-body-sm text-text-2">
+                <T en="Writing tonight's briefing." hi="आज रात की ब्रीफ़िंग लिखी जा रही है।" />
+              </p>
+              <Skeleton className="h-11 w-40" />
+              <Skeleton className="h-16 w-full" />
+            </section>
+          )}
+        </div>
+        <ol className="flex min-w-0 flex-col gap-4">
           {base.map((s) => (
             <StopCard
               key={stopLabel(s)}
@@ -142,7 +145,7 @@ function Crew() {
             />
           ))}
         </ol>
-      </>
+      </div>
     );
   })();
 
@@ -200,9 +203,7 @@ function Crew() {
     <>
       {demo && <DemoBanner />}
       <TopBar night={data?.night} role={<T en="Crew" hi="क्रू" />} />
-      <main
-        className={`mx-auto flex max-w-[560px] flex-col gap-6 px-4 pt-8 ${sheet ? "pb-[360px]" : "pb-20"}`}
-      >
+      <main className={`${CONTAINER} flex flex-col gap-6 pt-10 ${sheet ? "pb-[360px]" : "pb-20"}`}>
         {body}
         {err && (
           <ErrorState>

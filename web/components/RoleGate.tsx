@@ -6,6 +6,7 @@ import { useSession, type Role, type Session } from "@/lib/session";
 import { EmptyState, Skeleton } from "./States";
 import { T } from "./T";
 import { SiteHeader } from "./SiteHeader";
+import { CONTAINER } from "./Page";
 
 const ROLE_WORDS: Record<Role, { en: string; hi: string }> = {
   officer: { en: "officer", hi: "अफ़सर" },
@@ -51,7 +52,9 @@ function Outside({ children }: { children: ReactNode }) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto flex max-w-[600px] flex-col gap-4 px-4 pt-16">{children}</main>
+      <main className={`${CONTAINER} pt-14 pb-24`}>
+        <div className="flex max-w-[640px] flex-col gap-4">{children}</div>
+      </main>
     </>
   );
 }

@@ -12,6 +12,7 @@ import { ListenButton } from "@/components/ListenButton";
 import { PrimaryLink } from "@/components/Buttons";
 import { DataTag } from "@/components/DataTag";
 import { EmptyState, ErrorState, Skeleton } from "@/components/States";
+import { CONTAINER, PageHead } from "@/components/Page";
 
 const ORIGIN = "kashmere-gate";
 
@@ -23,28 +24,36 @@ export default function TonightPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto flex max-w-[640px] flex-col gap-6 px-4 pt-14">
-        <div>
-          <p className="eyebrow">
-            <T en="Near Kashmere Gate" hi="कश्मीरी गेट के पास" />
-          </p>
-          <h1 className="type-display mt-3">
-            <T en="Free beds tonight" hi="आज रात के खाली बिस्तर" />
-          </h1>
-        </div>
-        {error && !data ? (
-          <ErrorState>
+      <main className={`${CONTAINER} pt-14 pb-24`}>
+        <PageHead
+          eyebrow={<T en="Near Kashmere Gate" hi="कश्मीरी गेट के पास" />}
+          title={<T en="Free beds tonight" hi="आज रात के खाली बिस्तर" />}
+          lead={
             <T
-              en="Tonight's numbers did not load. Basera tries again every 5 seconds. You can still report someone outside."
-              hi="आज रात की संख्याएँ लोड नहीं हुईं। बसेरा हर 5 सेकंड में फिर कोशिश करता है। आप फिर भी बाहर सो रहे व्यक्ति की सूचना दे सकते हैं।"
+              en="Free beds at the nearest night shelters, checked again every 5 seconds."
+              hi="सबसे पास के रैन बसेरों में खाली बिस्तर, हर 5 सेकंड में फिर से जाँचे गए।"
             />
-          </ErrorState>
-        ) : !data ? (
-          <Loading />
-        ) : (
-          <Full data={data} />
-        )}
-        <ReportSection data={data} />
+          }
+        />
+        <div className="mt-10 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-6 max-lg:grid-cols-1">
+          <div className="flex min-w-0 flex-col gap-6">
+            {error && !data ? (
+              <ErrorState>
+                <T
+                  en="Tonight's numbers did not load. Basera tries again every 5 seconds. You can still report someone outside."
+                  hi="आज रात की संख्याएँ लोड नहीं हुईं। बसेरा हर 5 सेकंड में फिर कोशिश करता है। आप फिर भी बाहर सो रहे व्यक्ति की सूचना दे सकते हैं।"
+                />
+              </ErrorState>
+            ) : !data ? (
+              <Loading />
+            ) : (
+              <Full data={data} />
+            )}
+          </div>
+          <aside className="lg:sticky lg:top-24">
+            <ReportSection data={data} />
+          </aside>
+        </div>
       </main>
       <SiteFooter />
     </>
@@ -129,7 +138,7 @@ function ReportSection({ data }: { data?: Tonight }) {
   return (
     <section
       aria-labelledby="report-label"
-      className="mt-4 flex flex-col gap-4 rounded-panel border border-brand/20 bg-brand-tint p-6"
+      className="flex flex-col gap-4 rounded-panel border border-brand/20 bg-brand-tint p-6"
     >
       <h2 id="report-label" className="type-heading">
         <T en="See someone sleeping outside in the cold?" hi="ठंड में किसी को बाहर सोते देखा?" />

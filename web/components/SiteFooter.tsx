@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { T } from "./T";
 import { Mark } from "./Mark";
+import { CONTAINER } from "./Page";
 
 const COLS = [
   {
@@ -33,7 +34,7 @@ const COLS = [
 export function SiteFooter() {
   return (
     <footer className="mt-24 border-t border-line">
-      <div className="mx-auto max-w-[1200px] px-6 pt-14 pb-12 max-sm:px-4">
+      <div className={`${CONTAINER} pt-14 pb-12`}>
         <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-8 max-md:grid-cols-2 max-sm:grid-cols-1">
           <div>
             <p className="flex items-center gap-2 font-display text-[18px] leading-none font-[600] tracking-[-0.04em]">

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CONTAINER } from "./Page";
 import { usePathname } from "next/navigation";
 import { Mark } from "./Mark";
 import { LangToggle } from "./LangToggle";
@@ -20,7 +21,7 @@ export function SiteHeader() {
   const path = usePathname();
   return (
     <div className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-md">
-      <header className="mx-auto flex h-16 max-w-[1200px] items-center gap-8 px-6 max-sm:px-4">
+      <header className={`${CONTAINER} flex h-16 items-center gap-8`}>
         <Link
           href="/"
           aria-label="Basera home"
