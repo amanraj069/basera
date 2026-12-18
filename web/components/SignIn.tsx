@@ -35,8 +35,8 @@ export function SignInPanel({ note }: { note?: ReactNode }) {
       <div
         className={`relative flex flex-col justify-center gap-10 overflow-hidden bg-brand-tint py-8 pr-12 ${EDGE_L} max-lg:hidden`}
       >
-        <div className="relative grid place-items-center">
-          <SignInScene className="mx-auto h-auto max-h-[48dvh] w-full max-w-[600px]" />
+        <div className="relative grid justify-items-start">
+          <SignInScene className="h-auto max-h-[48dvh] w-full max-w-[600px]" />
         </div>
         <div className="relative">
           <p className="type-h2 max-w-[13em] font-[300] tracking-[-0.03em]">
