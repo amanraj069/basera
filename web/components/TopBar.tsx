@@ -28,7 +28,7 @@ export function TopBar({
       {/* Team screens carry a side menu, which also holds the logo on a wide screen. */}
       <DashSide path={path} />
       <header className="sticky top-0 z-30 h-14 border-b border-line bg-bg/80 backdrop-blur-md">
-        <div className={`flex h-full items-center gap-4 max-sm:gap-2 ${SHELL}`}>
+        <div data-topbar className={`flex h-full items-center gap-4 max-sm:gap-2 ${SHELL}`}>
           <DashMenu />
           <Link
             href="/"

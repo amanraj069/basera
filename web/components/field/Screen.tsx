@@ -112,12 +112,42 @@ export function SceneEmpty({
   // Take the rest of the screen, with a larger drawing.
   fill?: boolean;
 }) {
+  // Filling a screen: the drawing sits on top with the words centred under it.
+  if (fill)
+    return (
+      <div
+        className={`${PANEL} flex flex-1 flex-col items-center justify-center gap-7 px-6 py-10 text-center max-lg:justify-start max-sm:gap-5 max-sm:px-4 max-sm:py-5`}
+      >
+        <div className={`${TILE} aspect-[16/9] w-[min(400px,100%)]`}>
+          <Scene id={scene} />
+        </div>
+        <div className="min-w-0">
+          <h2 className="type-title text-balance">{title}</h2>
+          <p className="type-body-sm mx-auto mt-2 max-w-[46ch] text-text-2">{children}</p>
+        </div>
+        {points && (
+          <ol className="grid w-full max-w-[760px] gap-3 text-left sm:grid-cols-3">
+            {points.map((p, i) => (
+              <li
+                key={i}
+                className="type-body-sm flex items-start gap-3 rounded-tile bg-surface-sunken px-4 py-3 text-text shadow-[0_0_0_1px_var(--line)]"
+              >
+                <span className="type-mono mt-px text-[12px] text-brand tabular-nums">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="min-w-0">{p}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    );
   return (
     <div
-      className={`${PANEL} flex items-center gap-8 p-6 max-lg:flex-col max-lg:items-stretch max-lg:gap-5 max-sm:p-4 ${fill ? "flex-1 justify-center max-lg:justify-start lg:gap-14" : ""}`}
+      className={`${PANEL} flex items-center gap-8 p-6 max-lg:flex-col max-lg:items-stretch max-lg:gap-5 max-sm:p-4`}
     >
       <div
-        className={`${TILE} max-lg:aspect-[16/9] max-lg:h-auto max-lg:w-full ${fill ? "aspect-[16/9] h-[clamp(180px,40dvh,340px)] shrink-0" : "h-[180px] w-[320px]"}`}
+        className={`${TILE} h-[180px] w-[320px] max-lg:aspect-[16/9] max-lg:h-auto max-lg:w-full`}
       >
         <Scene id={scene} />
       </div>
