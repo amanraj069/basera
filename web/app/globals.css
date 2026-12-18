@@ -666,3 +666,14 @@
   background: var(--text);
   box-shadow: 0 0 0 2px var(--bg);
 }
+
+/* A new row in a live list slides in once. */
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.row-in {
+  animation: row-in 240ms var(--ease-basera) backwards;
+}
