@@ -10,7 +10,7 @@ import { T } from "./T";
 import { FillBar, PANEL, SnowPoint } from "./field/Screen";
 
 const stepper =
-  "grid size-20 shrink-0 place-items-center rounded-control bg-surface shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-xs)] transition-[transform,background-color] duration-150 hover:bg-panel active:scale-[0.96] disabled:opacity-60";
+  "grid size-20 max-sm:size-14 shrink-0 place-items-center rounded-control bg-surface shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-xs)] transition-[transform,background-color] duration-150 hover:bg-panel active:scale-[0.96] disabled:opacity-60";
 
 // Caretaker at 22:00: tonight's free beds, starting from the estimate.
 export function FreeBedsEntry({
@@ -32,10 +32,10 @@ export function FreeBedsEntry({
   const step = (d: number) => setN((v) => Math.min(max, Math.max(0, v + d)));
   return (
     <section
-      className={`${PANEL} grid w-full flex-1 overflow-hidden lg:grid-cols-[minmax(0,1fr)_380px]`}
+      className={`${PANEL} grid w-full flex-1 grid-cols-[minmax(0,1fr)] overflow-hidden lg:grid-cols-[minmax(0,1fr)_380px]`}
       data-testid="free-beds-entry"
     >
-      <div className="flex flex-col justify-center gap-6 p-10 max-lg:p-6 max-sm:p-4">
+      <div className="flex min-w-0 flex-col justify-center gap-6 p-10 max-lg:p-6 max-sm:gap-4 max-sm:p-4">
         <h2 className="type-h2 font-[300] tracking-[-0.03em] text-balance max-sm:text-[26px]">
           <T en="How many beds are free tonight?" hi="आज रात कितने बिस्तर खाली हैं?" />
         </h2>
@@ -60,7 +60,7 @@ export function FreeBedsEntry({
               const v = Number(e.target.value.replace(/\D/g, ""));
               if (Number.isFinite(v)) setN(Math.min(max, v));
             }}
-            className="num-hero h-20 w-36 min-w-0 rounded-control bg-surface-sunken text-center text-text shadow-[inset_0_1px_2px_rgba(16,42,68,0.08),0_0_0_1px_var(--line-strong)]"
+            className="num-hero h-20 w-36 min-w-0 rounded-control max-sm:h-14 max-sm:flex-1 max-sm:text-[36px] bg-surface-sunken text-center text-text shadow-[inset_0_1px_2px_rgba(16,42,68,0.08),0_0_0_1px_var(--line-strong)]"
           />
           <button
             type="button"
@@ -102,7 +102,7 @@ export function FreeBedsEntry({
         />
       </div>
       {/* What the number does once it is saved. */}
-      <ul className="flex flex-col justify-center gap-5 border-l border-line bg-panel p-8 max-lg:border-t max-lg:border-l-0 max-lg:p-6 max-sm:p-4">
+      <ul className="flex min-w-0 flex-col justify-center gap-5 max-sm:gap-3 border-l border-line bg-panel p-8 max-lg:border-t max-lg:border-l-0 max-lg:p-6 max-sm:p-4">
         <SnowPoint>
           <T en="It starts at the estimate" hi="शुरुआत अनुमान से होती है" />
         </SnowPoint>

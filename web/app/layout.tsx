@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, IBM_Plex_Sans_Devanagari } from "next/font/google";
 import { langScript } from "@/lib/lang-script";
 import { AnchorCenter } from "@/components/AnchorCenter";
 import "./globals.css";
+import "./phone.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 const plexDeva = IBM_Plex_Sans_Devanagari({

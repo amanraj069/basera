@@ -37,7 +37,7 @@ export default function BlanketsPage() {
             />
           }
           below={
-            <div className="flex flex-wrap gap-3 max-sm:flex-col">
+            <div className="flex flex-wrap gap-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:[&>a]:h-11 max-sm:[&>a]:px-2">
               <PrimaryLink href="/blankets/give" size="lg">
                 <T fixed en="Give a blanket" hi="कंबल दीजिए" />
                 <Arrow />
@@ -49,7 +49,9 @@ export default function BlanketsPage() {
           }
           aside={<WarmGift className="h-auto w-[300px] shrink-0 max-lg:hidden" />}
         />
-        <div className={`${CONTAINER} mt-8 flex flex-col gap-6 pb-20`}>
+        <div
+          className={`${CONTAINER} mt-8 flex flex-col gap-6 pb-20 max-sm:mt-5 max-sm:gap-4 max-sm:pb-6`}
+        >
           {failed ? (
             <ErrorState>
               <T
@@ -108,10 +110,13 @@ function Totals({ data }: { data: Board }) {
     <section
       aria-label="Tonight in numbers"
       data-testid="blanket-totals"
-      className={`${PANEL} grid grid-cols-4 divide-x divide-line max-md:grid-cols-2 max-md:divide-x-0`}
+      className={`${PANEL} grid grid-cols-4 divide-x divide-line max-md:grid-cols-2 max-md:divide-x-0 max-md:[&>*:nth-child(odd)]:border-r max-md:[&>*:nth-child(odd)]:border-line max-md:[&>*:nth-child(-n+2)]:border-b max-md:[&>*:nth-child(-n+2)]:border-line`}
     >
       {cells.map((c) => (
-        <div key={c.id} className="flex min-w-0 flex-col gap-1 px-6 py-5 max-sm:px-4 max-sm:py-4">
+        <div
+          key={c.id}
+          className="flex min-w-0 flex-col gap-1 px-6 py-5 max-sm:gap-0.5 max-sm:px-4 max-sm:py-3"
+        >
           <span className="num-lg" data-testid={`total-${c.id}`}>
             {c.n}
           </span>
@@ -121,7 +126,7 @@ function Totals({ data }: { data: Board }) {
           </span>
         </div>
       ))}
-      <div className="flex min-w-0 flex-col gap-1 px-6 py-5 max-sm:px-4 max-sm:py-4">
+      <div className="flex min-w-0 flex-col gap-1 px-6 py-5 max-sm:gap-0.5 max-sm:px-4 max-sm:py-3">
         <span className="num-lg">{data.handedOut.blankets}</span>
         <span className="type-caption text-text-2">
           <T en="Handed out on the street by van crews" hi="वैन क्रू ने सड़क पर बाँटे" />

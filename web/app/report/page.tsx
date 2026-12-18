@@ -113,9 +113,9 @@ export default function ReportPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex min-h-[calc(100dvh-65px)] flex-col">
+      <main className="flex flex-col sm:min-h-[calc(100dvh-65px)]">
         <header
-          className={`${CONTAINER} flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pt-10 max-sm:pt-7`}
+          className={`${CONTAINER} flex flex-wrap items-end justify-between gap-x-10 gap-y-3 pt-10 max-sm:pt-5`}
         >
           <div>
             <h1 className="type-h2 font-[300] tracking-[-0.03em]">
@@ -133,7 +133,7 @@ export default function ReportPage() {
             <T fixed en="Call 112" hi="112 पर कॉल करें" />
           </a>
         </header>
-        <div className={`${CONTAINER} flex flex-1 flex-col pb-10`}>
+        <div className={`${CONTAINER} flex flex-1 flex-col pb-10 max-sm:pb-2`}>
           <div className="mt-5 grid flex-1 grid-cols-[minmax(0,1fr)_380px] items-stretch gap-5 max-lg:grid-cols-1">
             <div className="flex min-w-0 flex-col">
               {status === "sent" ? (

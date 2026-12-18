@@ -12,6 +12,7 @@ import { ROLES, PASSERBY } from "./Roles";
 import { Icon } from "./icons/Icon";
 import { buttonClass } from "./Buttons";
 import { T, W } from "./T";
+import { TabBar } from "./TabBar";
 
 const NAV = [
   { href: "/tonight", en: "Tonight", hi: "आज रात" },
@@ -37,87 +38,94 @@ export function SiteHeader() {
   const path = usePathname();
   const [menu, setMenu] = useState(false);
   return (
-    <div className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-md">
-      <header className={`${CONTAINER} grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-6`}>
-        <Link href="/" aria-label="Basera home" className="justify-self-start rounded-control">
-          <Wordmark />
-        </Link>
-        <nav aria-label="Main" className="flex gap-1 max-lg:hidden">
-          {NAV.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              aria-current={path === n.href ? "page" : undefined}
-              className="nav-link type-body-sm relative inline-flex h-9 items-center rounded-control px-3.5 text-text-2 [&_.t-fixed]:justify-items-center aria-[current=page]:text-text aria-[current=page]:after:absolute aria-[current=page]:after:bottom-[3px] aria-[current=page]:after:left-1/2 aria-[current=page]:after:h-[2px] aria-[current=page]:after:w-3 aria-[current=page]:after:-translate-x-1/2 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-text"
-            >
-              <T fixed en={n.en} hi={n.hi} />
-            </Link>
-          ))}
-        </nav>
-        <div className="col-start-3 flex items-center gap-1.5 justify-self-end">
-          <LangToggle />
-          <ThemeToggle />
-          <span className="mx-1 h-5 w-px bg-line max-md:hidden" aria-hidden="true" />
-          <Link
-            href="/signin"
-            className={`${buttonClass("secondary", "sm")} w-[84px] max-md:hidden`}
-          >
-            <T fixed en="Sign in" hi="साइन इन" />
+    <>
+      <TabBar />
+      <div className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-md">
+        <header
+          className={`${CONTAINER} grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-6 max-sm:h-14`}
+        >
+          <Link href="/" aria-label="Basera home" className="justify-self-start rounded-control">
+            <Wordmark />
           </Link>
+          <nav aria-label="Main" className="flex gap-1 max-lg:hidden">
+            {NAV.map((n) => (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={path === n.href ? "page" : undefined}
+                className="nav-link type-body-sm relative inline-flex h-9 items-center rounded-control px-3.5 text-text-2 [&_.t-fixed]:justify-items-center aria-[current=page]:text-text aria-[current=page]:after:absolute aria-[current=page]:after:bottom-[3px] aria-[current=page]:after:left-1/2 aria-[current=page]:after:h-[2px] aria-[current=page]:after:w-3 aria-[current=page]:after:-translate-x-1/2 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-text"
+              >
+                <T fixed en={n.en} hi={n.hi} />
+              </Link>
+            ))}
+          </nav>
+          <div className="col-start-3 flex items-center gap-1.5 justify-self-end">
+            <LangToggle />
+            <ThemeToggle />
+            <span className="mx-1 h-5 w-px bg-line max-md:hidden" aria-hidden="true" />
+            <Link
+              href="/signin"
+              className={`${buttonClass("secondary", "sm")} w-[84px] max-md:hidden`}
+            >
+              <T fixed en="Sign in" hi="साइन इन" />
+            </Link>
+            <Link
+              href="/report"
+              className={`${buttonClass("primary", "sm")} w-[148px] max-[480px]:hidden`}
+            >
+              <T fixed en="Share a location" hi="जगह बताइए" />
+            </Link>
+            <button
+              type="button"
+              aria-label="Menu"
+              onClick={() => setMenu(true)}
+              className="grid size-9 place-items-center rounded-control text-text-2 hover:text-text lg:hidden max-[480px]:size-11"
+            >
+              <Icon name="menu" size={20} />
+            </button>
+          </div>
+        </header>
+        <Sheet open={menu} onClose={() => setMenu(false)} label="Menu">
+          <nav aria-label="Menu" className="flex flex-col">
+            {NAV.map((n) => (
+              <Link
+                key={n.href}
+                href={n.href}
+                onClick={() => setMenu(false)}
+                className="type-body flex h-12 items-center justify-between border-b border-line"
+              >
+                <T en={n.en} hi={n.hi} />
+                <Icon name="chevron-right" size={16} className="text-text-3" />
+              </Link>
+            ))}
+          </nav>
+          <p className="type-label mt-2 text-text-3">
+            <T en="Team screens" hi="टीम स्क्रीन" />
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {[...ROLES.map((r) => ({ to: r.to, icon: r.icon, name: r.name })), PASSERBY].map(
+              (r) => (
+                <Link
+                  key={r.to}
+                  href={r.to}
+                  onClick={() => setMenu(false)}
+                  className="card type-label flex items-center gap-2.5 p-3"
+                >
+                  <Icon name={r.icon} size={20} className="text-text-2" />
+                  <W w={r.name} />
+                </Link>
+              ),
+            )}
+          </div>
           <Link
             href="/report"
-            className={`${buttonClass("primary", "sm")} w-[148px] max-[480px]:hidden`}
+            onClick={() => setMenu(false)}
+            className={buttonClass("primary", "lg")}
           >
-            <T fixed en="Share a location" hi="जगह बताइए" />
+            <T en="Share where someone sleeps" hi="बताइए कोई कहाँ सो रहा है" />
           </Link>
-          <button
-            type="button"
-            aria-label="Menu"
-            onClick={() => setMenu(true)}
-            className="grid size-9 place-items-center rounded-control text-text-2 hover:text-text lg:hidden max-[480px]:size-11"
-          >
-            <Icon name="menu" size={20} />
-          </button>
-        </div>
-      </header>
-      <Sheet open={menu} onClose={() => setMenu(false)} label="Menu">
-        <nav aria-label="Menu" className="flex flex-col">
-          {NAV.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              onClick={() => setMenu(false)}
-              className="type-body flex h-12 items-center justify-between border-b border-line"
-            >
-              <T en={n.en} hi={n.hi} />
-              <Icon name="chevron-right" size={16} className="text-text-3" />
-            </Link>
-          ))}
-        </nav>
-        <p className="type-label mt-2 text-text-3">
-          <T en="Team screens" hi="टीम स्क्रीन" />
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          {[...ROLES.map((r) => ({ to: r.to, icon: r.icon, name: r.name })), PASSERBY].map((r) => (
-            <Link
-              key={r.to}
-              href={r.to === "/report" ? r.to : "/about#try"}
-              onClick={() => setMenu(false)}
-              className="card type-label flex items-center gap-2.5 p-3"
-            >
-              <Icon name={r.icon} size={20} className="text-text-2" />
-              <W w={r.name} />
-            </Link>
-          ))}
-        </div>
-        <Link
-          href="/report"
-          onClick={() => setMenu(false)}
-          className={buttonClass("primary", "lg")}
-        >
-          <T en="Share where someone sleeps" hi="बताइए कोई कहाँ सो रहा है" />
-        </Link>
-      </Sheet>
-    </div>
+        </Sheet>
+      </div>
+    </>
   );
 }
