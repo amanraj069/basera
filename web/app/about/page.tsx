@@ -1,74 +1,87 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { CONTAINER, PageHead, SideSection } from "@/components/Page";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { DataTag } from "@/components/DataTag";
-import { ErrorState } from "@/components/States";
-import { T } from "@/components/T";
+import { RoleGrid } from "@/components/Roles";
+import { Icon, type IconName } from "@/components/icons/Icon";
+import { ServiceChips } from "@/components/home/Services";
+import { T, W } from "@/components/T";
 import type { Tag } from "@/lib/api";
-import { useLang } from "@/lib/lang";
-import { signInAs, signOut, useSession } from "@/lib/session";
+import type { Words } from "@/lib/lang";
 
-const ROLES = [
-  { id: "officer", user: "officer1", en: "Officer", hi: "अफ़सर", to: "/control" },
-  { id: "crew", user: "crew1", en: "Crew", hi: "क्रू", to: "/crew" },
-  { id: "caretaker", user: "caretaker1", en: "Caretaker", hi: "देखभालकर्ता", to: "/shelter" },
-  { id: "public", user: null, en: "Public", hi: "आम लोग", to: "/tonight" },
-] as const;
-
-const STEPS = [
+const STEPS: { at: string; services: string[]; en: string; hi: string }[] = [
   {
-    en: "From 18:00 the cold check reads Safdarjung and sets how hard tonight is. It never cancels the night.",
-    hi: "शाम 6 बजे से ठंड की जाँच सफ़दरजंग का तापमान पढ़ती है और तय करती है कि रात कितनी कठिन है। यह रात को कभी रद्द नहीं करती।",
+    at: "18:00",
+    services: [],
+    en: "The cold check reads Safdarjung and sets how hard tonight is. It never cancels the night.",
+    hi: "ठंड की जाँच सफ़दरजंग का तापमान पढ़ती है और तय करती है कि रात कितनी कठिन है। यह रात को कभी रद्द नहीं करती।",
   },
   {
-    en: "At 22:00 code groups tonight's reports into stops and sends each to the nearest shelter with a free bed, by drive time.",
-    hi: "रात 10 बजे कोड आज की सूचनाओं को स्टॉप में बाँटता है और हर स्टॉप को गाड़ी के समय से सबसे पास के खाली बिस्तर वाले आश्रय से जोड़ता है।",
+    at: "22:00",
+    services: ["location", "dynamodb"],
+    en: "Code groups tonight's reports into stops and sends each to the nearest shelter with a free bed, by drive time.",
+    hi: "कोड आज की सूचनाओं को स्टॉप में बाँटता है और हर स्टॉप को गाड़ी के समय से सबसे पास के खाली बिस्तर वाले आश्रय से जोड़ता है।",
   },
   {
+    at: "22:30",
+    services: ["step-functions", "bedrock", "polly"],
     en: "The night officer approves the plan. Each van crew accepts its run and hears a Hindi briefing that code has checked.",
     hi: "रात के अफ़सर योजना मंज़ूर करते हैं। हर वैन क्रू अपना रन स्वीकार करती है और कोड से जाँची हुई हिंदी ब्रीफ़िंग सुनती है।",
   },
   {
+    at: "23:00",
+    services: ["step-functions"],
     en: "At each stop the crew marks picked up, refused with a blanket, or needs a doctor. Nobody is moved without a yes.",
     hi: "हर स्टॉप पर क्रू दर्ज करती है: गाड़ी में बैठाया, मना किया और कंबल दिया, या डॉक्टर चाहिए। हाँ के बिना कोई नहीं ले जाया जाता।",
   },
   {
+    at: "23:40",
+    services: ["step-functions", "sns"],
     en: "The caretaker taps Bed given. Only then does the person count as sheltered. Silence reroutes the van, then escalates.",
     hi: "देखभालकर्ता बिस्तर दिया दबाते हैं। तभी वह व्यक्ति आश्रय में गिना जाता है। जवाब न आए तो वैन आगे भेजी जाती है, फिर मामला ऊपर जाता है।",
   },
   {
+    at: "02:00",
+    services: ["step-functions", "s3"],
     en: "On severe nights the van goes back at 02:00 to everyone who said no. At 04:00 the night closes and the morning view is saved.",
     hi: "बहुत ठंडी रातों में वैन रात 2 बजे मना करने वालों के पास दोबारा जाती है। सुबह 4 बजे रात खत्म होती है और सुबह का नतीजा सेव होता है।",
   },
 ];
 
-const DATA: { tag: Tag; en: string; hi: string }[] = [
+const DATA: { tag: Tag; icon: IconName; name: Words; en: string; hi: string }[] = [
   {
     tag: "REAL",
+    icon: "shield",
+    name: { en: "Real", hi: "असली" },
     en: "Shelters, capacity and past occupancy, from the Delhi shelter board's public pages, saved by the harvest.",
     hi: "आश्रय, क्षमता और पिछली भराई, दिल्ली आश्रय बोर्ड के सार्वजनिक पेजों से, हार्वेस्ट द्वारा सेव।",
   },
   {
     tag: "LIVE",
+    icon: "night",
+    name: { en: "Live", hi: "लाइव" },
     en: "Tonight's temperature from Open-Meteo, free beds a caretaker set tonight, and reports filed tonight.",
     hi: "Open-Meteo से आज रात का तापमान, देखभालकर्ता के आज दर्ज खाली बिस्तर, और आज रात की सूचनाएँ।",
   },
   {
     tag: "ESTIMATE",
+    icon: "timer",
+    name: { en: "Estimate", hi: "अनुमान" },
     en: "Free beds before a caretaker sets them, and drive times from Amazon Location.",
     hi: "देखभालकर्ता के दर्ज करने से पहले के खाली बिस्तर, और Amazon Location से गाड़ी का समय।",
   },
   {
     tag: "AI WRITTEN",
+    icon: "briefing",
+    name: { en: "Written by a model", hi: "मॉडल ने लिखा" },
     en: "Only the crew briefing, written by Amazon Nova Micro and checked number by number by code.",
     hi: "सिर्फ़ क्रू की ब्रीफ़िंग, जिसे Amazon Nova Micro लिखता है और कोड हर संख्या जाँचता है।",
   },
   {
     tag: "SIMULATED",
+    icon: "not-started",
+    name: { en: "Simulated", hi: "सिम्युलेटेड" },
     en: "Every person, report and night in a simulated run. Those screens also carry a banner.",
     hi: "सिम्युलेटेड रन का हर व्यक्ति, हर सूचना और हर रात। उन स्क्रीन पर एक पट्टी भी रहती है।",
   },
@@ -90,34 +103,10 @@ const LIMITS = [
 ];
 
 export default function AboutPage() {
-  const router = useRouter();
-  const lang = useLang();
-  const { session, ready } = useSession();
-  const [busy, setBusy] = useState<string | null>(null);
-  const [err, setErr] = useState(false);
-
-  async function pick(r: (typeof ROLES)[number]) {
-    setErr(false);
-    if (!r.user) {
-      signOut();
-      router.push(r.to);
-      return;
-    }
-    setBusy(r.id);
-    try {
-      await signInAs(r.user);
-      router.push(r.to);
-    } catch {
-      setErr(true);
-    } finally {
-      setBusy(null);
-    }
-  }
-
   return (
     <>
       <SiteHeader />
-      <main className={`${CONTAINER} pt-14 pb-12`}>
+      <main className={CONTAINER}>
         <PageHead
           eyebrow={<T en="About" hi="परिचय" />}
           title={<T en="How Basera works" hi="बसेरा कैसे काम करता है" />}
@@ -130,77 +119,54 @@ export default function AboutPage() {
         />
 
         <SideSection
-          id="try"
-          labelId="try-label"
-          title={<T en="Try a role" hi="कोई भूमिका आज़माएँ" />}
-          sub={
-            <T
-              en="Each role opens with a ready made account. Nothing to type."
-              hi="हर भूमिका एक तैयार खाते से खुलती है। कुछ टाइप नहीं करना।"
-            />
-          }
+          id="why"
+          labelId="why-label"
+          title={<T en="Why Basera exists" hi="बसेरा क्यों है" />}
         >
-          <div
-            role="group"
-            aria-label={lang === "hi" ? "कोई भूमिका आज़माएँ" : "Try a role"}
-            data-ready={ready ? "true" : undefined}
-            className="grid grid-cols-4 gap-1 rounded-[10px] border border-line bg-surface p-1 shadow-xs max-sm:grid-cols-2"
-          >
-            {ROLES.map((r) => {
-              const on = r.user ? session?.user === r.user : !session;
-              return (
-                <button
-                  key={r.id}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={busy !== null}
-                  onClick={() => void pick(r)}
-                  className={`type-body-sm min-h-10 rounded-[7px] px-2 font-[500] transition-colors duration-[120ms] ease-basera ${
-                    on ? "bg-text text-bg" : "text-text-2 hover:bg-panel hover:text-text"
-                  }`}
-                >
-                  {busy === r.id ? (
-                    <T en="Signing in" hi="साइन इन हो रहा है" />
-                  ) : (
-                    <T en={r.en} hi={r.hi} />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          {session && (
-            <p className="type-body-sm text-text-2">
-              <T en="Signed in as" hi="साइन इन:" />{" "}
-              <span className="font-mono">{session.user}</span>
-            </p>
-          )}
-          {err && (
-            <ErrorState>
-              <T
-                en="Sign in did not work. The accounts may be offline. Try again in a minute."
-                hi="साइन इन नहीं हुआ। खाते शायद बंद हैं। एक मिनट बाद फिर कोशिश करें।"
-              />
-            </ErrorState>
-          )}
+          <p className="type-lead max-w-[34em] text-text-2">
+            <T
+              en="Delhi has 382 night shelters and more than 20,000 beds, yet people still sleep outside on the coldest nights. The beds exist. What is missing is a fast, honest way to get one person to one free bed before the cold does."
+              hi="दिल्ली में 382 रैन बसेरे और 20,000 से ज़्यादा बिस्तर हैं, फिर भी सबसे ठंडी रातों में लोग बाहर सोते हैं। बिस्तर मौजूद हैं। कमी है एक तेज़ और सच्चे तरीके की, जो ठंड से पहले एक इंसान को एक खाली बिस्तर तक पहुँचाए।"
+            />
+          </p>
         </SideSection>
 
         <SideSection
+          id="night"
           labelId="night-label"
           title={<T en="How a night runs" hi="एक रात कैसे चलती है" />}
           sub={<T en="From 22:00 to 04:00, every night." hi="रात 10 बजे से सुबह 4 बजे तक, हर रात।" />}
         >
           <ol className="card flex flex-col overflow-hidden">
-            {STEPS.map((s, i) => (
-              <li key={s.en} className="flex gap-4 border-b border-line px-5 py-4 last:border-b-0">
-                <span className="type-mono font-[500] text-text-3">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <span>
-                  <T en={s.en} hi={s.hi} />
+            {STEPS.map((s) => (
+              <li
+                key={s.at}
+                className="grid grid-cols-[64px_1fr] gap-4 border-b border-line px-5 py-4 last:border-b-0"
+              >
+                <span className="type-mono pt-0.5 text-text-3">{s.at}</span>
+                <span className="flex flex-col gap-3">
+                  <span className="type-body">
+                    <T en={s.en} hi={s.hi} />
+                  </span>
+                  {s.services.length > 0 && <ServiceChips ids={s.services} />}
                 </span>
               </li>
             ))}
           </ol>
+        </SideSection>
+
+        <SideSection
+          id="try"
+          labelId="try-label"
+          title={<T en="Try every role" hi="हर भूमिका आज़माएँ" />}
+          sub={
+            <T
+              en="Each screen opens with a ready made account. Nothing to type."
+              hi="हर स्क्रीन एक तैयार खाते से खुलती है। कुछ टाइप नहीं करना।"
+            />
+          }
+        >
+          <RoleGrid />
         </SideSection>
 
         <SideSection
@@ -209,8 +175,8 @@ export default function AboutPage() {
           title={<T en="Where the numbers come from" hi="आँकड़े कहाँ से आते हैं" />}
           sub={
             <T
-              en="Every number on Basera carries one of these tags. Code decides every number."
-              hi="बसेरा की हर संख्या पर इनमें से एक टैग होता है। हर संख्या कोड तय करता है।"
+              en="Code decides every number. Each one comes from one of these five sources."
+              hi="हर संख्या कोड तय करता है। हर संख्या इन पाँच में से एक स्रोत से आती है।"
             />
           }
         >
@@ -218,12 +184,13 @@ export default function AboutPage() {
             {DATA.map((d) => (
               <div
                 key={d.tag}
-                className="grid grid-cols-[120px_1fr] gap-4 border-b border-line py-4 last:border-b-0 max-sm:grid-cols-1 max-sm:gap-2"
+                className="grid grid-cols-[180px_1fr] gap-4 border-b border-line py-4 last:border-b-0 max-sm:grid-cols-1 max-sm:gap-2"
               >
-                <dt>
-                  <DataTag tag={d.tag} />
+                <dt className="type-heading flex items-center gap-2.5">
+                  <Icon name={d.icon} size={20} className="text-text-2" />
+                  <W w={d.name} />
                 </dt>
-                <dd>
+                <dd className="type-body text-text-2">
                   <T en={d.en} hi={d.hi} />
                 </dd>
               </div>
@@ -235,10 +202,10 @@ export default function AboutPage() {
           labelId="limits-label"
           title={<T en="Limits, said plainly" hi="सीमाएँ, साफ़ शब्दों में" />}
         >
-          <ul className="card flex flex-col gap-2 p-5">
+          <ul className="card flex flex-col gap-3 p-5">
             {LIMITS.map((l) => (
-              <li key={l.en} className="flex gap-3">
-                <span aria-hidden="true" className="mt-2.5 size-1.5 shrink-0 bg-text-2" />
+              <li key={l.en} className="type-body flex gap-3">
+                <Icon name="info" size={20} className="mt-[3px] text-text-3" />
                 <span>
                   <T en={l.en} hi={l.hi} />
                 </span>

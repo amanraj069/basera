@@ -21,11 +21,10 @@
   --color-brand-hover: var(--brand-hover);
   --color-brand-tint: var(--brand-tint);
   --color-on-brand: var(--on-brand);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
   --color-on-state: var(--on-state);
-  --color-ink: var(--ink);
-  --color-on-ink: var(--on-ink);
-  --color-on-ink-2: var(--on-ink-2);
-  --color-ink-raised: var(--ink-raised);
   --color-focus: var(--focus);
   --color-sheltered: var(--sheltered);
   --color-sheltered-tint: var(--sheltered-tint);
@@ -35,11 +34,11 @@
   --color-escalated-tint: var(--escalated-tint);
   --color-refused: var(--refused);
   --color-refused-tint: var(--refused-tint);
-
   --color-frame: var(--frame);
   --color-on-frame: var(--on-frame);
   --color-on-frame-2: var(--on-frame-2);
   --color-frame-line: var(--frame-line);
+  --color-glow: var(--glow);
 
   --font-display: var(--font-geist), var(--font-plex-deva), sans-serif;
   --font-sans: var(--font-geist), var(--font-plex-deva), sans-serif;
@@ -47,43 +46,48 @@
 
   --radius-tag: 4px;
   --radius-control: 8px;
+  --radius-tile: 10px;
   --radius-panel: 12px;
+  --radius-window: 16px;
   --radius-sheet: 16px;
   --radius-band: 20px;
 
   --shadow-xs: var(--sh-xs);
-  --shadow-float: var(--sh-lg);
+  --shadow-md: var(--sh-md);
+  --shadow-window: var(--sh-window);
 
   --ease-basera: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Light: white and ice, one cold blue for action. */
+/* Light: paper white, quiet greys, one cold blue for links and data. */
 :root {
-  --bg: #f6f8fa;
+  --bg: #f7f8fa;
   --surface: #ffffff;
-  --surface-sunken: #eef2f5;
-  --panel: #f8fafb;
-  --line: #e2e8ed;
-  --line-strong: #cbd5dc;
-  --text: #0a1822;
-  --text-2: #4a5b67;
-  --text-3: #5f707c;
+  --surface-sunken: #f0f2f5;
+  --panel: #fafbfc;
+  --line: #e5e8ec;
+  --line-strong: #d0d5db;
+  --text: #0d1318;
+  --text-2: #4d5761;
+  --text-3: #5f6973;
   --brand: #1f5f8b;
   --brand-hover: #184d72;
   --brand-tint: #e9f1f6;
   --on-brand: #ffffff;
+  --primary: #0d1318;
+  --primary-hover: #1e262d;
+  --on-primary: #ffffff;
   --on-state: #ffffff;
-  --ink: #0a1822;
-  --on-ink: #ffffff;
-  --on-ink-2: #a9bdc9;
-  --ink-raised: #13303f;
   --focus: #1f5f8b;
-  --frame: #060b10;
+  --frame: #05080b;
   --on-frame: #f3f7fa;
-  --on-frame-2: #93a6b3;
+  --on-frame-2: #93a0aa;
   --frame-line: rgba(255, 255, 255, 0.1);
-  --sh-xs: 0 1px 2px rgba(10, 24, 34, 0.04);
-  --sh-lg: 0 1px 2px rgba(10, 24, 34, 0.04), 0 12px 28px -10px rgba(10, 24, 34, 0.12);
+  --focus-on-frame: #a7d0ea;
+  --glow: #cfe6f5;
+  --sh-xs: 0 1px 2px rgba(13, 19, 24, 0.05);
+  --sh-md: 0 1px 2px rgba(13, 19, 24, 0.06), 0 16px 40px -20px rgba(13, 19, 24, 0.18);
+  --sh-window: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 80px -40px rgba(0, 0, 0, 0.9);
   --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
   --sheltered: #0f6b5c;
   --sheltered-tint: #e3f1ee;
@@ -95,37 +99,54 @@
   --refused-tint: #edf1f4;
   --map-icon-filter: none;
   color-scheme: light;
+  --space-section: 120px;
+  --dur-press: 100ms;
+  --dur-hover: 150ms;
+  --dur-ui: 240ms;
+  --dur-enter: 400ms;
+}
+@media (max-width: 1023px) {
+  :root {
+    --space-section: 96px;
+  }
+}
+@media (max-width: 767px) {
+  :root {
+    --space-section: 72px;
+  }
 }
 
 /* Dark: a cold night, never pure black. Follows the system until the
    visitor picks a theme. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #070c10;
-    --surface: #0c1419;
-    --surface-sunken: #050a0d;
-    --panel: #0f181e;
-    --line: #1a252d;
-    --line-strong: #2a3842;
-    --text: #e6edf2;
-    --text-2: #9badb9;
-    --text-3: #778996;
+    --bg: #07090c;
+    --surface: #0d1115;
+    --surface-sunken: #050709;
+    --panel: #11161b;
+    --line: #1a2026;
+    --line-strong: #283039;
+    --text: #e9edf0;
+    --text-2: #9ba5ae;
+    --text-3: #75808a;
     --brand: #8cc0e0;
     --brand-hover: #a7d0ea;
     --brand-tint: #10222f;
-    --on-brand: #0a1822;
+    --on-brand: #0d1318;
+    --primary: #e9edf0;
+    --primary-hover: #ffffff;
+    --on-primary: #0d1318;
     --on-state: #08111a;
-    --ink: #04080b;
-    --on-ink: #ffffff;
-    --on-ink-2: #9fb3bf;
-    --ink-raised: #101b22;
     --focus: #a7d0ea;
-    --frame: #04080b;
+    --frame: #030507;
     --on-frame: #f3f7fa;
-    --on-frame-2: #93a6b3;
-    --frame-line: rgba(255, 255, 255, 0.09);
+    --on-frame-2: #93a0aa;
+    --frame-line: rgba(255, 255, 255, 0.08);
+    --focus-on-frame: #a7d0ea;
+    --glow: #cfe6f5;
     --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
-    --sh-lg: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 32px -12px rgba(0, 0, 0, 0.7);
+    --sh-md: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 24px 48px -24px rgba(0, 0, 0, 0.8);
+    --sh-window: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 80px -40px rgba(0, 0, 0, 0.9);
     --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
     --sheltered: #5cc2a6;
     --sheltered-tint: #0e2a25;
@@ -141,31 +162,33 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #070c10;
-  --surface: #0c1419;
-  --surface-sunken: #050a0d;
-  --panel: #0f181e;
-  --line: #1a252d;
-  --line-strong: #2a3842;
-  --text: #e6edf2;
-  --text-2: #9badb9;
-  --text-3: #778996;
+  --bg: #07090c;
+  --surface: #0d1115;
+  --surface-sunken: #050709;
+  --panel: #11161b;
+  --line: #1a2026;
+  --line-strong: #283039;
+  --text: #e9edf0;
+  --text-2: #9ba5ae;
+  --text-3: #75808a;
   --brand: #8cc0e0;
   --brand-hover: #a7d0ea;
   --brand-tint: #10222f;
-  --on-brand: #0a1822;
+  --on-brand: #0d1318;
+  --primary: #e9edf0;
+  --primary-hover: #ffffff;
+  --on-primary: #0d1318;
   --on-state: #08111a;
-  --ink: #04080b;
-  --on-ink: #ffffff;
-  --on-ink-2: #9fb3bf;
-  --ink-raised: #101b22;
   --focus: #a7d0ea;
-  --frame: #04080b;
+  --frame: #030507;
   --on-frame: #f3f7fa;
-  --on-frame-2: #93a6b3;
-  --frame-line: rgba(255, 255, 255, 0.09);
+  --on-frame-2: #93a0aa;
+  --frame-line: rgba(255, 255, 255, 0.08);
+  --focus-on-frame: #a7d0ea;
+  --glow: #cfe6f5;
   --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --sh-lg: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 32px -12px rgba(0, 0, 0, 0.7);
+  --sh-md: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 24px 48px -24px rgba(0, 0, 0, 0.8);
+  --sh-window: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 80px -40px rgba(0, 0, 0, 0.9);
   --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   --sheltered: #5cc2a6;
   --sheltered-tint: #0e2a25;
@@ -179,75 +202,60 @@
   color-scheme: dark;
 }
 
-/* Type scale. Schibsted Grotesk for words, Plex Mono for every number. */
+/* Type scale. Light large type, medium small type. These are the only sizes. */
 @utility type-hero {
   font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(44px, 6.6vw, 84px);
-  line-height: 1;
-  letter-spacing: -0.05em;
+  font-weight: 300;
+  font-size: clamp(40px, 4.6vw, 64px);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
 }
 @utility type-h2 {
   font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(32px, 3.4vw, 48px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+@utility type-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 40px;
+  line-height: 44px;
+  letter-spacing: -0.028em;
+}
+@utility type-title {
+  font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(34px, 4vw, 56px);
-  line-height: 1.04;
-  letter-spacing: -0.04em;
+  font-size: 24px;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+}
+@utility type-heading {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: -0.012em;
 }
 @utility type-lead {
   font-family: var(--font-sans);
   font-weight: 400;
-  font-size: 19px;
-  line-height: 29px;
-}
-@utility num-hero {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 72px;
-  line-height: 72px;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-@utility num-lg {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 40px;
-  line-height: 44px;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-@utility type-display {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 44px;
-  line-height: 48px;
-  letter-spacing: -0.04em;
-}
-@utility type-title {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 28px;
-  line-height: 34px;
-  letter-spacing: -0.025em;
-}
-@utility type-heading {
-  font-family: var(--font-sans);
-  font-weight: 600;
   font-size: 18px;
-  line-height: 26px;
-  letter-spacing: -0.01em;
+  line-height: 30px;
 }
 @utility type-body {
   font-family: var(--font-sans);
   font-weight: 400;
   font-size: 16px;
-  line-height: 24px;
+  line-height: 26px;
+  letter-spacing: -0.006em;
 }
 @utility type-body-sm {
   font-family: var(--font-sans);
   font-weight: 400;
   font-size: 14px;
-  line-height: 20px;
+  line-height: 22px;
 }
 @utility type-label {
   font-family: var(--font-sans);
@@ -255,49 +263,85 @@
   font-size: 13px;
   line-height: 18px;
 }
+@utility type-button {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 20px;
+}
+@utility type-caption {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 16px;
+}
 @utility type-tag {
   font-family: var(--font-mono);
   font-weight: 500;
   font-size: 11px;
   line-height: 14px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 @utility type-mono {
   font-family: var(--font-mono);
   font-weight: 400;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+@utility num-hero {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 56px;
+  line-height: 56px;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+@utility num-lg {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 36px;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-/* A raised surface: a hairline edge, light from above, ground beneath. */
+/* A raised surface: a hairline edge, light from above. */
 @utility card {
   background-color: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   box-shadow: var(--highlight), var(--sh-xs);
 }
-/* A card that leads somewhere firms its edge and rises one pixel. */
-@utility lift {
+/* A card that leads somewhere firms its edge and its shadow. It never moves. */
+@utility card-link {
   transition:
-    transform 200ms var(--ease-basera),
-    border-color 200ms var(--ease-basera),
-    box-shadow 200ms var(--ease-basera);
+    border-color var(--dur-hover) var(--ease-basera),
+    box-shadow var(--dur-hover) var(--ease-basera);
   &:hover {
-    transform: translateY(-1px);
     border-color: var(--line-strong);
-    box-shadow: var(--highlight), var(--sh-lg);
+    box-shadow: var(--highlight), var(--sh-md);
   }
 }
-/* A small uppercase label above a section title. */
+/* A small label above a section title, led by a short rule. */
 @utility eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 11px;
+  line-height: 14px;
   font-weight: 500;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-3);
+  &::before {
+    content: "";
+    width: 24px;
+    height: 1px;
+    background: var(--line-strong);
+  }
 }
 
 @layer base {
@@ -327,7 +371,13 @@
   }
   :focus-visible {
     outline: 2px solid var(--focus);
-    outline-offset: 3px;
+    outline-offset: 2px;
+  }
+  .bg-frame :focus-visible {
+    outline-color: var(--focus-on-frame);
+  }
+  body {
+    font-variant-numeric: tabular-nums;
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -350,6 +400,11 @@
    invisible, so switching language never moves the layout. */
 .t-fixed {
   display: inline-grid;
+  align-items: center;
+}
+.t-center {
+  justify-items: center;
+  text-align: center;
 }
 .t-fixed > [data-l] {
   grid-area: 1 / 1;
@@ -364,10 +419,19 @@
    tracking, or the joined letters break apart. Set on the Hindi text itself,
    so its room is the same whichever language is showing. */
 [lang="hi"] {
+  font-family: var(--font-plex-deva), var(--font-geist), sans-serif;
   letter-spacing: 0;
 }
-:is(.type-hero, .type-h2, .type-display, .type-title) [lang="hi"] {
-  line-height: 1.28;
+.type-hero [lang="hi"] {
+  font-size: 0.88em;
+  line-height: 1.24;
+}
+.type-h2 [lang="hi"] {
+  font-size: 0.9em;
+  line-height: 1.3;
+}
+:is(.type-display, .type-title) [lang="hi"] {
+  line-height: 1.3;
 }
 
 /* MapLibre controls restyled with the tokens. */
@@ -394,37 +458,18 @@
 /* Eyebrows in Hindi use the text face, since mono spacing pulls the joined
    letters apart. */
 .eyebrow [lang="hi"] {
-  font-family: var(--font-sans);
-  font-size: 13px;
+  font-family: var(--font-plex-deva), sans-serif;
+  font-size: 12px;
+  line-height: 16px;
   letter-spacing: 0;
   text-transform: none;
 }
 
-/* Section titles fade from full ink at the top to a softer tone below. */
-@utility text-gradient {
-  background-image: linear-gradient(
-    180deg,
-    var(--text) 35%,
-    color-mix(in srgb, var(--text) 62%, var(--bg))
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-@utility text-gradient-frame {
-  background-image: linear-gradient(180deg, var(--on-frame) 35%, var(--on-frame-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 /* Nav links: a soft pill on hover, and the current page in full ink. */
 @utility nav-link {
-  border-radius: var(--radius-control);
-  padding: 6px 10px;
   transition:
-    background-color 160ms var(--ease-basera),
-    color 160ms var(--ease-basera);
+    background-color var(--dur-hover) var(--ease-basera),
+    color var(--dur-hover) var(--ease-basera);
   &:hover {
     background-color: color-mix(in srgb, var(--text) 6%, transparent);
     color: var(--text);
@@ -465,4 +510,159 @@
   .theme-toggle * {
     transition: none !important;
   }
+}
+
+/* Skeleton: a sunken bar with a slow sheen, still under reduced motion. */
+.skeleton {
+  background: var(--surface-sunken)
+    linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--text) 4%, transparent),
+      transparent
+    )
+    no-repeat;
+  background-size: 40% 100%;
+  animation: sheen 1.6s linear infinite;
+}
+@keyframes sheen {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+.live-dot {
+  animation: live 2s ease-in-out infinite;
+}
+@keyframes live {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* Inside the night frame every token is the night palette, in both themes. */
+.frame-scope {
+  --bg: #07090c;
+  --surface: #0d1115;
+  --surface-sunken: #050709;
+  --panel: #11161b;
+  --line: #1a2026;
+  --line-strong: #283039;
+  --text: #e9edf0;
+  --text-2: #9ba5ae;
+  --text-3: #75808a;
+  --brand: #8cc0e0;
+  --brand-hover: #a7d0ea;
+  --brand-tint: #10222f;
+  --on-brand: #0d1318;
+  --primary: #e9edf0;
+  --primary-hover: #ffffff;
+  --on-primary: #0d1318;
+  --on-state: #08111a;
+  --focus: #a7d0ea;
+  --frame: #030507;
+  --on-frame: #f3f7fa;
+  --on-frame-2: #93a0aa;
+  --frame-line: rgba(255, 255, 255, 0.08);
+  --focus-on-frame: #a7d0ea;
+  --glow: #cfe6f5;
+  --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --sh-md: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 24px 48px -24px rgba(0, 0, 0, 0.8);
+  --sh-window: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 80px -40px rgba(0, 0, 0, 0.9);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --sheltered: #5cc2a6;
+  --sheltered-tint: #0e2a25;
+  --waiting: #a9b6f2;
+  --waiting-tint: #1a2142;
+  --escalated: #f2867a;
+  --escalated-tint: #2e1715;
+  --refused: #a3b3be;
+  --refused-tint: #17232b;
+  --map-icon-filter: invert(1);
+  color-scheme: dark;
+  --surface: rgba(255, 255, 255, 0.03);
+  --surface-sunken: rgba(255, 255, 255, 0.04);
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --text: #f3f7fa;
+  --text-2: #a3aeb7;
+  --text-3: #7d8891;
+  color: var(--text);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-tint: var(--brand-tint);
+  --color-on-brand: var(--on-brand);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-on-state: var(--on-state);
+  --color-focus: var(--focus);
+  --color-sheltered: var(--sheltered);
+  --color-sheltered-tint: var(--sheltered-tint);
+  --color-waiting: var(--waiting);
+  --color-waiting-tint: var(--waiting-tint);
+  --color-escalated: var(--escalated);
+  --color-escalated-tint: var(--escalated-tint);
+  --color-refused: var(--refused);
+  --color-refused-tint: var(--refused-tint);
+  --color-frame: var(--frame);
+  --color-on-frame: var(--on-frame);
+  --color-on-frame-2: var(--on-frame-2);
+  --color-frame-line: var(--frame-line);
+  --color-glow: var(--glow);
+}
+
+/* The shelter lights come on once, west to east. */
+@keyframes light-in {
+  from {
+    opacity: 0;
+  }
+}
+.light {
+  animation: light-in 700ms var(--ease-basera) backwards;
+}
+
+/* The replay scrubber: a 4px track and a 16px thumb with a ring. */
+.scrubber {
+  appearance: none;
+  height: 18px;
+  background: transparent;
+}
+.scrubber::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.scrubber::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.scrubber::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.scrubber::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--bg);
 }

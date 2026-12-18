@@ -3,7 +3,7 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { Minus, Plus, Crosshair } from "@phosphor-icons/react";
+import { Icon } from "@/components/icons/Icon";
 import { ApiError, postJson } from "@/lib/api";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -87,7 +87,7 @@ export default function ReportPage() {
   return (
     <>
       <SiteHeader />
-      <main className={`${CONTAINER} pt-14 pb-24`}>
+      <main className={CONTAINER}>
         <PageHead
           eyebrow={<T en="Passerby" hi="राहगीर" />}
           title={<T en="Report someone outside" hi="बाहर सो रहे व्यक्ति की सूचना दें" />}
@@ -151,7 +151,7 @@ export default function ReportPage() {
                       onClick={useMyLocation}
                       className="type-body-sm inline-flex min-h-11 items-center gap-2 rounded-control text-text-2 hover:text-text"
                     >
-                      <Crosshair size={20} aria-hidden="true" />
+                      <Icon name="locate" size={20} />
                       <T en="Use my location" hi="मेरी जगह लें" />
                     </button>
                     <span className="type-body-sm text-text-2" data-testid="pin-rounded">
@@ -183,7 +183,7 @@ export default function ReportPage() {
                       disabled={people <= 1}
                       className="w-11 px-0"
                     >
-                      <Minus size={20} aria-hidden="true" />
+                      <Icon name="minus" size={20} />
                     </SecondaryButton>
                     <output
                       className="num-lg min-w-12 text-center"
@@ -199,7 +199,7 @@ export default function ReportPage() {
                       disabled={people >= 10}
                       className="w-11 px-0"
                     >
-                      <Plus size={20} aria-hidden="true" />
+                      <Icon name="plus" size={20} />
                     </SecondaryButton>
                   </div>
                 </fieldset>

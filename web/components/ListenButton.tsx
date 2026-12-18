@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { SpeakerHigh, Pause } from "@phosphor-icons/react";
+import { Icon } from "./icons/Icon";
 import { getJson } from "@/lib/api";
 import { SecondaryButton } from "./Buttons";
 import { T } from "./T";
@@ -33,7 +33,7 @@ export function ListenButton({ origin }: { origin: string }) {
     }
   }
 
-  const Icon = state === "playing" ? Pause : SpeakerHigh;
+  const icon = state === "playing" ? "pause" : "speaker";
   return (
     <div className="flex flex-col gap-2">
       <SecondaryButton
@@ -43,7 +43,7 @@ export function ListenButton({ origin }: { origin: string }) {
         aria-pressed={state === "playing"}
         className="self-start"
       >
-        <Icon size={20} aria-hidden="true" className="text-text-2" />
+        <Icon name={icon} size={20} className="text-text-2" />
         {state === "loading" ? (
           <T en="Loading audio" hi="आवाज़ लोड हो रही है" />
         ) : state === "playing" ? (

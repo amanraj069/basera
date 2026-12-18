@@ -24,7 +24,7 @@ export default function TonightPage() {
   return (
     <>
       <SiteHeader />
-      <main className={`${CONTAINER} pt-14 pb-24`}>
+      <main className={CONTAINER}>
         <PageHead
           eyebrow={<T en="Near Kashmere Gate" hi="कश्मीरी गेट के पास" />}
           title={<T en="Free beds tonight" hi="आज रात के खाली बिस्तर" />}
@@ -136,10 +136,7 @@ function Full({ data }: { data: Tonight }) {
 function ReportSection({ data }: { data?: Tonight }) {
   const r = data?.reportsTonight;
   return (
-    <section
-      aria-labelledby="report-label"
-      className="flex flex-col gap-4 rounded-panel border border-brand/20 bg-brand-tint p-6"
-    >
+    <section aria-labelledby="report-label" className="card flex flex-col gap-4 p-6">
       <h2 id="report-label" className="type-heading">
         <T en="See someone sleeping outside in the cold?" hi="ठंड में किसी को बाहर सोते देखा?" />
       </h2>
@@ -154,21 +151,21 @@ function ReportSection({ data }: { data?: Tonight }) {
             </span>
           ) : (
             <span>
-              <span className="font-mono" data-testid="reported-people">
+              <span className="tabular-nums" data-testid="reported-people">
                 {r.people}
               </span>{" "}
               <T
                 en={
                   <>
                     {r.people === 1 ? "person" : "people"} reported outside tonight in{" "}
-                    <span className="font-mono">{r.reports}</span>{" "}
+                    <span className="tabular-nums">{r.reports}</span>{" "}
                     {r.reports === 1 ? "report" : "reports"}.
                   </>
                 }
                 hi={
                   <>
                     {r.people === 1 ? "व्यक्ति" : "लोग"} आज रात बाहर बताए गए,{" "}
-                    <span className="font-mono">{r.reports}</span> सूचनाओं में।
+                    <span className="tabular-nums">{r.reports}</span> सूचनाओं में।
                   </>
                 }
               />

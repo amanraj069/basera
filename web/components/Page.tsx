@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 // One column width for every page, so each edge lines up with the logo.
 export const CONTAINER = "mx-auto w-full max-w-[1200px] px-6 max-sm:px-4";
+// The wider shell for the working screens: replay, control room, crew, shelter.
+export const SHELL = "mx-auto w-full max-w-[1440px] px-6 max-sm:px-4";
 
 // The same heading block at the top of every content page. Pass T with
 // fixed so the block keeps its size when the language changes.
@@ -17,11 +19,11 @@ export function PageHead({
   aside?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6 border-b border-line pb-10">
+    <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6 border-b border-line pt-16 pb-10 max-sm:pt-10">
       <div className="max-w-[720px]">
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <h1 className={`type-display text-gradient pb-1 ${eyebrow ? "mt-3" : ""}`}>{title}</h1>
-        {lead && <p className="type-lead mt-3 max-w-[38em] text-text-2">{lead}</p>}
+        <h1 className={`type-display ${eyebrow ? "mt-4" : ""}`}>{title}</h1>
+        {lead && <p className="type-lead mt-4 max-w-[34em] text-text-2">{lead}</p>}
       </div>
       {aside}
     </div>
@@ -56,5 +58,43 @@ export function SideSection({
       </div>
       <div className="flex min-w-0 flex-col gap-3">{children}</div>
     </section>
+  );
+}
+
+// A home section heading: eyebrow, title, lead. Split puts the lead on the
+// right, center stacks everything in the middle.
+export function SectionHead({
+  eyebrow,
+  title,
+  lead,
+  align = "split",
+  id,
+}: {
+  eyebrow: ReactNode;
+  title: ReactNode;
+  lead?: ReactNode;
+  align?: "split" | "center";
+  id?: string;
+}) {
+  if (align === "center")
+    return (
+      <div className="mx-auto flex max-w-[720px] flex-col items-center text-center">
+        <p className="eyebrow">{eyebrow}</p>
+        <h2 id={id} className="type-h2 mt-4">
+          {title}
+        </h2>
+        {lead && <p className="type-lead mt-4 max-w-[34em] text-text-2">{lead}</p>}
+      </div>
+    );
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-4">
+      <div className="max-w-[560px]">
+        <p className="eyebrow">{eyebrow}</p>
+        <h2 id={id} className="type-h2 mt-4">
+          {title}
+        </h2>
+      </div>
+      {lead && <p className="type-body max-w-[400px] text-text-2">{lead}</p>}
+    </div>
   );
 }

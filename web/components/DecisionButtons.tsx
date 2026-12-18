@@ -30,7 +30,7 @@ export function CrewDecisions({
     <div className="flex flex-col gap-3" data-testid="crew-decisions">
       <button
         type="button"
-        className={`${big} bg-brand text-on-brand hover:bg-brand-hover`}
+        className={`${big} bg-primary text-on-primary hover:bg-primary-hover`}
         {...pickedUp}
       >
         <Lines hi="गाड़ी में बैठाया" en="Picked up" />
@@ -81,7 +81,11 @@ export function BigPrimary({
   ...b
 }: Btn & { hi: string; en: string; children?: ReactNode }) {
   return (
-    <button type="button" className={`${big} bg-brand text-on-brand hover:bg-brand-hover`} {...b}>
+    <button
+      type="button"
+      className={`${big} bg-primary text-on-primary hover:bg-primary-hover`}
+      {...b}
+    >
       <Lines hi={hi} en={en} />
     </button>
   );

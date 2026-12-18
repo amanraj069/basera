@@ -22,10 +22,10 @@ type Col = "state" | "stop" | "people" | "shelter" | "van" | "step" | "time";
 const COLS: { id: Col; label: string; hi: string; num?: boolean; w?: string }[] = [
   { id: "state", label: "", hi: "", w: "w-7" },
   { id: "stop", label: "Stop", hi: "स्टॉप", w: "w-11" },
-  { id: "people", label: "People", hi: "लोग", num: true, w: "w-[60px]" },
+  { id: "people", label: "People", hi: "लोग", num: true, w: "w-14" },
   { id: "shelter", label: "Shelter", hi: "आश्रय" },
   { id: "van", label: "Van", hi: "वैन", num: true, w: "w-10" },
-  { id: "step", label: "Step", hi: "कदम", w: "w-[72px]" },
+  { id: "step", label: "Step", hi: "कदम", w: "w-24" },
   { id: "time", label: "Time", hi: "समय", num: true, w: "w-14" },
 ];
 
@@ -145,7 +145,7 @@ export function RegisterTable({
                 <tr
                   key={key}
                   onClick={() => onSelect(key)}
-                  className={`h-12 cursor-pointer border-b border-line ${isSel ? "bg-surface-sunken font-[500]" : "hover:bg-surface-sunken"}`}
+                  className={`cursor-pointer border-b border-line transition-colors duration-[120ms] ${isSel ? "bg-surface-sunken font-[500]" : "hover:bg-surface-sunken"}`}
                   data-testid="register-row"
                   data-stop={key}
                   data-state={d}
@@ -162,11 +162,11 @@ export function RegisterTable({
                     </button>
                   </td>
                   <td className="type-mono px-1.5 text-right">{s.people}</td>
-                  <td className="type-body-sm truncate px-1.5" title={s.shelter?.name}>
+                  <td className="type-body-sm px-1.5 py-2.5 break-words" title={s.shelter?.name}>
                     {s.shelter?.name ?? <T en="None" hi="कोई नहीं" />}
                   </td>
                   <td className="type-mono px-1.5 text-right">{s.van}</td>
-                  <td className="type-body-sm truncate px-1.5" title={stepOf(s)}>
+                  <td className="type-body-sm px-1.5 py-2.5" title={stepOf(s)}>
                     <W w={stepWordsOf(s)} />
                   </td>
                   <td className="type-mono px-1.5 text-right">

@@ -5,7 +5,7 @@ import useSWR from "swr";
 import { getAuthed, postAuthed } from "@/lib/session";
 import { displayOf, stopLabel, type CrewRun, type Stop } from "@/lib/night";
 import type { Tag } from "@/lib/api";
-import { CONTAINER } from "@/components/Page";
+import { SHELL } from "@/components/Page";
 import { TopBar } from "@/components/TopBar";
 import { RoleGate } from "@/components/RoleGate";
 import { ColdCheckLine } from "@/components/ColdCheckLine";
@@ -102,13 +102,13 @@ function Crew() {
               <T
                 en={
                   <>
-                    Van {data.van.van}, <span className="font-mono">{base.length}</span>{" "}
+                    Van {data.van.van}, <span className="tabular-nums">{base.length}</span>{" "}
                     {base.length === 1 ? "stop" : "stops"}
                   </>
                 }
                 hi={
                   <>
-                    वैन {data.van.van}, <span className="font-mono">{base.length}</span> स्टॉप
+                    वैन {data.van.van}, <span className="tabular-nums">{base.length}</span> स्टॉप
                   </>
                 }
               />
@@ -203,7 +203,7 @@ function Crew() {
     <>
       {demo && <DemoBanner />}
       <TopBar night={data?.night} role={<T fixed en="Crew" hi="क्रू" />} />
-      <main className={`${CONTAINER} flex flex-col gap-6 pt-10 ${sheet ? "pb-[360px]" : "pb-20"}`}>
+      <main className={`${SHELL} flex flex-col gap-6 pt-10 ${sheet ? "pb-[360px]" : "pb-20"}`}>
         {body}
         {err && (
           <ErrorState>
@@ -213,7 +213,7 @@ function Crew() {
       </main>
       {sheet && (
         <div
-          className="fixed inset-x-0 bottom-0 z-20 rounded-t-sheet border-t border-line bg-surface shadow-float"
+          className="fixed inset-x-0 bottom-0 z-20 rounded-t-sheet border-t border-line bg-surface shadow-md"
           data-testid="crew-sheet"
         >
           <div className="mx-auto flex max-w-[560px] flex-col gap-3 p-4">{sheet}</div>
@@ -287,7 +287,7 @@ function StopCard({ stop, revisit }: { stop: Stop; revisit?: Stop }) {
                 {p.lat.toFixed(5)}, {p.lng.toFixed(5)}
               </a>
               <span className="text-text-2">
-                <span className="font-mono">{p.people}</span>{" "}
+                <span className="tabular-nums">{p.people}</span>{" "}
                 <T
                   en={p.people === 1 ? "person" : "people"}
                   hi={p.people === 1 ? "व्यक्ति" : "लोग"}
@@ -307,7 +307,8 @@ function StopCard({ stop, revisit }: { stop: Stop; revisit?: Stop }) {
         {stop.shelter ? (
           <>
             <T en="To" hi="आश्रय:" /> {stop.shelter.name}{" "}
-            <span className="font-mono">{stop.shelter.driveMinutes}</span> <T en="min" hi="मिनट" />
+            <span className="tabular-nums">{stop.shelter.driveMinutes}</span>{" "}
+            <T en="min" hi="मिनट" />
           </>
         ) : (
           <T en="No shelter with beds" hi="बिस्तर वाला कोई आश्रय नहीं" />

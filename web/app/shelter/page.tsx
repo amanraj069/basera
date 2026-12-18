@@ -5,7 +5,7 @@ import useSWR from "swr";
 import { istTime } from "@/lib/api";
 import { getAuthed, postAuthed } from "@/lib/session";
 import { stopLabel, type ShelterMe } from "@/lib/night";
-import { CONTAINER } from "@/components/Page";
+import { SHELL } from "@/components/Page";
 import { TopBar } from "@/components/TopBar";
 import { RoleGate } from "@/components/RoleGate";
 import { FreeBedsEntry } from "@/components/FreeBedsEntry";
@@ -127,13 +127,13 @@ function Shelter() {
                           <T
                             en={
                               <>
-                                Van {g.van}, <span className="font-mono">{g.people}</span>{" "}
+                                Van {g.van}, <span className="tabular-nums">{g.people}</span>{" "}
                                 {g.people === 1 ? "person" : "people"}
                               </>
                             }
                             hi={
                               <>
-                                वैन {g.van}, <span className="font-mono">{g.people}</span>{" "}
+                                वैन {g.van}, <span className="tabular-nums">{g.people}</span>{" "}
                                 {g.people === 1 ? "व्यक्ति" : "लोग"}
                               </>
                             }
@@ -170,13 +170,13 @@ function Shelter() {
                         <T
                           en={
                             <>
-                              On the way: <span className="font-mono">{a.people}</span>{" "}
+                              On the way: <span className="tabular-nums">{a.people}</span>{" "}
                               {a.people === 1 ? "person" : "people"} in Van {a.van}
                             </>
                           }
                           hi={
                             <>
-                              रास्ते में: वैन {a.van} में <span className="font-mono">{a.people}</span>{" "}
+                              रास्ते में: वैन {a.van} में <span className="tabular-nums">{a.people}</span>{" "}
                               {a.people === 1 ? "व्यक्ति" : "लोग"}
                             </>
                           }
@@ -221,7 +221,7 @@ function Shelter() {
     <>
       {demo && <DemoBanner />}
       <TopBar night={data?.night} role={<T fixed en="Caretaker" hi="देखभालकर्ता" />} />
-      <main className={`${CONTAINER} flex flex-col gap-6 pt-10 pb-20`}>
+      <main className={`${SHELL} flex flex-col gap-6 pt-10 pb-20`}>
         {body}
         {err && (
           <ErrorState>

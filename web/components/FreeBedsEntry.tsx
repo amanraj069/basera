@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Minus, Plus } from "@phosphor-icons/react";
+import { Icon } from "./icons/Icon";
 import { DataTag } from "./DataTag";
 import { BigPrimary } from "./DecisionButtons";
 import type { Tag } from "@/lib/api";
@@ -39,7 +39,7 @@ export function FreeBedsEntry({
           disabled={n <= 0}
           className="flex size-[72px] items-center justify-center rounded-control border border-line-strong bg-surface shadow-xs hover:bg-panel disabled:opacity-60"
         >
-          <Minus size={20} aria-hidden="true" />
+          <Icon name="minus" size={20} />
         </button>
         <label className="sr-only" htmlFor="free-beds">
           <T en="Tonight's free beds" hi="आज रात के खाली बिस्तर" />
@@ -61,7 +61,7 @@ export function FreeBedsEntry({
           disabled={n >= max}
           className="flex size-[72px] items-center justify-center rounded-control border border-line-strong bg-surface shadow-xs hover:bg-panel disabled:opacity-60"
         >
-          <Plus size={20} aria-hidden="true" />
+          <Icon name="plus" size={20} />
         </button>
       </div>
       <p className="type-body-sm flex flex-wrap items-center gap-2 text-text-2">

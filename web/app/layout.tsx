@@ -5,8 +5,8 @@ import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 const plexDeva = IBM_Plex_Sans_Devanagari({
-  subsets: ["devanagari"],
-  weight: ["400", "500", "600"],
+  subsets: ["devanagari", "latin"],
+  weight: ["300", "400", "500", "600"],
   variable: "--font-plex-deva",
 });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });

@@ -1,11 +1,11 @@
 "use client";
 
 import type { Tag } from "@/lib/api";
-import { useLang, type Words } from "@/lib/lang";
+import type { Words } from "@/lib/lang";
 import { T } from "./T";
 
 // Hindi for each source line used on the screens.
-const SOURCE_HI: Record<string, string> = {
+const SOURCE_HI = {
   "A saved night replayed from its events. People and reports are simulated.":
     "एक सेव की गई रात, उसकी घटनाओं से दोबारा चलाई गई। लोग और सूचनाएँ सिम्युलेटेड हैं।",
   "A simulated night saved when it closed": "एक सिम्युलेटेड रात, खत्म होने पर सेव की गई",
@@ -44,44 +44,43 @@ const SOURCE_HI: Record<string, string> = {
     "दिल्ली आश्रय बोर्ड के सार्वजनिक भराई पेजों से निकाला गया",
 };
 
-const wordsOf = (s: string | Words): Words =>
-  typeof s === "string" ? { en: s, hi: SOURCE_HI[s] ?? s } : s;
+// The words on the tag itself, never mixed with the other language.
+const TAG_HI: Record<Tag, string> = {
+  REAL: "असली",
+  ESTIMATE: "अनुमान",
+  LIVE: "लाइव",
+  SIMULATED: "सिम्युलेटेड",
+  "AI WRITTEN": "एआई ने लिखा",
+};
 
-// Shows where a number came from. Hover or focus shows the source.
+export type Source = keyof typeof SOURCE_HI;
+// Every source line has Hindi. A missing one fails the type check.
+const wordsOf = (s: Source | Words): Words =>
+  typeof s === "string" ? { en: s, hi: SOURCE_HI[s] } : s;
+
+// Where a number came from. Nothing is drawn on screen: the source is
+// read out to screen readers and kept in the markup, and the About page
+// lists every source. A simulated night always shows its banner instead.
 export function DataTag({
   tag,
   source,
-  align = "start",
 }: {
   tag: Tag;
-  source?: string | Words;
-  // "end" opens the source to the left, for tags near the right edge.
+  source?: Source | Words;
   align?: "start" | "end";
 }) {
-  const lang = useLang();
-  const live = tag === "LIVE";
   const words = source ? wordsOf(source) : null;
   return (
-    <span className="group relative inline-flex align-middle">
-      <span
-        tabIndex={words ? 0 : undefined}
-        aria-label={words ? `${tag}. ${words[lang]}` : tag}
-        className={`type-tag inline-flex items-center gap-1 rounded-tag px-1.5 py-0.5 whitespace-nowrap ${
-          live ? "bg-sheltered-tint text-sheltered" : "bg-brand-tint text-brand"
-        }`}
-      >
-        {live && <span aria-hidden="true" className="inline-block size-1.5 bg-sheltered" />}
-        {tag}
+    <span className="sr-only" data-tag={tag}>
+      <span data-l="en">{tag}</span>
+      <span data-l="hi" lang="hi">
+        {TAG_HI[tag]}
       </span>
       {words && (
-        <span
-          role="tooltip"
-          className={`type-body-sm pointer-events-none absolute top-full z-20 mt-1 hidden w-64 max-w-[calc(100vw-32px)] rounded-control border border-line bg-surface p-3 text-text-2 normal-case shadow-float group-focus-within:block group-hover:block ${
-            align === "end" ? "right-0" : "left-0"
-          }`}
-        >
+        <>
+          {". "}
           <T en={words.en} hi={words.hi} />
-        </span>
+        </>
       )}
     </span>
   );

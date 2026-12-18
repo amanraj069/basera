@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Pause, Play } from "@phosphor-icons/react";
+import { Icon } from "./icons/Icon";
 import type { Briefing } from "@/lib/night";
 import { DataTag } from "./DataTag";
 import { SecondaryButton } from "./Buttons";
@@ -60,9 +60,9 @@ export function BriefingCard({ briefing }: { briefing: Briefing }) {
             className="self-start bg-surface"
           >
             {state === "playing" ? (
-              <Pause size={20} aria-hidden="true" className="text-text-2" />
+              <Icon name="pause" size={20} className="text-text-2" />
             ) : (
-              <Play size={20} aria-hidden="true" className="text-text-2" />
+              <Icon name="play" size={20} className="text-text-2" />
             )}
             {state === "playing" ? (
               <T en="Pause" hi="रोकें" />

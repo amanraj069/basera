@@ -1,12 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { CONTAINER } from "./Page";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
+import { CONTAINER } from "./Page";
 import { Mark } from "./Mark";
 import { LangToggle } from "./LangToggle";
 import { ThemeToggle } from "./ThemeToggle";
-import { T } from "./T";
+import { Sheet } from "./Sheet";
+import { RoleMenu, ROLES, PASSERBY } from "./Roles";
+import { Icon } from "./icons/Icon";
+import { buttonClass } from "./Buttons";
+import { T, W } from "./T";
 
 const NAV = [
   { href: "/tonight", en: "Tonight", hi: "आज रात" },
@@ -16,54 +21,100 @@ const NAV = [
   { href: "/about", en: "About", hi: "परिचय" },
 ];
 
-// The header on the public pages.
+export function Wordmark({ size = 22 }: { size?: number }) {
+  return (
+    <span className="flex items-center gap-2.5 whitespace-nowrap">
+      <Mark size={size} />
+      <span className="font-display text-[17px] leading-none font-[600] tracking-[-0.03em]">
+        basera
+      </span>
+    </span>
+  );
+}
+
+// The header on the public pages. Every box has a fixed size, so nothing
+// moves when the language or the theme changes.
 export function SiteHeader() {
   const path = usePathname();
+  const [menu, setMenu] = useState(false);
   return (
     <div className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-md">
-      <header className={`${CONTAINER} flex h-16 items-center gap-8`}>
-        <Link
-          href="/"
-          aria-label="Basera home"
-          className="flex items-center gap-2.5 rounded-control whitespace-nowrap"
-        >
-          <Mark />
-          <span className="font-display text-[20px] leading-none font-[600] tracking-[-0.04em]">
-            basera
-          </span>
+      <header className={`${CONTAINER} grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-6`}>
+        <Link href="/" aria-label="Basera home" className="justify-self-start rounded-control">
+          <Wordmark />
         </Link>
-        <nav
-          aria-label="Main"
-          className="type-body-sm -ml-2 flex gap-1 text-center text-text-2 max-lg:hidden"
-        >
+        <nav aria-label="Main" className="flex gap-1 max-lg:hidden">
           {NAV.map((n) => (
             <Link
               key={n.href}
               href={n.href}
               aria-current={path === n.href ? "page" : undefined}
-              className="nav-link aria-[current=page]:font-[500] aria-[current=page]:text-text"
+              className="nav-link type-body-sm relative inline-flex h-9 items-center rounded-control px-3 text-text-2 aria-[current=page]:text-text aria-[current=page]:after:absolute aria-[current=page]:after:bottom-[3px] aria-[current=page]:after:left-1/2 aria-[current=page]:after:h-[2px] aria-[current=page]:after:w-3 aria-[current=page]:after:-translate-x-1/2 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-text"
             >
               <T fixed en={n.en} hi={n.hi} />
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="col-start-3 flex items-center gap-2 justify-self-end">
           <LangToggle />
           <ThemeToggle />
-          <Link
-            href="/about#try"
-            className="type-body-sm rounded-control border border-line-strong bg-surface px-3 py-[7px] font-[500] shadow-xs transition-[background-color,border-color,transform] duration-150 hover:border-text-3 hover:bg-panel active:scale-[0.97] max-md:hidden"
-          >
-            <T fixed en="Team sign in" hi="टीम साइन इन" />
-          </Link>
+          <span className="max-md:hidden">
+            <RoleMenu />
+          </span>
           <Link
             href="/report"
-            className="type-body-sm rounded-control bg-brand px-3.5 py-2 font-[500] whitespace-nowrap text-on-brand shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-[background-color,box-shadow,transform] duration-150 hover:bg-brand-hover hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_0_0_4px_color-mix(in_srgb,var(--brand)_16%,transparent)] active:scale-[0.97] max-sm:hidden"
+            className={`${buttonClass("primary", "sm")} w-[148px] max-[480px]:hidden`}
           >
             <T fixed en="Share a location" hi="जगह बताइए" />
           </Link>
+          <button
+            type="button"
+            aria-label="Menu"
+            onClick={() => setMenu(true)}
+            className="grid size-9 place-items-center rounded-control text-text-2 hover:text-text lg:hidden max-[480px]:size-11"
+          >
+            <Icon name="menu" size={20} />
+          </button>
         </div>
       </header>
+      <Sheet open={menu} onClose={() => setMenu(false)} label="Menu">
+        <nav aria-label="Menu" className="flex flex-col">
+          {NAV.map((n) => (
+            <Link
+              key={n.href}
+              href={n.href}
+              onClick={() => setMenu(false)}
+              className="type-body flex h-12 items-center justify-between border-b border-line"
+            >
+              <T en={n.en} hi={n.hi} />
+              <Icon name="chevron-right" size={16} className="text-text-3" />
+            </Link>
+          ))}
+        </nav>
+        <p className="eyebrow mt-2">
+          <T en="Team screens" hi="टीम स्क्रीन" />
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          {[...ROLES.map((r) => ({ to: r.to, icon: r.icon, name: r.name })), PASSERBY].map((r) => (
+            <Link
+              key={r.to}
+              href={r.to === "/report" ? r.to : "/about#try"}
+              onClick={() => setMenu(false)}
+              className="card type-label flex items-center gap-2.5 p-3"
+            >
+              <Icon name={r.icon} size={20} className="text-text-2" />
+              <W w={r.name} />
+            </Link>
+          ))}
+        </div>
+        <Link
+          href="/report"
+          onClick={() => setMenu(false)}
+          className={buttonClass("primary", "lg")}
+        >
+          <T en="Share where someone sleeps" hi="बताइए कोई कहाँ सो रहा है" />
+        </Link>
+      </Sheet>
     </div>
   );
 }

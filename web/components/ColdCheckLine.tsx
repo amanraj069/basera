@@ -2,6 +2,7 @@ import type { ColdCheck } from "@/lib/api";
 import { istTime } from "@/lib/api";
 import { DataTag } from "./DataTag";
 import { T } from "./T";
+import { Icon } from "./icons/Icon";
 
 const COPY = {
   mild: {
@@ -52,13 +53,13 @@ export function ColdCheckLine({
           <T
             en={
               <>
-                Safdarjung tonight <span className="font-mono">{check.minC.toFixed(1)}°C</span>.{" "}
+                Safdarjung tonight <span className="tabular-nums">{check.minC.toFixed(1)}°C</span>.{" "}
                 {copy.en}
               </>
             }
             hi={
               <>
-                सफ़दरजंग आज रात <span className="font-mono">{check.minC.toFixed(1)}°C</span>।{" "}
+                सफ़दरजंग आज रात <span className="tabular-nums">{check.minC.toFixed(1)}°C</span>।{" "}
                 {copy.hi}
               </>
             }
@@ -70,25 +71,28 @@ export function ColdCheckLine({
   }
   return (
     <div
-      className={`flex flex-wrap items-center gap-2 rounded-panel px-4 py-3 ${
-        warn
-          ? "border border-waiting/25 bg-waiting-tint text-waiting"
-          : "border border-line bg-surface text-text shadow-xs"
-      }`}
+      className="card type-body-sm flex flex-wrap items-center gap-3 px-4 py-3"
       data-testid="cold-check"
       data-severity={check.severity}
     >
+      <span
+        className="inline-flex shrink-0 text-text-2"
+        style={{ ["--icon-solid" as string]: warn ? "var(--waiting)" : "currentColor" }}
+      >
+        <Icon name="night" size={20} />
+      </span>
       <span>
         <T
           en={
             <>
-              Safdarjung tonight <span className="font-mono">{check.minC.toFixed(1)}°C</span>.{" "}
+              Safdarjung tonight <span className="tabular-nums">{check.minC.toFixed(1)}°C</span>.{" "}
               {copy.en}
             </>
           }
           hi={
             <>
-              सफ़दरजंग आज रात <span className="font-mono">{check.minC.toFixed(1)}°C</span>। {copy.hi}
+              सफ़दरजंग आज रात <span className="tabular-nums">{check.minC.toFixed(1)}°C</span>।{" "}
+              {copy.hi}
             </>
           }
         />

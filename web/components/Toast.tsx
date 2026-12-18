@@ -23,7 +23,7 @@ export function Toast({
   return (
     <div
       role="status"
-      className="type-body-sm fixed bottom-4 left-4 z-50 flex w-[360px] max-w-[calc(100vw-32px)] items-center gap-2 rounded-control border border-line bg-surface p-3 shadow-float dark:border-line-strong dark:shadow-none"
+      className="type-body-sm fixed bottom-4 left-4 z-50 flex w-[360px] max-w-[calc(100vw-32px)] items-center gap-2 rounded-control border border-line bg-surface p-3 shadow-md dark:border-line-strong dark:shadow-none"
     >
       <StateGlyph state={state} />
       <span>{message}</span>

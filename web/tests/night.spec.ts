@@ -177,9 +177,9 @@ test("one night through officer, crew and caretaker", async ({ browser }, info) 
   await phone.close();
 });
 
-test("role screens send other roles to Try a role", async ({ page }, info) => {
+test("role screens offer every team screen to anyone signed out", async ({ page }, info) => {
   await page.goto("/control");
-  await expect(page.getByRole("link", { name: "Try a role" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Try a role" })).toBeVisible();
   await page.goto("/about");
   await axe(page);
   await shot(page, "about", info.project.name);

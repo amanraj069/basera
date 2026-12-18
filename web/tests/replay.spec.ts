@@ -95,7 +95,7 @@ test("the home page plays the newest saved night, in English or Hindi", async ({
   // The headline is revealed word by word. Its accessible name is the whole line.
   const english = page.getByRole("heading", {
     level: 1,
-    name: /Find the free bed\s*before the cold finds them\./,
+    name: /Find the free bed\s*before the cold\s*finds them\./,
   });
   await expect(english).toBeVisible();
   // The playback ends on the saved outcome: a medical handoff never counts as sheltered.
@@ -117,7 +117,7 @@ test("the home page plays the newest saved night, in English or Hindi", async ({
   await page.getByTestId("lang-toggle").getByRole("button", { name: "हिंदी" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
   await expect(
-    page.getByRole("heading", { level: 1, name: /खाली बिस्तर ढूँढिए,\s*ठंड के पहुँचने से पहले।/ }),
+    page.getByRole("heading", { level: 1, name: /खाली बिस्तर ढूँढिए,\s*ठंड के पहुँचने\s*से पहले।/ }),
   ).toBeVisible();
   await expect(english).toHaveCount(0);
   await expect(tally).toHaveText("2 लोग अंदर। मेडिकल मदद 3, आश्रय में नहीं गिने गए।", {

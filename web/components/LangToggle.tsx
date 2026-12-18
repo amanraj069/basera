@@ -17,7 +17,7 @@ export function LangToggle({ onInk = false }: { onInk?: boolean }) {
     <div
       role="group"
       aria-label="Language"
-      className={`type-body-sm inline-flex rounded-[10px] border p-0.5 ${onInk ? "border-frame-line bg-ink-raised" : "border-line bg-surface-sunken"}`}
+      className={`type-label inline-grid h-8 w-[120px] grid-cols-2 rounded-control border p-0.5 max-[480px]:w-[84px] ${onInk ? "border-frame-line bg-white/[0.04]" : "border-line bg-surface-sunken"}`}
       data-testid="lang-toggle"
     >
       {OPTIONS.map((o) => {
@@ -30,11 +30,11 @@ export function LangToggle({ onInk = false }: { onInk?: boolean }) {
             aria-pressed={on}
             aria-label={o.name}
             onClick={() => setLang(o.id)}
-            className={`relative min-h-8 rounded-[8px] px-2.5 font-[500] transition-colors duration-200 ease-basera ${
+            className={`relative rounded-[6px] font-[500] transition-colors duration-150 ease-basera ${
               on
                 ? "text-text"
                 : onInk
-                  ? "text-on-ink-2 hover:text-on-ink"
+                  ? "text-on-frame-2 hover:text-on-frame"
                   : "text-text-2 hover:text-text"
             }`}
           >
@@ -42,7 +42,7 @@ export function LangToggle({ onInk = false }: { onInk?: boolean }) {
               <motion.span
                 layoutId={`lang-thumb-${id}`}
                 aria-hidden="true"
-                className="absolute inset-0 rounded-[8px] bg-surface shadow-[0_1px_2px_rgba(11,31,46,0.1)]"
+                className="absolute inset-0 rounded-[6px] bg-surface shadow-xs"
                 transition={{ type: "spring", stiffness: 500, damping: 38 }}
               />
             )}
