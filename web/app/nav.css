@@ -72,7 +72,8 @@ dialog.sheet[data-closing]::backdrop {
   }
   /* Team pages keep one reading width, centred in the space beside the menu.
      The control room map marks itself wide and keeps the full window. */
-  body:has([data-sidebar]) main:not([data-wide]) {
+  body:has([data-sidebar]) main:not([data-wide]),
+  body:has([data-sidebar]):not(:has(main[data-wide])) [data-topbar] {
     max-width: 1152px;
     margin-inline: auto;
   }

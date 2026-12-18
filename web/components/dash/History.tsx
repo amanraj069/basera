@@ -13,6 +13,7 @@ import { Arrow } from "../Arrow";
 import { T, W } from "../T";
 import { useLang } from "@/lib/lang";
 import { StatRow } from "./DashPage";
+import { Switcher } from "../Switcher";
 
 // How many saved nights a history page reads.
 const NIGHTS = 12;
@@ -78,6 +79,7 @@ const FIELD =
 // The ways a stop can end, as filter choices.
 const ENDS: Display[] = ["sheltered", "refused", "medical", "escalated"];
 type Order = "new" | "old" | "people";
+type End = Display | "";
 
 function Loading() {
   return (
@@ -167,12 +169,10 @@ function NightCard({ r, stops, lens }: { r: Replay; stops: ReplayStop[]; lens: L
                     )}
                   </span>
                 </span>
-                <span className="type-caption inline-flex items-center gap-2 whitespace-nowrap text-text">
-                  <span
-                    aria-hidden="true"
-                    className="size-2 rounded-full"
-                    style={{ background: d.tone }}
-                  />
+                <span
+                  className="type-caption font-[500] whitespace-nowrap"
+                  style={{ color: d.tone }}
+                >
                   <W w={d.w} />
                 </span>
               </li>
@@ -189,7 +189,7 @@ function NightCard({ r, stops, lens }: { r: Replay; stops: ReplayStop[]; lens: L
 export function History({ lens }: { lens: Lens }) {
   const { nights, error, retry } = useNights();
   const lang = useLang();
-  const [end, setEnd] = useState<Display | "">("");
+  const [end, setEnd] = useState<End>("");
   const [severity, setSeverity] = useState("");
   const [order, setOrder] = useState<Order>("new");
   if (error && !nights)
@@ -295,30 +295,16 @@ export function History({ lens }: { lens: Lens }) {
         role="group"
         aria-label={lang === "hi" ? "छाँटें और क्रम बदलें" : "Filter and sort"}
       >
-        <div className="flex flex-wrap gap-1 rounded-control bg-surface-sunken p-1">
-          {(["", ...ENDS] as (Display | "")[]).map((d) => (
-            <button
-              key={d || "all"}
-              type="button"
-              aria-pressed={end === d}
-              onClick={() => setEnd(d)}
-              className="type-caption inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-text-2 transition-[background-color,color,box-shadow] duration-150 hover:text-text aria-pressed:bg-surface aria-pressed:text-text aria-pressed:shadow-[0_0_0_1px_var(--line),var(--sh-xs)]"
-            >
-              {d ? (
-                <>
-                  <span
-                    aria-hidden="true"
-                    className="size-1.5 rounded-full"
-                    style={{ background: STATE[d].tone }}
-                  />
-                  <W w={STATE[d].w} />
-                </>
-              ) : (
-                <T en="All stops" hi="सभी स्टॉप" />
-              )}
-            </button>
-          ))}
-        </div>
+        <Switcher
+          size="sm"
+          label={lang === "hi" ? "स्टॉप का नतीजा" : "How the stop ended"}
+          value={end}
+          onChange={setEnd}
+          options={[
+            { value: "", label: <T en="All stops" hi="सभी स्टॉप" /> },
+            ...ENDS.map((d) => ({ value: d, label: <W w={STATE[d].w} /> })),
+          ]}
+        />
         <select
           value={severity}
           onChange={(e) => setSeverity(e.target.value)}
