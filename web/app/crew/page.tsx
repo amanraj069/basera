@@ -257,8 +257,9 @@ function Crew() {
       );
     if (!data.van || data.stops.length === 0)
       return (
-        <div className="mx-auto flex w-full max-w-[920px] flex-col gap-4">
+        <div className="flex w-full flex-1 flex-col gap-4">
           <SceneEmpty
+            fill
             scene="plan"
             title={<T en="No run yet tonight" hi="आज रात अभी कोई रन नहीं" />}
             points={[
@@ -384,12 +385,14 @@ function Crew() {
     );
   })();
 
-  const room = !sheet ? "pb-20" : tall ? "pb-20 max-lg:pb-[260px]" : "pb-20 max-lg:pb-40";
+  const room = !sheet ? "pb-6" : tall ? "pb-20 max-lg:pb-[260px]" : "pb-20 max-lg:pb-40";
   return (
     <>
       {demo && <DemoBanner />}
       <TopBar night={data?.night} role={<T fixed en="Crew" hi="क्रू" />} />
-      <main className={`${SHELL} flex flex-col gap-6 pt-6 ${room}`}>{body}</main>
+      <main className={`${SHELL} flex min-h-[calc(100dvh-56px)] flex-col gap-6 pt-6 ${room}`}>
+        {body}
+      </main>
       <RefusalReasons
         open={reasonsFor !== null}
         busy={busy}

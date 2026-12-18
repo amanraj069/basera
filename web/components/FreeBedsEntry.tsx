@@ -10,7 +10,7 @@ import { T } from "./T";
 import { FillBar, PANEL, SnowPoint } from "./field/Screen";
 
 const stepper =
-  "grid size-16 shrink-0 place-items-center rounded-control bg-surface shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-xs)] transition-[transform,background-color] duration-150 hover:bg-panel active:scale-[0.96] disabled:opacity-60";
+  "grid size-20 shrink-0 place-items-center rounded-control bg-surface shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-xs)] transition-[transform,background-color] duration-150 hover:bg-panel active:scale-[0.96] disabled:opacity-60";
 
 // Caretaker at 22:00: tonight's free beds, starting from the estimate.
 export function FreeBedsEntry({
@@ -32,11 +32,11 @@ export function FreeBedsEntry({
   const step = (d: number) => setN((v) => Math.min(max, Math.max(0, v + d)));
   return (
     <section
-      className={`${PANEL} mx-auto grid w-full max-w-[920px] overflow-hidden lg:grid-cols-[minmax(0,1fr)_320px]`}
+      className={`${PANEL} grid w-full flex-1 overflow-hidden lg:grid-cols-[minmax(0,1fr)_380px]`}
       data-testid="free-beds-entry"
     >
-      <div className="flex flex-col gap-5 p-6 max-sm:p-4">
-        <h2 className="type-title text-balance">
+      <div className="flex flex-col justify-center gap-6 p-10 max-lg:p-6 max-sm:p-4">
+        <h2 className="type-h2 font-[300] tracking-[-0.03em] text-balance max-sm:text-[26px]">
           <T en="How many beds are free tonight?" hi="आज रात कितने बिस्तर खाली हैं?" />
         </h2>
         <div className="flex items-center gap-3">
@@ -102,7 +102,7 @@ export function FreeBedsEntry({
         />
       </div>
       {/* What the number does once it is saved. */}
-      <ul className="flex flex-col gap-3 border-l border-line bg-panel p-6 max-lg:border-t max-lg:border-l-0 max-sm:p-4">
+      <ul className="flex flex-col justify-center gap-5 border-l border-line bg-panel p-8 max-lg:border-t max-lg:border-l-0 max-lg:p-6 max-sm:p-4">
         <SnowPoint>
           <T en="It starts at the estimate" hi="शुरुआत अनुमान से होती है" />
         </SnowPoint>

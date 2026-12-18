@@ -95,7 +95,10 @@ export function ReportMap({
     <div
       className={`relative overflow-hidden rounded-tile bg-surface-sunken shadow-[inset_0_0_0_1px_var(--line)] ${className}`}
     >
-      <div ref={box} className="h-full w-full" data-testid="report-map" />
+      {/* The map library sets its own position on the box, so the wrapper holds the size. */}
+      <div className="absolute inset-0">
+        <div ref={box} className="h-full w-full" data-testid="report-map" />
+      </div>
       {!ready && <MapLoadingChip />}
       {ready && (
         // The pin. Its tip is the bottom centre of the drawing, which sits on

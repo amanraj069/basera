@@ -27,7 +27,7 @@ export function ReportSent({
     <section
       data-testid="report-sent"
       aria-live="polite"
-      className="card grid min-h-[428px] place-items-center p-6 max-sm:min-h-0 max-sm:p-4"
+      className="card grid h-full min-h-[428px] place-items-center p-6 max-sm:min-h-0 max-sm:p-4"
     >
       <div className="flex w-full max-w-[420px] flex-col items-center text-center">
         <div className="aspect-[16/9] w-full max-w-[288px] overflow-hidden rounded-panel bg-brand-tint shadow-[var(--highlight),0_0_0_1px_var(--line)]">

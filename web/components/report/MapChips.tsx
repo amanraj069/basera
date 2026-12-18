@@ -6,7 +6,8 @@ export const MAP_CHIP =
   "type-caption inline-flex min-h-9 items-center gap-1.5 rounded-control bg-surface/90 px-2.5 text-text-2 shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-xs)] backdrop-blur-md";
 
 // One height for the map, its skeleton and its error box.
-export const MAP_HEIGHT = "h-[300px] max-sm:h-[240px]";
+// The map grows with the window, so the form reaches the bottom of the screen.
+export const MAP_HEIGHT = "min-h-[300px] flex-1 max-sm:min-h-[240px]";
 
 // Sits in the middle of the map area until the tiles arrive.
 export function MapLoadingChip() {
