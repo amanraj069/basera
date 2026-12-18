@@ -3,17 +3,25 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { ROLES, PASSERBY, useRoleOpener } from "./Roles";
-import { IconTile } from "./icons/Icon";
+import type { Words } from "@/lib/lang";
+import { Icon } from "./icons/Icon";
 import { Arrow } from "./Arrow";
 import { Spinner } from "./Buttons";
-import { Mark } from "./Mark";
-import { Snowflake } from "./Snowflake";
 import { T, W } from "./T";
-import { CONTAINER } from "./Page";
-import { ColdNight } from "./home/ColdNight";
+import { SignInScene } from "./SignInScene";
 
+// Keeps each half lined up with the 1200 container of the other pages.
+const EDGE_L = "pl-[max(24px,calc((100vw-1200px)/2+24px))]";
+const EDGE_R = "pr-[max(24px,calc((100vw-1200px)/2+24px))]";
 const ROW =
-  "group flex w-full items-center gap-4 rounded-panel bg-surface p-4 text-left shadow-[var(--highlight),0_0_0_1px_var(--line),var(--sh-xs)] transition-[box-shadow,transform,opacity] duration-150 hover:shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-md)] active:scale-[0.99]";
+  "group flex min-h-16 w-full items-center gap-4 px-1 py-4 text-left transition-[opacity,background-color] duration-150 hover:bg-surface-sunken/60";
+// Two words on what each role does, beside its name.
+const SHORT: Record<string, Words> = {
+  officer1: { en: "Runs the night", hi: "रात चलाते हैं" },
+  crew1: { en: "Drives to each stop", hi: "हर स्टॉप तक जाते हैं" },
+  caretaker1: { en: "Confirms each bed", hi: "हर बिस्तर पक्का करते हैं" },
+  volunteer1: { en: "Carries blankets", hi: "कंबल पहुँचाते हैं" },
+};
 
 // The sign in screen: the drawing on the left, the ready made accounts on
 // the right. Nothing to type.
@@ -22,59 +30,35 @@ export function SignInPanel({ note }: { note?: ReactNode }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   return (
-    <main className={`${CONTAINER} py-10 max-sm:py-6`}>
-      <div className="grid min-h-[560px] grid-cols-2 overflow-hidden rounded-[24px] bg-surface shadow-[var(--highlight),0_0_0_1px_var(--line),var(--sh-md)] max-lg:grid-cols-1">
-        <div className="relative flex flex-col justify-between bg-brand-tint p-10 max-lg:hidden">
-          <div className="flex items-center gap-2.5">
-            <Mark size={26} />
-            <span className="font-display text-[20px] font-[600] tracking-[-0.03em]">basera</span>
-          </div>
-          <ColdNight className="mx-auto w-full max-w-[400px]" />
-          <div>
-            <p className="type-title max-w-[14em]">
-              <T en="One warm bed, one cold night at a time." hi="एक ठंडी रात, एक गर्म बिस्तर।" />
-            </p>
-            <ul className="mt-4 flex flex-col gap-2">
-              {[
-                {
-                  en: "Ready made accounts, nothing to type",
-                  hi: "तैयार खाते, कुछ लिखना नहीं",
-                },
-                {
-                  en: "Every team screen runs on a simulated night",
-                  hi: "हर टीम स्क्रीन एक नकली रात पर चलती है",
-                },
-              ].map((w) => (
-                <li key={w.en} className="type-body-sm flex items-center gap-2.5 text-text-2">
-                  <span className="text-brand">
-                    <Snowflake size={16} />
-                  </span>
-                  <W w={w} />
-                </li>
-              ))}
-            </ul>
-          </div>
+    <main className="grid min-h-[calc(100dvh-65px)] grid-cols-2 max-lg:grid-cols-1">
+      {/* The left half of the window, edge to edge and full height. */}
+      <div
+        className={`relative flex flex-col justify-between gap-5 overflow-hidden bg-brand-tint py-8 pr-12 ${EDGE_L} max-lg:hidden`}
+      >
+        <div className="relative grid flex-1 place-items-center">
+          <SignInScene className="mx-auto h-auto max-h-[48dvh] w-full max-w-[600px]" />
         </div>
-        <div className="flex flex-col justify-center bg-surface-sunken/50 p-10 max-sm:p-5">
-          <p className="type-label text-text-3">
-            <T en="Team sign in" hi="टीम साइन इन" />
+        <div className="relative">
+          <p className="type-h2 max-w-[13em] font-[300] tracking-[-0.03em]">
+            <T en="One warm bed, one cold night at a time." hi="एक ठंडी रात, एक गर्म बिस्तर।" />
           </p>
-          <h1 className="type-h2 mt-2 font-[300] tracking-[-0.03em]">
+        </div>
+      </div>
+      <div
+        className={`flex flex-col justify-center bg-surface py-8 pl-16 ${EDGE_R} max-lg:px-6 max-lg:py-8 max-sm:px-4`}
+      >
+        <div className="w-full max-w-[520px] max-lg:mx-auto">
+          <h1 className="type-h2 font-[300] tracking-[-0.03em]">
             <T en="Pick your role" hi="अपनी भूमिका चुनें" />
           </h1>
-          <p className="type-body mt-3 max-w-[32em] text-text-2">
-            {note ?? (
-              <T
-                en="Each role opens its own screen with a ready made account. No sign up."
-                hi="हर भूमिका अपनी स्क्रीन तैयार खाते से खोलती है। साइन अप नहीं।"
-              />
-            )}
+          <p className="type-body mt-2 max-w-[32em] text-text-2">
+            {note ?? <T en="Ready made accounts. No sign up." hi="तैयार खाते। साइन अप नहीं।" />}
           </p>
           <div
             role="group"
             aria-label="Try a role"
             data-ready={ready}
-            className="mt-7 flex flex-col gap-3"
+            className="mt-8 flex flex-col border-y border-line [&>button+button]:border-t [&>button+button]:border-line"
           >
             {ROLES.map((r) => (
               <button
@@ -85,16 +69,18 @@ export function SignInPanel({ note }: { note?: ReactNode }) {
                 onClick={() => void open(r.user, r.to)}
                 className={`${ROW} ${busy && busy !== r.user ? "opacity-40" : ""}`}
               >
-                <IconTile name={r.icon} />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="type-heading">
-                    <W w={r.name} />
-                  </span>
-                  <span className="type-body-sm text-text-2">
-                    <W w={r.what} />
-                  </span>
+                <Icon
+                  name={r.icon}
+                  size={20}
+                  className="text-text-2 transition-colors group-hover:text-brand"
+                />
+                <span className="type-heading min-w-0 flex-1 font-[500]">
+                  <W w={r.name} />
                 </span>
-                <span className="text-text-3 transition-colors group-hover:text-text">
+                <span className="type-body-sm text-text-3 max-sm:hidden">
+                  <W w={SHORT[r.user] ?? r.what} />
+                </span>
+                <span className="text-text-3 transition-[color,transform] group-hover:translate-x-0.5 group-hover:text-text">
                   {busy === r.user ? <Spinner /> : <Arrow />}
                 </span>
               </button>

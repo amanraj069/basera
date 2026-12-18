@@ -13,6 +13,7 @@ import { ErrorState, Skeleton } from "@/components/States";
 import { CONTAINER } from "@/components/Page";
 import { CompactHead } from "@/components/public/Head";
 import { WarmGift } from "@/components/home/WarmGift";
+import { Icon } from "@/components/icons/Icon";
 import { BundleRow, NeedBar, PANEL, StockBanner } from "@/components/blankets/Parts";
 
 // The public board: what shelters asked for tonight, and where the spare
@@ -46,37 +47,33 @@ export default function BlanketsPage() {
               </SecondaryLink>
             </div>
           }
-          aside={
-            failed ? undefined : data ? (
-              <Totals data={data} />
-            ) : (
-              <Skeleton className="h-[136px] w-[368px] rounded-panel max-lg:w-full" />
-            )
-          }
+          aside={<WarmGift className="h-auto w-[300px] shrink-0 max-lg:hidden" />}
         />
-        <div className={CONTAINER}>
-          <div className="mt-7 grid grid-cols-[minmax(0,1fr)_368px] items-stretch gap-6 pb-20 max-lg:grid-cols-1">
-            {failed ? (
-              <div className="col-span-full">
-                <ErrorState>
-                  <T
-                    en="The board did not load. Basera tries again every 5 seconds."
-                    hi="बोर्ड लोड नहीं हुआ। बसेरा हर 5 सेकंड में फिर कोशिश करता है।"
-                  />
-                </ErrorState>
+        <div className={`${CONTAINER} mt-8 flex flex-col gap-6 pb-20`}>
+          {failed ? (
+            <ErrorState>
+              <T
+                en="The board did not load. Basera tries again every 5 seconds."
+                hi="बोर्ड लोड नहीं हुआ। बसेरा हर 5 सेकंड में फिर कोशिश करता है।"
+              />
+            </ErrorState>
+          ) : !data ? (
+            <>
+              <Skeleton className="h-[104px] rounded-panel" />
+              <Skeleton className="h-[160px] rounded-panel" />
+              <div className="grid grid-cols-3 gap-6 max-lg:grid-cols-1">
+                <Skeleton className="h-[240px] rounded-panel" />
+                <Skeleton className="h-[240px] rounded-panel" />
+                <Skeleton className="h-[240px] rounded-panel" />
               </div>
-            ) : !data ? (
-              <>
-                <Skeleton className="h-[420px] rounded-panel" />
-                <Skeleton className="h-[420px] rounded-panel" />
-              </>
-            ) : (
-              <>
-                <Needs data={data} />
-                <Points data={data} />
-              </>
-            )}
-          </div>
+            </>
+          ) : (
+            <>
+              <Totals data={data} />
+              <Needs data={data} />
+              <Points data={data} />
+            </>
+          )}
         </div>
       </main>
       <SiteFooter />
@@ -84,131 +81,167 @@ export default function BlanketsPage() {
   );
 }
 
-// The three numbers of the night. Each one is the sum of the bundles.
+// The numbers of the night in one strip. Each one is the sum of the bundles.
 function Totals({ data }: { data: Board }) {
-  const cell = (n: number, en: string, hi: string, source: { en: string; hi: string }) => (
-    <div className="flex min-w-0 flex-1 flex-col gap-1 px-5 py-4 max-sm:px-4">
-      <span className="num-lg" data-testid={`total-${en.toLowerCase().replace(/ /g, "-")}`}>
-        {n}
-      </span>
-      <span className="type-caption text-text-2">
-        <T en={en} hi={hi} />
-        <DataTag tag="LIVE" source={source} />
-      </span>
-    </div>
-  );
   const sum = { en: "The sum of the bundles in that state", hi: "उस हालत के बंडलों का जोड़" };
+  const cells = [
+    {
+      n: data.totals.waiting,
+      id: "waiting",
+      en: "Waiting at collection points",
+      hi: "संग्रह केंद्रों पर इंतज़ार में",
+    },
+    {
+      n: data.totals.onTheWay,
+      id: "on-the-way",
+      en: "On the way with volunteers",
+      hi: "स्वयंसेवकों के साथ रास्ते में",
+    },
+    {
+      n: data.totals.delivered,
+      id: "delivered-tonight",
+      en: "Delivered to shelters tonight",
+      hi: "आज रात रैन बसेरों तक पहुँचे",
+    },
+  ];
   return (
-    <div className={`${PANEL} w-[368px] shrink-0 max-lg:w-full`} data-testid="blanket-totals">
-      <div className="flex divide-x divide-line">
-        {cell(data.totals.waiting, "Waiting", "इंतज़ार में", sum)}
-        {cell(data.totals.onTheWay, "On the way", "रास्ते में", sum)}
-        {cell(data.totals.delivered, "Delivered tonight", "आज रात पहुँचे", sum)}
+    <section
+      aria-label="Tonight in numbers"
+      data-testid="blanket-totals"
+      className={`${PANEL} grid grid-cols-4 divide-x divide-line max-md:grid-cols-2 max-md:divide-x-0`}
+    >
+      {cells.map((c) => (
+        <div key={c.id} className="flex min-w-0 flex-col gap-1 px-6 py-5 max-sm:px-4 max-sm:py-4">
+          <span className="num-lg" data-testid={`total-${c.id}`}>
+            {c.n}
+          </span>
+          <span className="type-caption text-text-2">
+            <T en={c.en} hi={c.hi} />
+            <DataTag tag="LIVE" source={sum} />
+          </span>
+        </div>
+      ))}
+      <div className="flex min-w-0 flex-col gap-1 px-6 py-5 max-sm:px-4 max-sm:py-4">
+        <span className="num-lg">{data.handedOut.blankets}</span>
+        <span className="type-caption text-text-2">
+          <T en="Handed out on the street by van crews" hi="वैन क्रू ने सड़क पर बाँटे" />
+          <DataTag tag={data.handedOut.tag} source="Counted from tonight's reports" />
+        </span>
       </div>
-      <p className="type-caption border-t border-line px-5 py-3 text-text-3 max-sm:px-4">
-        <T
-          en={
-            <>
-              Van crews also handed out{" "}
-              <span className="text-text tabular-nums">{data.handedOut.blankets}</span> on the
-              street tonight.
-            </>
-          }
-          hi={
-            <>
-              वैन क्रू ने आज रात सड़क पर{" "}
-              <span className="text-text tabular-nums">{data.handedOut.blankets}</span> और बाँटे।
-            </>
-          }
-        />
-        <DataTag tag={data.handedOut.tag} source="Counted from tonight's reports" />
-      </p>
-    </div>
+    </section>
   );
 }
 
 function Needs({ data }: { data: Board }) {
   return (
-    <section
-      aria-labelledby="needs-label"
-      className={`${PANEL} flex min-w-0 flex-col overflow-hidden`}
-    >
-      <div className="flex min-h-11 items-center gap-3 border-b border-line px-5 py-2 max-sm:px-4">
+    <section aria-labelledby="needs-label" className={`${PANEL} overflow-hidden`}>
+      <div className="flex min-h-11 items-center gap-3 border-b border-line px-6 py-2 max-sm:px-4">
         <span className="live-dot size-1.5 shrink-0 rounded-full bg-sheltered" aria-hidden="true" />
         <h2 id="needs-label" className="type-label text-text-2">
           <T en="What shelters asked for tonight" hi="आज रात रैन बसेरों ने क्या माँगा" />
         </h2>
+        <span className="type-caption ml-auto text-text-3 max-sm:hidden">
+          <T
+            en="A shelter never receives more than its caretaker asked for"
+            hi="किसी रैन बसेरे को उसकी माँग से ज़्यादा कभी नहीं भेजा जाता"
+          />
+        </span>
       </div>
       {data.needs.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-10 text-center">
-          <WarmGift className="h-auto w-[240px]" />
-          <p className="type-body-sm max-w-[34em] text-text-2">
-            <T
-              en="No shelter has asked for blankets or jackets yet tonight. A caretaker sets the ask from the shelter screen, and it shows here straight away."
-              hi="आज रात अभी किसी रैन बसेरे ने कंबल या जैकेट नहीं माँगे। देखभालकर्ता अपनी स्क्रीन से माँग दर्ज करते हैं, और वह तुरंत यहाँ दिखती है।"
-            />
-          </p>
+        <div className="flex items-center gap-6 px-6 py-6 max-sm:flex-col max-sm:items-start max-sm:gap-3 max-sm:px-4">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-tint text-brand">
+            <Icon name="caretaker" size={24} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="type-heading">
+              <T en="No shelter has asked yet tonight" hi="आज रात अभी किसी रैन बसेरे ने नहीं माँगा" />
+            </p>
+            <p className="type-body-sm mt-1 max-w-[44em] text-text-2">
+              <T
+                en="A caretaker sets how many blankets and jackets the shelter needs, and the ask shows here within 5 seconds. Until then the bundles below wait at their collection points."
+                hi="देखभालकर्ता बताते हैं कि रैन बसेरे को कितने कंबल और जैकेट चाहिए, और माँग 5 सेकंड में यहाँ दिखती है। तब तक नीचे के बंडल अपने संग्रह केंद्रों पर इंतज़ार करते हैं।"
+              />
+            </p>
+          </div>
+          <SecondaryLink href="/shelter">
+            <T fixed en="Open the shelter screen" hi="रैन बसेरे की स्क्रीन खोलें" />
+            <Arrow />
+          </SecondaryLink>
         </div>
       ) : (
-        <ul className="flex flex-col" data-testid="needs">
+        <ul
+          className="grid grid-cols-2 max-lg:grid-cols-1 [&>li]:border-t-0 [&>li]:border-b [&>li]:border-line lg:[&>li:nth-child(odd)]:border-r"
+          data-testid="needs"
+        >
           {data.needs.map((n) => (
             <NeedBar key={`${n.code}-${n.item}`} need={n} />
           ))}
         </ul>
       )}
-      <p className="type-caption mt-auto border-t border-line px-5 py-3 text-text-3 max-sm:px-4">
-        <T
-          en="A shelter never receives more than its caretaker asked for."
-          hi="किसी रैन बसेरे को उसकी माँग से ज़्यादा कभी नहीं भेजा जाता।"
-        />
-      </p>
     </section>
   );
 }
 
 function Points({ data }: { data: Board }) {
   return (
-    <aside className="flex flex-col gap-4" aria-label="Collection points">
+    <section aria-labelledby="points-label" className="flex flex-col gap-3">
+      <h2 id="points-label" className="type-label px-1 text-text-2">
+        <T en="Collection points" hi="संग्रह केंद्र" />
+      </h2>
       {data.points.length === 0 ? (
-        <div className={`${PANEL} type-body-sm flex-1 p-5 text-text-2`}>
+        <div className={`${PANEL} type-body-sm p-6 text-text-2`}>
           <T
             en="No collection point is open yet. They show here once the stock is loaded."
             hi="अभी कोई संग्रह केंद्र खुला नहीं है। स्टॉक डलते ही वे यहाँ दिखेंगे।"
           />
         </div>
       ) : (
-        data.points.map((p) => (
-          <section key={p.id} className={`${PANEL} overflow-hidden`} data-testid="point">
-            <div className="px-5 py-4 max-sm:px-4">
-              <p className="type-label text-text-3">
-                <T en="Collection point" hi="संग्रह केंद्र" />
-                <DataTag
-                  tag={p.tag}
-                  source={{
-                    en: "A simulated collection point at a public place",
-                    hi: "एक सार्वजनिक जगह पर सिम्युलेटेड संग्रह केंद्र",
-                  }}
-                />
-              </p>
-              <h2 className="type-heading mt-1">
-                <T en={p.name} hi={p.nameHi} />
-              </h2>
-              <p className="type-caption mt-0.5 text-text-2">{p.landmark}</p>
-            </div>
-            {p.bundles.length === 0 ? (
-              <p className="type-caption border-t border-line px-5 py-3 text-text-3 max-sm:px-4">
-                <T en="Nothing here right now." hi="अभी यहाँ कुछ नहीं है।" />
-              </p>
-            ) : (
-              <ul>
-                {p.bundles.map((b) => (
-                  <BundleRow key={b.id} bundle={b} />
-                ))}
-              </ul>
-            )}
-          </section>
-        ))
+        <div className="grid grid-cols-3 items-stretch gap-6 max-lg:grid-cols-1">
+          {data.points.map((p) => {
+            const waiting = p.bundles
+              .filter((b) => b.status === "AVAILABLE")
+              .reduce((n, b) => n + b.size, 0);
+            return (
+              <section
+                key={p.id}
+                className={`${PANEL} flex flex-col overflow-hidden`}
+                data-testid="point"
+              >
+                <div className="flex items-start justify-between gap-3 px-5 py-4 max-sm:px-4">
+                  <div className="min-w-0">
+                    <h3 className="type-heading">
+                      <T en={p.name} hi={p.nameHi} />
+                      <DataTag
+                        tag={p.tag}
+                        source={{
+                          en: "A simulated collection point at a public place",
+                          hi: "एक सार्वजनिक जगह पर सिम्युलेटेड संग्रह केंद्र",
+                        }}
+                      />
+                    </h3>
+                    <p className="type-caption mt-0.5 text-text-2">{p.landmark}</p>
+                  </div>
+                  <span className="type-caption shrink-0 rounded-full bg-surface-sunken px-2.5 py-1 whitespace-nowrap text-text-2 shadow-[0_0_0_1px_var(--line)]">
+                    <span className="text-text tabular-nums">{waiting}</span>{" "}
+                    <T en="waiting" hi="इंतज़ार में" />
+                  </span>
+                </div>
+                {p.bundles.length === 0 ? (
+                  <p className="type-caption flex-1 border-t border-line px-5 py-4 text-text-3 max-sm:px-4">
+                    <T en="Nothing here right now." hi="अभी यहाँ कुछ नहीं है।" />
+                  </p>
+                ) : (
+                  <ul className="flex-1">
+                    {p.bundles.map((b) => (
+                      <BundleRow key={b.id} bundle={b} />
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+        </div>
       )}
-    </aside>
+    </section>
   );
 }
