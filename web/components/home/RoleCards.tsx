@@ -123,3 +123,56 @@ export function RoleCards() {
     </>
   );
 }
+
+// The same three team screens as small links, for the closing panel.
+export function RoleLinks() {
+  const router = useRouter();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  async function open(user: string, to: string) {
+    setFailed(false);
+    setBusy(user);
+    try {
+      await signInAs(user);
+      router.push(to);
+    } catch {
+      setFailed(true);
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <p className="type-body-sm text-on-frame-2">
+        <T en="Or open a team screen, no sign up" hi="या कोई टीम स्क्रीन खोलिए, बिना साइन अप" />
+      </p>
+      <div className="flex flex-wrap justify-center gap-2">
+        {ROLES.map((r) => (
+          <button
+            key={r.user}
+            type="button"
+            disabled={busy !== null}
+            onClick={() => void open(r.user, r.to)}
+            className="group type-body-sm inline-flex min-h-9 items-center gap-1.5 rounded-full border border-frame-line bg-[rgba(255,255,255,0.04)] px-3.5 font-[500] text-on-frame transition-[background-color,border-color,transform] duration-150 hover:border-[rgba(255,255,255,0.24)] hover:bg-[rgba(255,255,255,0.08)] active:scale-[0.97] disabled:opacity-60"
+          >
+            {busy === r.user ? (
+              <T en="Signing in" hi="साइन इन हो रहा है" />
+            ) : (
+              <T en={r.name.en} hi={r.name.hi} />
+            )}
+            <Arrow />
+          </button>
+        ))}
+      </div>
+      {failed && (
+        <p role="alert" className="type-body-sm text-on-frame-2">
+          <T
+            en="Sign in did not work. The accounts may be offline. Try again in a minute."
+            hi="साइन इन नहीं हुआ। खाते शायद बंद हैं। एक मिनट बाद फिर कोशिश करें।"
+          />
+        </p>
+      )}
+    </div>
+  );
+}

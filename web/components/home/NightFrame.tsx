@@ -12,11 +12,13 @@ export function NightFrame({
   id,
   outer = "",
   hero = false,
+  horizon = true,
 }: {
   children: ReactNode;
   id?: string;
   outer?: string;
   hero?: boolean;
+  horizon?: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
   const still = useReducedMotion();
@@ -44,14 +46,24 @@ export function NightFrame({
         </motion.div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_48%_42%_at_50%_42%,rgba(6,11,16,0.82),transparent)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_-8%,rgba(120,180,222,0.22),transparent_70%)]"
         />
-        <motion.div
-          className="pointer-events-none absolute inset-x-0 -bottom-16 top-0"
-          style={still ? undefined : { y: horizonY }}
-        >
-          <Horizon />
-        </motion.div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)] bg-[linear-gradient(rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:56px_56px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_48%_42%_at_50%_45%,rgba(6,11,16,0.7),transparent)]"
+        />
+        {horizon && (
+          <motion.div
+            className="pointer-events-none absolute inset-x-0 -bottom-16 top-0"
+            style={still ? undefined : { y: horizonY }}
+          >
+            <Horizon />
+          </motion.div>
+        )}
         <motion.div
           className="relative"
           style={still ? undefined : { y: wordsY, opacity: wordsOpacity }}

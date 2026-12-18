@@ -8,10 +8,10 @@ export type FlowStep = { name: Words; what: Words; next: Words };
 
 // The night's state machine as one line of steps. A token walks the line on
 // a slow loop, the way a task token moves through the run.
-export function Workflow({ steps }: { steps: FlowStep[] }) {
+export function Workflow({ steps, compact = false }: { steps: FlowStep[]; compact?: boolean }) {
   const still = useReducedMotion();
   return (
-    <div className="relative mt-12">
+    <div className={`relative ${compact ? "" : "mt-12"}`}>
       <div
         aria-hidden="true"
         className="absolute top-[15px] right-[6%] left-[6%] h-px bg-frame-line max-lg:hidden"
@@ -45,12 +45,16 @@ export function Workflow({ steps }: { steps: FlowStep[] }) {
             <p className="type-body-sm mt-3 font-[600] text-on-frame">
               <T en={s.name.en} hi={s.name.hi} />
             </p>
-            <p className="mt-1 text-[12.5px] leading-[18px] text-on-frame-2">
-              <T en={s.what.en} hi={s.what.hi} />
-            </p>
-            <p className="mt-2 rounded-[6px] border border-frame-line bg-[rgba(255,255,255,0.03)] px-2 py-1 text-[12px] leading-[16px] text-on-frame">
-              <T en={s.next.en} hi={s.next.hi} />
-            </p>
+            {!compact && (
+              <>
+                <p className="mt-1 text-[12.5px] leading-[18px] text-on-frame-2">
+                  <T en={s.what.en} hi={s.what.hi} />
+                </p>
+                <p className="mt-2 rounded-[6px] border border-frame-line bg-[rgba(255,255,255,0.03)] px-2 py-1 text-[12px] leading-[16px] text-on-frame">
+                  <T en={s.next.en} hi={s.next.hi} />
+                </p>
+              </>
+            )}
           </motion.li>
         ))}
       </ol>

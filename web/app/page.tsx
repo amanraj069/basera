@@ -6,19 +6,17 @@ import { DataTag } from "@/components/DataTag";
 import { Mark } from "@/components/Mark";
 import { T } from "@/components/T";
 import { Arrow } from "@/components/Arrow";
-import { Count } from "@/components/Count";
 import { Reveal } from "@/components/Reveal";
-import { Spotlight } from "@/components/Spotlight";
 import { CONTAINER } from "@/components/Page";
 import { ShelterMap } from "@/components/home/ShelterMap";
 import { ReplayCard } from "@/components/home/ReplayCard";
-import { RoleCards } from "@/components/home/RoleCards";
+import { RoleLinks } from "@/components/home/RoleCards";
 import { Headline } from "@/components/home/Headline";
 import { NightFrame } from "@/components/home/NightFrame";
-import { Drift, TiltIn } from "@/components/home/Depth";
+import { TiltIn } from "@/components/home/Depth";
 import { SourcesLoop } from "@/components/home/SourcesLoop";
 import { Workflow as WorkflowSteps } from "@/components/home/Workflow";
-import { BriefingVisual, CountVisual, PinVisual, TimeoutVisual } from "@/components/home/Visuals";
+import { BriefingMock, CaretakerMock, KeptList, ReportMock, Stage } from "@/components/home/Mocks";
 import { BED_COUNT, SHELTER_COUNT } from "@/lib/shelter-map";
 
 // The front door: what Basera does, the product running, and how to try it.
@@ -30,8 +28,6 @@ export default function Home() {
         <Hero />
         <Product />
         <Features />
-        <Workflow />
-        <Trust />
         <Closing />
       </main>
       <SiteFooter />
@@ -39,52 +35,19 @@ export default function Home() {
   );
 }
 
-const Wrap = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <div className={`${CONTAINER} ${className}`}>{children}</div>
-);
-
 const onFrame =
   "group inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-5 py-3 type-body font-[500] transition-[background-color,border-color,box-shadow,transform] duration-[160ms] ease-basera active:scale-[0.97]";
 const frameMain = `${onFrame} bg-on-frame text-frame hover:bg-white hover:shadow-[0_0_0_4px_rgba(191,224,245,0.18),0_8px_30px_-6px_rgba(140,192,224,0.45)]`;
 const frameGhost = `${onFrame} border border-frame-line bg-[rgba(255,255,255,0.04)] text-on-frame hover:border-[rgba(255,255,255,0.24)] hover:bg-[rgba(255,255,255,0.08)]`;
 
-function SectionHead({
-  id,
-  eyebrow,
-  title,
-  sub,
-  align = "center",
-}: {
-  id: string;
-  eyebrow: ReactNode;
-  title: ReactNode;
-  sub?: ReactNode;
-  align?: "center" | "left";
-}) {
-  const centre = align === "center";
-  return (
-    <Reveal className={centre ? "mx-auto max-w-[720px] text-center" : "max-w-[620px]"}>
-      <p className="eyebrow">{eyebrow}</p>
-      <h2 id={id} className="type-h2 text-gradient mt-4 pb-1">
-        {title}
-      </h2>
-      {sub && (
-        <p className={`type-lead mt-3 max-w-[34em] text-text-2 ${centre ? "mx-auto" : ""}`}>
-          {sub}
-        </p>
-      )}
-    </Reveal>
-  );
-}
-
 const REAL_SOURCE = "Every shelter on the Delhi shelter board's public pages, saved by the harvest";
 
 function Hero() {
   return (
-    <NightFrame outer="pt-3" hero>
-      <div className="mx-auto flex max-w-[1000px] flex-col items-center px-6 pt-16 pb-[150px] text-center max-sm:px-4 max-sm:pt-12 max-sm:pb-[110px]">
+    <NightFrame outer="pt-3" hero horizon={false}>
+      <div className="mx-auto flex max-w-[1000px] flex-col items-center px-6 pt-16 pb-[260px] text-center max-sm:px-4 max-sm:pt-12 max-sm:pb-[200px]">
         <Link
-          href="/#workflow"
+          href="/#how"
           className="group type-body-sm mb-8 inline-flex items-center gap-2 rounded-full border border-frame-line bg-[rgba(255,255,255,0.04)] py-1 pr-3 pl-1 text-on-frame-2 transition-colors duration-200 hover:border-[rgba(255,255,255,0.24)] hover:text-on-frame"
         >
           <span className="rounded-full bg-[rgba(140,192,224,0.16)] px-2 py-0.5 font-[500] text-[#bfe0f5]">
@@ -109,54 +72,17 @@ function Hero() {
             <T en="Watch a night replay" hi="एक रात का रीप्ले देखें" />
           </Link>
         </div>
-        <dl className="mt-12 grid w-full max-w-[680px] grid-cols-3 overflow-hidden rounded-panel border border-frame-line bg-[rgba(255,255,255,0.03)] backdrop-blur-[2px]">
-          <HeroStat
-            value={<Count to={SHELTER_COUNT} />}
-            label={<T en="night shelters" hi="रैन बसेरे" />}
-            tag={<DataTag tag="REAL" source={REAL_SOURCE} />}
-          />
-          <HeroStat
-            value={<Count to={BED_COUNT} />}
-            label={<T en="beds across Delhi" hi="दिल्ली भर में बिस्तर" />}
-            tag={<DataTag tag="REAL" source={REAL_SOURCE} />}
-          />
-          <HeroStat value="0" label={<T en="photos or names kept" hi="फ़ोटो या नाम रखे गए" />} />
-        </dl>
       </div>
     </NightFrame>
   );
 }
 
-function HeroStat({ value, label, tag }: { value: ReactNode; label: ReactNode; tag?: ReactNode }) {
-  return (
-    <div className="flex flex-col items-center gap-1 border-frame-line px-4 py-4 not-last:border-r max-sm:px-2 max-sm:py-3">
-      <dd className="order-1 font-mono text-[28px] leading-9 max-sm:text-[20px] max-sm:leading-7 font-[500] tracking-[-0.03em] text-on-frame">
-        {value}
-      </dd>
-      <dt className="type-body-sm order-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-on-frame-2 max-sm:text-[12px]">
-        {label}
-        {tag}
-      </dt>
-    </div>
-  );
-}
-
+// The latest saved night, rising out of the hero.
 function Product() {
   return (
-    <Wrap className="pt-24 max-sm:pt-16">
-      <SectionHead
-        id="product-title"
-        eyebrow={<T en="Control room" hi="कंट्रोल रूम" />}
-        title={<T en="Every stop, every wait, every bed." hi="हर स्टॉप, हर इंतज़ार, हर बिस्तर।" />}
-        sub={
-          <T
-            en="The latest saved night, played back from its own events."
-            hi="सबसे नई सेव की गई रात, उसकी अपनी घटनाओं से दोबारा चलती हुई।"
-          />
-        }
-      />
+    <div className={`${CONTAINER} relative z-10 -mt-[200px] max-sm:-mt-[150px]`}>
       <TiltIn>
-        <div className="card mt-10 overflow-hidden shadow-float">
+        <div className="card overflow-hidden shadow-[var(--highlight),0_40px_80px_-30px_rgba(4,8,11,0.55)]">
           <div className="flex h-11 items-center gap-2.5 border-b border-line bg-panel px-4">
             <Mark size={18} />
             <span className="type-body-sm font-[600]">basera</span>
@@ -199,96 +125,48 @@ function Product() {
                   }
                 />
               </p>
-              <div className="mx-auto max-w-[360px] px-6">
+              <div className="mx-auto max-w-[340px] px-6">
                 <ShelterMap />
               </div>
             </figure>
           </div>
         </div>
       </TiltIn>
-      <div className="mt-10 text-center">
-        <p className="type-body-sm text-text-2">
+      <div className="mt-14 text-center">
+        <p className="type-body-sm text-text-3">
           <T en="Built on real public data and AWS" hi="असली सार्वजनिक आँकड़ों और AWS पर बना" />
         </p>
         <div className="mt-4">
           <SourcesLoop />
         </div>
       </div>
-    </Wrap>
+    </div>
   );
 }
 
-const FEATURES = [
-  {
-    visual: <PinVisual />,
-    title: { en: "Share a pin, not a photo", hi: "पिन भेजिए, फ़ोटो नहीं" },
-    body: {
-      en: "Pins near each other become one stop, sent to the nearest free bed by drive time.",
-      hi: "पास पास के पिन एक स्टॉप बनते हैं, जो गाड़ी के समय से सबसे पास खाली बिस्तर पर भेजा जाता है।",
-    },
-  },
-  {
-    visual: <TimeoutVisual />,
-    title: { en: "Silence never stalls the night", hi: "चुप्पी से रात नहीं रुकती" },
-    body: {
-      en: "Every wait has a timeout. No answer reroutes the van, two misses email the officer.",
-      hi: "हर इंतज़ार की समय सीमा है। जवाब नहीं तो वैन आगे, दो बार चूके तो अफ़सर को ईमेल।",
-    },
-  },
-  {
-    visual: <BriefingVisual />,
-    title: { en: "A Hindi briefing, checked by code", hi: "हिंदी ब्रीफ़िंग, कोड से जाँची हुई" },
-    body: {
-      en: "Nova Micro writes it and Polly reads it aloud. One wrong number and a fixed template plays.",
-      hi: "Nova Micro लिखता है, Polly सुनाता है। एक भी संख्या गलत हो तो तय टेम्पलेट चलता है।",
-    },
-  },
-  {
-    visual: <CountVisual />,
-    title: { en: "One tap means one bed", hi: "एक टैप, एक बिस्तर" },
-    body: {
-      en: "Picked up is not sheltered. Only the caretaker's tap counts, and a medical handoff never does.",
-      hi: "गाड़ी में बैठना आश्रय नहीं। सिर्फ़ देखभालकर्ता का टैप गिना जाता है, मेडिकल मदद कभी नहीं।",
-    },
-  },
-];
-
-function Features() {
+function Cell({
+  stage,
+  title,
+  body,
+  className = "",
+  delay = 0,
+}: {
+  stage: ReactNode;
+  title: ReactNode;
+  body: ReactNode;
+  className?: string;
+  delay?: number;
+}) {
   return (
-    <Wrap className="pt-28 max-sm:pt-20">
-      <section id="how" aria-labelledby="how-title" className="scroll-mt-20">
-        <SectionHead
-          id="how-title"
-          eyebrow={<T en="How it works" hi="कैसे काम करता है" />}
-          title={<T en="Everything one night needs." hi="एक रात के लिए जो चाहिए, सब।" />}
-        />
-        <div className="mt-10 grid grid-cols-2 gap-3 max-md:grid-cols-1">
-          {FEATURES.map((f, i) => (
-            <Reveal key={f.title.en} delay={(i % 2) * 0.06}>
-              <article className="card lift group flex h-full flex-col overflow-hidden">
-                <div className="relative border-b border-line bg-panel px-6 pt-6 pb-4">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 [background-image:radial-gradient(var(--line-strong)_1px,transparent_1px)] [background-size:16px_16px] opacity-50"
-                  />
-                  <Drift distance={10} className="relative">
-                    {f.visual}
-                  </Drift>
-                </div>
-                <div className="p-6">
-                  <h3 className="text-[18px] leading-6 font-[600] tracking-[-0.02em]">
-                    <T en={f.title.en} hi={f.title.hi} />
-                  </h3>
-                  <p className="type-body-sm mt-1.5 text-text-2">
-                    <T en={f.body.en} hi={f.body.hi} />
-                  </p>
-                </div>
-              </article>
-            </Reveal>
-          ))}
+    <Reveal delay={delay} className={className}>
+      <article className="card lift flex h-full flex-col overflow-hidden">
+        <Stage>{stage}</Stage>
+        <div className="p-6">
+          <h3 className="text-[17px] leading-6 font-[600] tracking-[-0.02em]">{title}</h3>
+          <p className="type-body-sm mt-1 max-w-[46ch] text-text-2">{body}</p>
         </div>
-      </section>
-    </Wrap>
+      </article>
+    </Reveal>
   );
 }
 
@@ -353,151 +231,114 @@ const FLOW = [
   },
 ];
 
-function Workflow() {
+function Features() {
   return (
-    <div className="pt-28 max-sm:pt-20">
-      <NightFrame id="workflow">
-        <section
-          aria-labelledby="flow-title"
-          className="px-12 pt-16 pb-28 max-md:px-6 max-md:pt-12"
-        >
-          <div className="mx-auto max-w-[1100px]">
-            <Reveal className="flex flex-wrap items-end gap-x-12 gap-y-4">
-              <div className="flex-[1_1_420px]">
-                <p className="eyebrow text-on-frame-2!">
-                  <T en="The workflow" hi="वर्कफ़्लो" />
-                </p>
-                <h2 id="flow-title" className="type-h2 text-gradient-frame mt-4 pb-1">
-                  <T en="One night is one Step Functions run." hi="एक रात, एक Step Functions रन।" />
-                </h2>
-              </div>
-              <p className="flex-[1_1_320px] text-on-frame-2">
-                <T
-                  en="Every wait for a person has a timeout, and every timeout has a next move. Nothing waits forever and nobody is dropped."
-                  hi="किसी व्यक्ति के हर इंतज़ार की समय सीमा है, और हर समय सीमा का अगला कदम। कुछ भी हमेशा नहीं रुकता और कोई छूटता नहीं।"
-                />
-              </p>
-            </Reveal>
-            <WorkflowSteps steps={FLOW} />
-            <div className="type-body-sm mt-8 flex flex-wrap justify-between gap-x-6 gap-y-3 text-on-frame-2">
-              <p>
-                <T
-                  en="Drawn from the state machine in infra, region ap-south-1."
-                  hi="infra की स्टेट मशीन से बना, क्षेत्र ap-south-1।"
-                />
-              </p>
-              <a
-                href="https://github.com/amanraj069/basera"
-                className="group inline-flex items-center gap-1.5 rounded-control font-[500] text-on-frame"
-              >
-                <T en="Read the code on GitHub" hi="GitHub पर कोड पढ़ें" />
-                <Arrow />
-              </a>
-            </div>
-          </div>
-        </section>
-      </NightFrame>
-    </div>
-  );
-}
-
-const PRIVACY = [
-  {
-    t: { en: "Nobody moves without a yes", hi: "हाँ के बिना कोई नहीं ले जाया जाता" },
-    b: {
-      en: "A no is recorded with a reason, and the crew still leaves a blanket.",
-      hi: "ना को वजह के साथ दर्ज किया जाता है, और क्रू फिर भी कंबल छोड़ता है।",
-    },
-  },
-  {
-    t: { en: "No photos, no names", hi: "कोई फ़ोटो नहीं, कोई नाम नहीं" },
-    b: {
-      en: "No phone numbers either. Not for people on the street, not for caretakers.",
-      hi: "कोई फ़ोन नंबर भी नहीं। न सड़क पर रहने वालों का, न देखभालकर्ताओं का।",
-    },
-  },
-  {
-    t: { en: "Gone in 48 hours", hi: "48 घंटे में मिट जाता है" },
-    b: {
-      en: "The exact spot goes to one crew. Everyone else sees it rounded to about 1 km.",
-      hi: "सही जगह सिर्फ़ एक क्रू को दिखती है। बाकी सबको लगभग 1 किलोमीटर तक गोल की हुई।",
-    },
-  },
-  {
-    t: { en: "No invented numbers", hi: "कोई गढ़ी हुई संख्या नहीं" },
-    b: {
-      en: "Every figure says where it came from: real, live, estimate or simulated.",
-      hi: "हर आँकड़ा बताता है कि वह कहाँ से आया: असली, लाइव, अनुमान या सिम्युलेटेड।",
-    },
-  },
-];
-
-function Trust() {
-  return (
-    <Wrap className="pt-28 max-sm:pt-20">
-      <section id="privacy" aria-labelledby="privacy-title" className="scroll-mt-20">
-        <div className="grid grid-cols-[0.9fr_1.1fr] items-start gap-12 max-lg:grid-cols-1 max-lg:gap-8">
-          <SectionHead
-            id="privacy-title"
-            align="left"
-            eyebrow={<T en="Privacy" hi="निजता" />}
-            title={
-              <T en="They never agreed to be on a map." hi="उन्होंने नक्शे पर आने की हामी कभी नहीं भरी।" />
-            }
-            sub={
-              <T
-                en="So Basera keeps almost nothing, and lets it go fast."
-                hi="इसलिए बसेरा लगभग कुछ नहीं रखता, और जल्दी मिटा देता है।"
-              />
-            }
-          />
-          <Reveal delay={0.05} className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-            {PRIVACY.map((p, i) => (
-              <Spotlight key={p.t.en}>
-                <div className="flex h-full flex-col p-5">
-                  <p className="type-mono text-[12px] text-text-3">
-                    {String(i + 1).padStart(2, "0")}
-                  </p>
-                  <h3 className="mt-5 text-[16px] leading-[22px] font-[600] tracking-[-0.015em]">
-                    <T en={p.t.en} hi={p.t.hi} />
-                  </h3>
-                  <p className="type-body-sm mt-1.5 text-text-2">
-                    <T en={p.b.en} hi={p.b.hi} />
-                  </p>
-                </div>
-              </Spotlight>
-            ))}
-          </Reveal>
+    <section
+      id="how"
+      aria-labelledby="how-title"
+      className={`${CONTAINER} scroll-mt-20 pt-24 max-sm:pt-16`}
+    >
+      <Reveal className="flex flex-wrap items-end justify-between gap-x-12 gap-y-4">
+        <div className="max-w-[560px]">
+          <p className="eyebrow">
+            <T en="How it works" hi="कैसे काम करता है" />
+          </p>
+          <h2 id="how-title" className="type-h2 text-gradient mt-4 pb-1">
+            <T en="Everything one night needs." hi="एक रात के लिए जो चाहिए, सब।" />
+          </h2>
         </div>
-      </section>
-      <section aria-labelledby="try-title" className="pt-28 max-sm:pt-20">
-        <SectionHead
-          id="try-title"
-          eyebrow={<T en="Try it" hi="आज़माइए" />}
-          title={<T en="Open any screen." hi="कोई भी स्क्रीन खोलिए।" />}
-          sub={
+        <p className="max-w-[400px] text-text-2">
+          <T
+            en="Code decides every number. Every wait has a timeout. Nobody counts as sheltered until a caretaker says so."
+            hi="हर संख्या कोड तय करता है। हर इंतज़ार की समय सीमा है। देखभालकर्ता की हाँ से पहले कोई आश्रय में नहीं गिना जाता।"
+          />
+        </p>
+      </Reveal>
+
+      <div className="mt-10 grid grid-cols-3 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
+        <Cell
+          stage={<ReportMock />}
+          title={<T en="Share a pin, not a photo" hi="पिन भेजिए, फ़ोटो नहीं" />}
+          body={
             <T
-              en="Each role opens with a ready made account. Nothing to type."
-              hi="हर भूमिका एक तैयार खाते से खुलती है। कुछ टाइप नहीं करना।"
+              en="A spot, a head count and a landmark. Nearby pins become one stop for the nearest free bed."
+              hi="जगह, लोगों की गिनती और एक निशानी। पास पास के पिन सबसे पास खाली बिस्तर के लिए एक स्टॉप बनते हैं।"
             />
           }
         />
-        <Reveal
-          delay={0.05}
-          className="mt-10 grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-sm:grid-cols-1"
-        >
-          <RoleCards />
+        <Cell
+          className="col-span-2 max-lg:col-span-1"
+          delay={0.06}
+          stage={<CaretakerMock />}
+          title={<T en="One tap means one bed" hi="एक टैप, एक बिस्तर" />}
+          body={
+            <T
+              en="Picked up is not sheltered. Only the caretaker's tap counts. Silence reroutes the van, then emails the officer."
+              hi="गाड़ी में बैठना आश्रय नहीं। सिर्फ़ देखभालकर्ता का टैप गिना जाता है। चुप्पी पर वैन आगे जाती है, फिर अफ़सर को ईमेल।"
+            />
+          }
+        />
+        <Cell
+          className="col-span-2 max-lg:col-span-1"
+          stage={<BriefingMock />}
+          title={<T en="A Hindi briefing, checked by code" hi="हिंदी ब्रीफ़िंग, कोड से जाँची हुई" />}
+          body={
+            <T
+              en="Nova Micro writes it and Polly reads it aloud. If one number differs from the plan, a fixed template plays instead."
+              hi="Nova Micro लिखता है, Polly सुनाता है। अगर एक भी संख्या योजना से अलग हो, तो तय टेम्पलेट चलता है।"
+            />
+          }
+        />
+        <Reveal delay={0.06}>
+          <article id="privacy" className="card lift flex h-full scroll-mt-24 flex-col p-6">
+            <p className="eyebrow">
+              <T en="Privacy" hi="निजता" />
+            </p>
+            <h3 className="mt-3 text-[17px] leading-6 font-[600] tracking-[-0.02em]">
+              <T en="They never agreed to be on a map." hi="उन्होंने नक्शे पर आने की हामी कभी नहीं भरी।" />
+            </h3>
+            <p className="type-body-sm mt-1 mb-5 text-text-2">
+              <T en="So Basera keeps almost nothing." hi="इसलिए बसेरा लगभग कुछ नहीं रखता।" />
+            </p>
+            <KeptList />
+          </article>
         </Reveal>
-      </section>
-    </Wrap>
+        <Reveal className="col-span-3 max-lg:col-span-2 max-md:col-span-1">
+          <article className="relative overflow-hidden rounded-panel border border-frame-line bg-frame p-8 text-on-frame max-sm:p-6">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_50%_80%_at_100%_0%,rgba(120,180,222,0.16),transparent_70%)]"
+            />
+            <div className="relative grid grid-cols-[minmax(0,320px)_minmax(0,1fr)] items-center gap-10 max-lg:grid-cols-1 max-lg:gap-8">
+              <div>
+                <p className="eyebrow text-on-frame-2!">
+                  <T en="The workflow" hi="वर्कफ़्लो" />
+                </p>
+                <h3 className="mt-3 text-[22px] leading-7 font-[600] tracking-[-0.025em]">
+                  <T en="One night is one Step Functions run." hi="एक रात, एक Step Functions रन।" />
+                </h3>
+                <a
+                  href="https://github.com/amanraj069/basera"
+                  className="group type-body-sm mt-4 inline-flex items-center gap-1.5 rounded-control font-[500] text-on-frame-2 transition-colors hover:text-on-frame"
+                >
+                  <T en="Read the state machine" hi="स्टेट मशीन पढ़ें" />
+                  <Arrow />
+                </a>
+              </div>
+              <WorkflowSteps steps={FLOW} compact />
+            </div>
+          </article>
+        </Reveal>
+      </div>
+    </section>
   );
 }
 
 function Closing() {
   return (
-    <div className="pt-28 pb-4 max-sm:pt-20">
+    <div className="pt-24 pb-4 max-sm:pt-16">
       <NightFrame>
-        <div className="mx-auto flex max-w-[760px] flex-col items-center px-6 pt-20 pb-[150px] text-center max-sm:pt-14 max-sm:pb-[110px]">
+        <div className="mx-auto flex max-w-[760px] flex-col items-center px-6 pt-20 pb-[140px] text-center max-sm:pt-14 max-sm:pb-[110px]">
           <h2 className="type-h2 text-gradient-frame pb-1">
             <T en="Seen someone sleeping outside tonight?" hi="आज रात किसी को बाहर सोते देखा?" />
           </h2>
@@ -515,6 +356,9 @@ function Closing() {
             <Link href="/night" className={frameGhost}>
               <T en="Watch a night replay" hi="एक रात का रीप्ले देखें" />
             </Link>
+          </div>
+          <div className="mt-10 w-full border-t border-frame-line pt-8">
+            <RoleLinks />
           </div>
         </div>
       </NightFrame>

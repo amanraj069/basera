@@ -9,14 +9,14 @@ export function Snow() {
       <PixelSnow
         color="#dceaf5"
         variant="round"
-        density={0.22}
-        speed={0.45}
+        density={0.09}
+        speed={0.3}
         wind={0.12}
-        flakeSize={0.6}
+        flakeSize={0.42}
         pixelSize={2}
-        glow={0.5}
-        twinkle={0.2}
-        opacity={0.7}
+        glow={0.25}
+        twinkle={0.08}
+        opacity={0.5}
         mouseInteraction={false}
       />
     </div>
