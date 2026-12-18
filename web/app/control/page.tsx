@@ -266,7 +266,9 @@ function Shell({
     <div className="flex min-h-dvh flex-col lg:h-dvh">
       {demo && <DemoBanner />}
       <TopBar night={night} role={<T fixed en="Officer" hi="अफ़सर" />} centre={centre} wide />
-      <main className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">{children}</main>
+      <main data-wide className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+        {children}
+      </main>
     </div>
   );
 }
