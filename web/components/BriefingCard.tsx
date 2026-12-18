@@ -32,7 +32,7 @@ export function BriefingCard({ briefing }: { briefing: Briefing }) {
 
   return (
     <section
-      className="flex flex-col gap-3 rounded-panel bg-panel p-5"
+      className="flex flex-col gap-3 card p-5"
       aria-labelledby="briefing-label"
       data-testid="briefing-card"
       data-source={briefing.source}

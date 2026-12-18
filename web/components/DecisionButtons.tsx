@@ -37,7 +37,7 @@ export function CrewDecisions({
       </button>
       <button
         type="button"
-        className={`${big} bg-panel text-text hover:bg-surface-sunken`}
+        className={`${big} border border-line-strong bg-surface text-text shadow-xs hover:bg-panel`}
         {...refused}
       >
         <Lines hi="मना किया, कंबल दिया" en="Refused, blanket given" />

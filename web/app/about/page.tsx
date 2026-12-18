@@ -120,7 +120,7 @@ export default function AboutPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto flex max-w-[720px] flex-col gap-16 px-4 pt-10">
+      <main className="mx-auto flex max-w-[720px] flex-col gap-16 px-4 pt-14">
         <div className="flex flex-col gap-4">
           <h1 className="type-display">
             <T en="How Basera works" hi="बसेरा कैसे काम करता है" />
@@ -147,7 +147,7 @@ export default function AboutPage() {
             role="group"
             aria-label={lang === "hi" ? "कोई भूमिका आज़माएँ" : "Try a role"}
             data-ready={ready ? "true" : undefined}
-            className="grid grid-cols-4 gap-1 rounded-control bg-surface-sunken p-1 max-sm:grid-cols-2"
+            className="grid grid-cols-4 gap-1 rounded-[10px] border border-line bg-surface p-1 shadow-xs max-sm:grid-cols-2"
           >
             {ROLES.map((r) => {
               const on = r.user ? session?.user === r.user : !session;
@@ -158,10 +158,8 @@ export default function AboutPage() {
                   aria-pressed={on}
                   disabled={busy !== null}
                   onClick={() => void pick(r)}
-                  className={`type-body-sm min-h-11 rounded-[8px] px-2 font-[500] transition-colors duration-[120ms] ease-basera ${
-                    on
-                      ? "bg-surface text-text shadow-[0_1px_2px_rgba(11,31,46,0.08)]"
-                      : "text-text-2 hover:text-text"
+                  className={`type-body-sm min-h-10 rounded-[7px] px-2 font-[500] transition-colors duration-[120ms] ease-basera ${
+                    on ? "bg-text text-bg" : "text-text-2 hover:bg-panel hover:text-text"
                   }`}
                 >
                   {busy === r.id ? (
@@ -193,10 +191,12 @@ export default function AboutPage() {
           <h2 id="night-label" className="type-title">
             <T en="How a night runs" hi="एक रात कैसे चलती है" />
           </h2>
-          <ol className="flex flex-col gap-3">
+          <ol className="card flex flex-col overflow-hidden">
             {STEPS.map((s, i) => (
-              <li key={s.en} className="flex gap-4 rounded-panel bg-panel p-5">
-                <span className="type-mono font-[500] text-brand">{i + 1}</span>
+              <li key={s.en} className="flex gap-4 border-b border-line px-5 py-4 last:border-b-0">
+                <span className="type-mono font-[500] text-text-3">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
                 <span>
                   <T en={s.en} hi={s.hi} />
                 </span>
@@ -215,7 +215,7 @@ export default function AboutPage() {
               hi="बसेरा की हर संख्या पर इनमें से एक टैग होता है। हर संख्या कोड तय करता है।"
             />
           </p>
-          <dl className="flex flex-col">
+          <dl className="card flex flex-col px-5">
             {DATA.map((d) => (
               <div
                 key={d.tag}
@@ -236,7 +236,7 @@ export default function AboutPage() {
           <h2 id="limits-label" className="type-title">
             <T en="Limits, said plainly" hi="सीमाएँ, साफ़ शब्दों में" />
           </h2>
-          <ul className="flex flex-col gap-2">
+          <ul className="card flex flex-col gap-2 p-5">
             {LIMITS.map((l) => (
               <li key={l.en} className="flex gap-3">
                 <span aria-hidden="true" className="mt-2.5 size-1.5 shrink-0 bg-text-2" />

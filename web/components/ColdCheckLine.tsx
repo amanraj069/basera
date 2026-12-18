@@ -71,7 +71,9 @@ export function ColdCheckLine({
   return (
     <div
       className={`flex flex-wrap items-center gap-2 rounded-panel px-4 py-3 ${
-        warn ? "bg-waiting-tint text-waiting" : "bg-panel text-text"
+        warn
+          ? "border border-waiting/25 bg-waiting-tint text-waiting"
+          : "border border-line bg-surface text-text shadow-xs"
       }`}
       data-testid="cold-check"
       data-severity={check.severity}

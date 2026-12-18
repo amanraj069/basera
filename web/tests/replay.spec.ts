@@ -92,10 +92,12 @@ test("the replay shows every step with its time and tag, then the morning view",
 
 test("the home page plays the newest saved night, in English or Hindi", async ({ page }, info) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Find the free bed before the cold finds them.",
-    { useInnerText: true },
-  );
+  // The headline is revealed word by word. Its accessible name is the whole line.
+  const english = page.getByRole("heading", {
+    level: 1,
+    name: /Find the free bed\s*before the cold finds them\./,
+  });
+  await expect(english).toBeVisible();
   // The playback ends on the saved outcome: a medical handoff never counts as sheltered.
   const tally = page.getByTestId("replay-card-tally");
   await expect(tally).toContainText(
@@ -114,11 +116,10 @@ test("the home page plays the newest saved night, in English or Hindi", async ({
   // One language at a time: Hindi replaces the English, it never sits beside it.
   await page.getByTestId("lang-toggle").getByRole("button", { name: "हिंदी" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "खाली बिस्तर ढूँढिए, ठंड के पहुँचने से पहले।",
-    { useInnerText: true },
-  );
-  await expect(page.getByText("Find the free bed", { exact: false })).toBeHidden();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /खाली बिस्तर ढूँढिए,\s*ठंड के पहुँचने से पहले।/ }),
+  ).toBeVisible();
+  await expect(english).toHaveCount(0);
   await expect(tally).toHaveText("2 लोग अंदर। मेडिकल मदद 3, आश्रय में नहीं गिने गए।", {
     useInnerText: true,
   });

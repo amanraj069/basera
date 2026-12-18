@@ -37,7 +37,7 @@ export function FreeBedsEntry({
           aria-label={lang === "hi" ? "एक बिस्तर कम" : "One bed fewer"}
           onClick={() => step(-1)}
           disabled={n <= 0}
-          className="flex size-[72px] items-center justify-center rounded-control bg-panel hover:bg-surface-sunken disabled:opacity-60"
+          className="flex size-[72px] items-center justify-center rounded-control border border-line-strong bg-surface shadow-xs hover:bg-panel disabled:opacity-60"
         >
           <Minus size={20} aria-hidden="true" />
         </button>
@@ -59,7 +59,7 @@ export function FreeBedsEntry({
           aria-label={lang === "hi" ? "एक बिस्तर और" : "One bed more"}
           onClick={() => step(1)}
           disabled={n >= max}
-          className="flex size-[72px] items-center justify-center rounded-control bg-panel hover:bg-surface-sunken disabled:opacity-60"
+          className="flex size-[72px] items-center justify-center rounded-control border border-line-strong bg-surface shadow-xs hover:bg-panel disabled:opacity-60"
         >
           <Plus size={20} aria-hidden="true" />
         </button>

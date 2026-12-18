@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { signInAs } from "@/lib/session";
 import { T } from "../T";
+import { Spotlight } from "../Spotlight";
 
 const ROLES = [
   {
@@ -40,7 +41,7 @@ const ROLES = [
 ];
 
 const card =
-  "flex min-h-[184px] flex-col justify-between gap-6 rounded-panel p-7 text-left transition-colors duration-[120ms] ease-basera";
+  "flex h-full min-h-[196px] w-full flex-col justify-between gap-6 rounded-panel p-6 text-left";
 
 // Each role opens with a seeded demo login. Nothing to type.
 export function RoleCards() {
@@ -63,52 +64,58 @@ export function RoleCards() {
   return (
     <>
       {ROLES.map((r) => (
-        <button
-          key={r.user}
-          type="button"
-          disabled={busy !== null}
-          onClick={() => void open(r.user, r.to)}
-          className={`${card} bg-panel hover:bg-surface-sunken disabled:opacity-70`}
-        >
+        <Spotlight key={r.user} className="lift">
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => void open(r.user, r.to)}
+            className={`${card} disabled:opacity-70`}
+          >
+            <span>
+              <span className="type-heading block">
+                <T en={r.name.en} hi={r.name.hi} />
+              </span>
+              <span className="mt-1 block text-text-2">
+                <T en={r.what.en} hi={r.what.hi} />
+              </span>
+            </span>
+            <span className="font-[500] text-brand">
+              {busy === r.user ? (
+                <T en="Signing in" hi="साइन इन हो रहा है" />
+              ) : (
+                <T en={r.go.en} hi={r.go.hi} />
+              )}
+            </span>
+          </button>
+        </Spotlight>
+      ))}
+      <Spotlight className="lift">
+        <Link href="/report" className={card}>
           <span>
             <span className="type-heading block">
-              <T en={r.name.en} hi={r.name.hi} />
+              <T en="Passerby" hi="राहगीर" />
             </span>
             <span className="mt-1 block text-text-2">
-              <T en={r.what.en} hi={r.what.hi} />
+              <T
+                en="Share where someone sleeps, in under a minute."
+                hi="कोई कहाँ सो रहा है, एक मिनट से कम में बताइए।"
+              />
             </span>
           </span>
           <span className="font-[500] text-brand">
-            {busy === r.user ? (
-              <T en="Signing in" hi="साइन इन हो रहा है" />
-            ) : (
-              <T en={r.go.en} hi={r.go.hi} />
-            )}
+            <T en="Share a location →" hi="जगह बताइए →" />
           </span>
-        </button>
-      ))}
-      <Link href="/report" className={`${card} bg-panel hover:bg-surface-sunken`}>
-        <span>
-          <span className="type-heading block">
-            <T en="Passerby" hi="राहगीर" />
-          </span>
-          <span className="mt-1 block text-text-2">
-            <T
-              en="Share where someone sleeps, in under a minute."
-              hi="कोई कहाँ सो रहा है, एक मिनट से कम में बताइए।"
-            />
-          </span>
-        </span>
-        <span className="font-[500] text-brand">
-          <T en="Share a location →" hi="जगह बताइए →" />
-        </span>
-      </Link>
-      <Link href="/night" className={`${card} bg-ink text-on-ink hover:bg-ink/90`}>
+        </Link>
+      </Spotlight>
+      <Link
+        href="/night"
+        className={`${card} col-span-2 border border-frame-line bg-frame max-sm:col-span-1 text-on-frame transition-transform duration-200 hover:-translate-y-px`}
+      >
         <span>
           <span className="type-heading block">
             <T en="Whole night replay" hi="पूरी रात का रीप्ले" />
           </span>
-          <span className="mt-1 block text-on-ink-2">
+          <span className="mt-1 block text-on-frame-2">
             <T
               en="Step through a saved demo night from 22:00 to the morning view."
               hi="सेव की गई डेमो रात को रात 10 बजे से सुबह के नतीजे तक देखें।"
@@ -120,7 +127,7 @@ export function RoleCards() {
         </span>
       </Link>
       {failed && (
-        <p role="alert" className="type-body-sm text-escalated sm:col-span-3">
+        <p role="alert" className="type-body-sm text-escalated col-span-full">
           <T
             en="Sign in did not work. The demo accounts may be offline. Try again in a minute."
             hi="साइन इन नहीं हुआ। डेमो खाते शायद बंद हैं। एक मिनट बाद फिर कोशिश करें।"

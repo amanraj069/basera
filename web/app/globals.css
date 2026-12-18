@@ -36,42 +36,55 @@
   --color-refused: var(--refused);
   --color-refused-tint: var(--refused-tint);
 
-  --font-display: var(--font-schibsted), var(--font-plex-deva), sans-serif;
-  --font-sans: var(--font-schibsted), var(--font-plex-deva), sans-serif;
-  --font-mono: var(--font-plex-mono), monospace;
+  --color-frame: var(--frame);
+  --color-on-frame: var(--on-frame);
+  --color-on-frame-2: var(--on-frame-2);
+  --color-frame-line: var(--frame-line);
 
-  --radius-tag: 5px;
-  --radius-control: 10px;
-  --radius-panel: 16px;
-  --radius-sheet: 20px;
-  --radius-band: 28px;
+  --font-display: var(--font-geist), var(--font-plex-deva), sans-serif;
+  --font-sans: var(--font-geist), var(--font-plex-deva), sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
 
-  --shadow-float: 0 1px 2px rgba(11, 31, 46, 0.06), 0 12px 32px rgba(11, 31, 46, 0.08);
+  --radius-tag: 4px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-sheet: 16px;
+  --radius-band: 20px;
 
-  --ease-basera: cubic-bezier(0.2, 0, 0, 1);
+  --shadow-xs: var(--sh-xs);
+  --shadow-float: var(--sh-lg);
+
+  --ease-basera: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Light: white and ice, one cold blue for action. */
 :root {
-  --bg: #ffffff;
+  --bg: #f6f8fa;
   --surface: #ffffff;
-  --surface-sunken: #edf2f5;
-  --panel: #f2f6f9;
-  --line: #e1e8ed;
-  --line-strong: #c5d1d9;
-  --text: #0b1f2e;
-  --text-2: #4a5f6e;
-  --text-3: #6b8292;
+  --surface-sunken: #eef2f5;
+  --panel: #f8fafb;
+  --line: #e2e8ed;
+  --line-strong: #cbd5dc;
+  --text: #0a1822;
+  --text-2: #4a5b67;
+  --text-3: #5f707c;
   --brand: #1f5f8b;
   --brand-hover: #184d72;
-  --brand-tint: #e6eff5;
+  --brand-tint: #e9f1f6;
   --on-brand: #ffffff;
   --on-state: #ffffff;
-  --ink: #0b1f2e;
+  --ink: #0a1822;
   --on-ink: #ffffff;
   --on-ink-2: #a9bdc9;
   --ink-raised: #13303f;
   --focus: #1f5f8b;
+  --frame: #060b10;
+  --on-frame: #f3f7fa;
+  --on-frame-2: #93a6b3;
+  --frame-line: rgba(255, 255, 255, 0.1);
+  --sh-xs: 0 1px 2px rgba(10, 24, 34, 0.04);
+  --sh-lg: 0 1px 2px rgba(10, 24, 34, 0.04), 0 12px 28px -10px rgba(10, 24, 34, 0.12);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
   --sheltered: #0f6b5c;
   --sheltered-tint: #e3f1ee;
   --waiting: #3d4f8f;
@@ -88,25 +101,32 @@
    visitor picks a theme. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0b141a;
-    --surface: #111d24;
-    --surface-sunken: #08111a;
-    --panel: #13212a;
-    --line: #1e2d37;
-    --line-strong: #2c3f4c;
-    --text: #e4edf2;
-    --text-2: #9fb3bf;
-    --text-3: #7d93a2;
+    --bg: #070c10;
+    --surface: #0c1419;
+    --surface-sunken: #050a0d;
+    --panel: #0f181e;
+    --line: #1a252d;
+    --line-strong: #2a3842;
+    --text: #e6edf2;
+    --text-2: #9badb9;
+    --text-3: #778996;
     --brand: #8cc0e0;
     --brand-hover: #a7d0ea;
-    --brand-tint: #12283a;
-    --on-brand: #0b1f2e;
+    --brand-tint: #10222f;
+    --on-brand: #0a1822;
     --on-state: #08111a;
-    --ink: #050c11;
+    --ink: #04080b;
     --on-ink: #ffffff;
     --on-ink-2: #9fb3bf;
-    --ink-raised: #13212a;
+    --ink-raised: #101b22;
     --focus: #a7d0ea;
+    --frame: #04080b;
+    --on-frame: #f3f7fa;
+    --on-frame-2: #93a6b3;
+    --frame-line: rgba(255, 255, 255, 0.09);
+    --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --sh-lg: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 32px -12px rgba(0, 0, 0, 0.7);
+    --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
     --sheltered: #5cc2a6;
     --sheltered-tint: #0e2a25;
     --waiting: #a9b6f2;
@@ -121,25 +141,32 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #0b141a;
-  --surface: #111d24;
-  --surface-sunken: #08111a;
-  --panel: #13212a;
-  --line: #1e2d37;
-  --line-strong: #2c3f4c;
-  --text: #e4edf2;
-  --text-2: #9fb3bf;
-  --text-3: #7d93a2;
+  --bg: #070c10;
+  --surface: #0c1419;
+  --surface-sunken: #050a0d;
+  --panel: #0f181e;
+  --line: #1a252d;
+  --line-strong: #2a3842;
+  --text: #e6edf2;
+  --text-2: #9badb9;
+  --text-3: #778996;
   --brand: #8cc0e0;
   --brand-hover: #a7d0ea;
-  --brand-tint: #12283a;
-  --on-brand: #0b1f2e;
+  --brand-tint: #10222f;
+  --on-brand: #0a1822;
   --on-state: #08111a;
-  --ink: #050c11;
+  --ink: #04080b;
   --on-ink: #ffffff;
   --on-ink-2: #9fb3bf;
-  --ink-raised: #13212a;
+  --ink-raised: #101b22;
   --focus: #a7d0ea;
+  --frame: #04080b;
+  --on-frame: #f3f7fa;
+  --on-frame-2: #93a6b3;
+  --frame-line: rgba(255, 255, 255, 0.09);
+  --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --sh-lg: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 32px -12px rgba(0, 0, 0, 0.7);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   --sheltered: #5cc2a6;
   --sheltered-tint: #0e2a25;
   --waiting: #a9b6f2;
@@ -156,9 +183,9 @@
 @utility type-hero {
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(46px, 6.4vw, 88px);
-  line-height: 0.98;
-  letter-spacing: -0.045em;
+  font-size: clamp(44px, 6.6vw, 84px);
+  line-height: 1;
+  letter-spacing: -0.05em;
 }
 @utility type-h2 {
   font-family: var(--font-display);
@@ -243,7 +270,42 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A raised surface: a hairline edge, light from above, ground beneath. */
+@utility card {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--highlight), var(--sh-xs);
+}
+/* A card that leads somewhere firms its edge and rises one pixel. */
+@utility lift {
+  transition:
+    transform 200ms var(--ease-basera),
+    border-color 200ms var(--ease-basera),
+    box-shadow 200ms var(--ease-basera);
+  &:hover {
+    transform: translateY(-1px);
+    border-color: var(--line-strong);
+    box-shadow: var(--highlight), var(--sh-lg);
+  }
+}
+/* A small uppercase label above a section title. */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
 @layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
   html {
     background: var(--bg);
     color: var(--text);
@@ -252,6 +314,7 @@
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 24px;
+    letter-spacing: -0.006em;
     -webkit-font-smoothing: antialiased;
   }
   h1,
@@ -289,7 +352,7 @@
   line-height: 1.28;
   letter-spacing: 0;
 }
-:root[data-lang="hi"] :is(.type-heading, .font-display) {
+:root[data-lang="hi"] :is(.type-heading, .font-display, body) {
   letter-spacing: 0;
 }
 
@@ -312,4 +375,12 @@
 }
 .maplibregl-ctrl-attrib a {
   color: var(--text-2) !important;
+}
+
+/* Eyebrows in Hindi use the text face, since mono spacing pulls the joined
+   letters apart. */
+:root[data-lang="hi"] .eyebrow {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  letter-spacing: 0;
 }

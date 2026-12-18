@@ -18,7 +18,7 @@ export function TallyCard({ outcome, tag }: { outcome: Outcome; tag: Tag }) {
     { state: "escalated" as const, label: "Escalated", hi: "ऊपर भेजा गया", n: outcome.escalated },
   ];
   return (
-    <section className="flex flex-col gap-4 rounded-panel bg-panel p-5" data-testid="tally-card">
+    <section className="flex flex-col gap-4 card p-5" data-testid="tally-card">
       <div className="flex items-center justify-between">
         <h2 className="type-heading">
           <T en="Night outcome, people" hi="रात का नतीजा, लोग" />

@@ -1,6 +1,7 @@
 import type { Tag } from "@/lib/api";
 import { DataTag } from "./DataTag";
 import { T } from "./T";
+import { Count } from "./Count";
 
 export function FreeBedsHero({
   total,
@@ -32,7 +33,7 @@ export function FreeBedsHero({
       </h2>
       <div className="flex items-end gap-3">
         <span className="num-hero" data-testid="free-beds-total">
-          {total}
+          {total === null ? total : <Count to={total} />}
         </span>
         <span className="pb-3">
           <DataTag

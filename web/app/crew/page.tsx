@@ -116,7 +116,7 @@ function Crew() {
         {data.briefing ? (
           <BriefingCard briefing={data.briefing} />
         ) : data.van.awaitKind === "accept" ? (
-          <section className="rounded-panel bg-panel p-5">
+          <section className="card p-5">
             <p>
               <T
                 en="The Hindi briefing for this run appears here after you accept it."
@@ -125,10 +125,7 @@ function Crew() {
             </p>
           </section>
         ) : (
-          <section
-            className="flex flex-col gap-3 rounded-panel bg-panel p-5"
-            data-testid="briefing-loading"
-          >
+          <section className="flex flex-col gap-3 card p-5" data-testid="briefing-loading">
             <p className="type-body-sm text-text-2">
               <T en="Writing tonight's briefing." hi="आज रात की ब्रीफ़िंग लिखी जा रही है।" />
             </p>
@@ -261,7 +258,7 @@ function StopCard({ stop, revisit }: { stop: Stop; revisit?: Stop }) {
   const d = displayOf(stop.state);
   return (
     <li
-      className="flex flex-col gap-3 rounded-panel bg-panel p-5"
+      className="flex flex-col gap-3 card p-5"
       data-testid="crew-stop"
       data-stop={stopLabel(stop)}
       data-state={d}

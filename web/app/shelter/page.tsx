@@ -121,7 +121,7 @@ function Shelter() {
               waiting.map((a) => (
                 <section
                   key={stopLabel(a)}
-                  className="flex flex-col gap-4 rounded-panel bg-panel p-5"
+                  className="flex flex-col gap-4 card p-5"
                   data-testid="arrival"
                 >
                   <p className="type-heading flex flex-wrap items-center gap-2">

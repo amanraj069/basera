@@ -58,7 +58,7 @@ function Control() {
     return (
       <Shell>
         <div
-          className="grid h-[calc(100vh-64px)] grid-cols-[360px_1fr_400px]"
+          className="grid h-[calc(100vh-56px)] grid-cols-[360px_1fr_400px]"
           data-testid="loading"
         >
           <div className="flex flex-col gap-2 border-r border-line p-3">
@@ -83,7 +83,7 @@ function Control() {
       centre={<ColdCheckLine check={data.coldCheck} compact />}
       demo={run?.demo === true}
     >
-      <div className="grid h-[calc(100vh-64px)] grid-cols-[360px_1fr_400px] max-lg:h-auto max-lg:grid-cols-1">
+      <div className="grid h-[calc(100vh-56px)] grid-cols-[360px_1fr_400px] max-lg:h-auto max-lg:grid-cols-1">
         <aside
           className="flex min-h-0 flex-col border-r border-line bg-surface"
           aria-label="Tonight's stops"

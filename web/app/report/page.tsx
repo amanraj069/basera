@@ -85,7 +85,7 @@ export default function ReportPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto flex max-w-[600px] flex-col gap-8 px-4 pt-10 pb-20">
+      <main className="mx-auto flex max-w-[640px] flex-col gap-8 px-4 pt-14 pb-20">
         <div className="flex flex-col gap-2">
           <h1 className="type-display">
             <T en="Report someone outside" hi="बाहर सो रहे व्यक्ति की सूचना दें" />
@@ -100,7 +100,7 @@ export default function ReportPage() {
 
         {status === "sent" ? (
           <section className="flex flex-col gap-4" data-testid="report-sent" aria-live="polite">
-            <p className="rounded-panel bg-panel p-5">
+            <p className="card p-5">
               <T
                 en="Sent. Tonight's crew sees it once the night plan is approved."
                 hi="भेज दिया। रात की योजना मंज़ूर होते ही आज की क्रू इसे देखेगी।"
@@ -115,7 +115,7 @@ export default function ReportPage() {
           </section>
         ) : (
           <form
-            className="flex flex-col gap-6"
+            className="card flex flex-col gap-6 p-6 max-sm:p-4"
             onSubmit={(e) => {
               e.preventDefault();
               void send();

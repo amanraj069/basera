@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { T } from "./T";
+import { Mark } from "./Mark";
 
 const COLS = [
   {
@@ -31,35 +32,44 @@ const COLS = [
 // The footer on the public pages.
 export function SiteFooter() {
   return (
-    <footer className="mx-auto max-w-[1200px] px-6 pt-24 pb-12 max-sm:px-4">
-      <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-8 max-md:grid-cols-2 max-sm:grid-cols-1">
-        <div>
-          <p className="font-display text-[20px] leading-none font-[600] tracking-[-0.035em]">
-            basera
-          </p>
-          <p className="type-body-sm mt-3 max-w-[30em] text-text-2">
-            <T
-              en="A place to rest for the night. Basera is independent and has no tie up with DUSIB or any government body. Map outline from OpenStreetMap contributors."
-              hi="रात भर ठहरने की जगह। बसेरा स्वतंत्र है और DUSIB या किसी सरकारी संस्था से जुड़ा नहीं है। नक्शे की रेखा OpenStreetMap योगदानकर्ताओं से।"
-            />
-          </p>
-        </div>
-        {COLS.map((c) => (
-          <div key={c.head.en} className="type-body-sm flex flex-col gap-2.5">
-            <p className="font-[600]">
-              <T en={c.head.en} hi={c.head.hi} />
+    <footer className="mt-24 border-t border-line">
+      <div className="mx-auto max-w-[1200px] px-6 pt-14 pb-12 max-sm:px-4">
+        <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-8 max-md:grid-cols-2 max-sm:grid-cols-1">
+          <div>
+            <p className="flex items-center gap-2 font-display text-[18px] leading-none font-[600] tracking-[-0.04em]">
+              <Mark size={20} />
+              basera
             </p>
-            {c.links.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className="self-start rounded-control text-text-2 hover:text-text"
-              >
-                <T en={l.en} hi={l.hi} />
-              </Link>
-            ))}
+            <p className="type-body-sm mt-3 max-w-[30em] text-text-2">
+              <T
+                en="A place to rest for the night. Basera is independent and has no tie up with DUSIB or any government body. Map outline from OpenStreetMap contributors."
+                hi="रात भर ठहरने की जगह। बसेरा स्वतंत्र है और DUSIB या किसी सरकारी संस्था से जुड़ा नहीं है। नक्शे की रेखा OpenStreetMap योगदानकर्ताओं से।"
+              />
+            </p>
           </div>
-        ))}
+          {COLS.map((c) => (
+            <div key={c.head.en} className="type-body-sm flex flex-col gap-2.5">
+              <p className="font-[600]">
+                <T en={c.head.en} hi={c.head.hi} />
+              </p>
+              {c.links.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className="self-start rounded-control text-text-2 hover:text-text"
+                >
+                  <T en={l.en} hi={l.hi} />
+                </Link>
+              ))}
+            </div>
+          ))}
+        </div>
+        <p className="type-body-sm mt-14 border-t border-line pt-6 text-text-3">
+          <T
+            en="Numbers carry a tag: REAL, ESTIMATE, LIVE, SIMULATED or AI WRITTEN."
+            hi="हर संख्या पर एक टैग है: REAL, ESTIMATE, LIVE, SIMULATED या AI WRITTEN।"
+          />
+        </p>
       </div>
     </footer>
   );

@@ -67,7 +67,7 @@ export function ReplayCard() {
   return (
     <section
       aria-labelledby="replay-card-title"
-      className="min-w-0 flex-[1.8_1_560px] overflow-hidden rounded-panel bg-surface shadow-float"
+      className="min-w-0 flex-[1.8_1_560px] overflow-hidden"
       data-testid="replay-card"
     >
       {listError || error ? (
@@ -267,7 +267,7 @@ function Playback({ replay }: { replay: Replay }) {
           type="button"
           onClick={play}
           disabled={!done}
-          className="type-body-sm min-h-9 rounded-control bg-panel px-3 font-[500] hover:bg-surface-sunken disabled:opacity-50"
+          className="type-body-sm min-h-9 rounded-control border border-line-strong bg-surface px-3 font-[500] shadow-xs hover:bg-panel disabled:opacity-50"
         >
           <T en="Play again" hi="फिर चलाएँ" />
         </button>

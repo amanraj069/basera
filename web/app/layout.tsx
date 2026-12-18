@@ -1,23 +1,15 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans_Devanagari, Schibsted_Grotesk } from "next/font/google";
+import { Geist, Geist_Mono, IBM_Plex_Sans_Devanagari } from "next/font/google";
 import { langScript } from "@/lib/lang-script";
 import "./globals.css";
 
-const schibsted = Schibsted_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-schibsted",
-});
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 const plexDeva = IBM_Plex_Sans_Devanagari({
   subsets: ["devanagari"],
   weight: ["400", "500", "600"],
   variable: "--font-plex-deva",
 });
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-plex-mono",
-});
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
   title: "Basera, a free shelter bed on Delhi winter nights",
@@ -33,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${schibsted.variable} ${plexDeva.variable} ${plexMono.variable}`}
+      className={`${geist.variable} ${plexDeva.variable} ${geistMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript + langScript }} />

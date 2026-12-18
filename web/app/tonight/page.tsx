@@ -23,10 +23,15 @@ export default function TonightPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto flex max-w-[600px] flex-col gap-10 px-4 pt-10">
-        <h1 className="type-display">
-          <T en="Free beds tonight" hi="आज रात के खाली बिस्तर" />
-        </h1>
+      <main className="mx-auto flex max-w-[640px] flex-col gap-6 px-4 pt-14">
+        <div>
+          <p className="eyebrow">
+            <T en="Near Kashmere Gate" hi="कश्मीरी गेट के पास" />
+          </p>
+          <h1 className="type-display mt-3">
+            <T en="Free beds tonight" hi="आज रात के खाली बिस्तर" />
+          </h1>
+        </div>
         {error && !data ? (
           <ErrorState>
             <T
@@ -78,34 +83,41 @@ function Full({ data }: { data: Tonight }) {
         </EmptyState>
       ) : (
         <>
-          <FreeBedsHero
-            total={data.freeBedsNear.total}
-            tag={data.freeBedsNear.tag}
-            shelters={data.freeBedsNear.shelters}
-            originName={data.origin.name}
-            originNameHi={data.origin.nameHi}
-          />
-          <ListenButton origin={data.origin.id} />
-          <section aria-labelledby="shelters-label" className="flex flex-col gap-2">
-            <div className="flex items-end justify-between gap-4 border-b border-line pb-2">
-              <h2 id="shelters-label" className="type-label text-text-2">
-                <T
-                  en={`Nearest by drive time from ${data.origin.name}`}
-                  hi={`${data.origin.nameHi} से गाड़ी के समय के हिसाब से सबसे पास`}
-                />
-              </h2>
-              <DataTag
-                tag="ESTIMATE"
-                align="end"
-                source="Drive times by car from Amazon Location, worked out once tonight"
+          <div className="card overflow-hidden">
+            <div className="flex flex-col gap-5 p-6 max-sm:p-5">
+              <FreeBedsHero
+                total={data.freeBedsNear.total}
+                tag={data.freeBedsNear.tag}
+                shelters={data.freeBedsNear.shelters}
+                originName={data.origin.name}
+                originNameHi={data.origin.nameHi}
               />
+              <ListenButton origin={data.origin.id} />
             </div>
-            <ul>
-              {data.shelters.map((s) => (
-                <ShelterRow key={s.code} s={s} />
-              ))}
-            </ul>
-          </section>
+            <section
+              aria-labelledby="shelters-label"
+              className="flex flex-col border-t border-line"
+            >
+              <div className="flex items-center justify-between gap-4 border-b border-line bg-panel px-6 py-2.5 max-sm:px-5">
+                <h2 id="shelters-label" className="type-label text-text-2">
+                  <T
+                    en={`Nearest by drive time from ${data.origin.name}`}
+                    hi={`${data.origin.nameHi} से गाड़ी के समय के हिसाब से सबसे पास`}
+                  />
+                </h2>
+                <DataTag
+                  tag="ESTIMATE"
+                  align="end"
+                  source="Drive times by car from Amazon Location, worked out once tonight"
+                />
+              </div>
+              <ul className="px-6 max-sm:px-5">
+                {data.shelters.map((s) => (
+                  <ShelterRow key={s.code} s={s} />
+                ))}
+              </ul>
+            </section>
+          </div>
         </>
       )}
     </>
@@ -117,7 +129,7 @@ function ReportSection({ data }: { data?: Tonight }) {
   return (
     <section
       aria-labelledby="report-label"
-      className="flex flex-col gap-4 rounded-panel bg-brand-tint p-6"
+      className="mt-4 flex flex-col gap-4 rounded-panel border border-brand/20 bg-brand-tint p-6"
     >
       <h2 id="report-label" className="type-heading">
         <T en="See someone sleeping outside in the cold?" hi="ठंड में किसी को बाहर सोते देखा?" />
