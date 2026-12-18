@@ -24,7 +24,6 @@ import type { Words } from "@/lib/lang";
 import { Arrow } from "../Arrow";
 import { T, W } from "../T";
 import { ServiceChips } from "./Services";
-import { Snowflake } from "../Snowflake";
 import { DemoCursor, useDemo, type Beat } from "./Demo";
 import { Vignette } from "./Vignettes";
 import {
@@ -50,8 +49,6 @@ interface Moment {
   role: Words;
   title: Words;
   body: Words;
-  // Short points beside the demo. at is the demo stage that reaches each.
-  points: (Words & { at: number })[];
   services: string[];
   link: { href: string; w: Words };
   window: Words;
@@ -70,19 +67,6 @@ const MOMENTS: Moment[] = [
       en: "A spot, a head count and a landmark note. No photos and no names, ever.",
       hi: "एक जगह, लोगों की गिनती और एक पहचान नोट। कभी कोई फ़ोटो या नाम नहीं।",
     },
-    points: [
-      {
-        en: "The exact spot goes only to the crew sent there",
-        hi: "सटीक जगह सिर्फ़ उस क्रू को दिखती है जिसे वहाँ भेजा गया",
-        at: 2,
-      },
-      {
-        en: "Only a head count, nothing else about them",
-        hi: "सिर्फ़ गिनती, उनके बारे में और कुछ नहीं",
-        at: 3,
-      },
-      { en: "Deletes itself after 48 hours", hi: "48 घंटे बाद अपने आप मिट जाती है", at: 5 },
-    ],
     services: ["dynamodb"],
     link: { href: "/report", w: { en: "Share a location", hi: "जगह बताइए" } },
     window: { en: "Share a location", hi: "जगह बताइए" },
@@ -99,19 +83,6 @@ const MOMENTS: Moment[] = [
       en: "Pins become stops, each with the nearest free bed by road. No van moves until a person signs off.",
       hi: "पिनें स्टॉप बनती हैं, हर एक को सड़क से सबसे पास का खाली बिस्तर। किसी इंसान की मंज़ूरी से पहले कोई वैन नहीं चलती।",
     },
-    points: [
-      {
-        en: "Each stop gets the nearest free bed by road",
-        hi: "हर जगह को सड़क से सबसे पास का खाली बिस्तर मिलता है",
-        at: 1,
-      },
-      {
-        en: "Waits up to 20 minutes for the officer, then asks again",
-        hi: "अफ़सर का 20 मिनट तक इंतज़ार, फिर दोबारा पूछती है",
-        at: 2,
-      },
-      { en: "Every van and every stop runs on its own", hi: "हर वैन और हर जगह अलग चलती है", at: 3 },
-    ],
     services: ["location", "step-functions"],
     link: { href: "/about#night", w: { en: "How a night runs", hi: "एक रात कैसे चलती है" } },
     window: { en: "Control room", hi: "कंट्रोल रूम" },
@@ -128,15 +99,6 @@ const MOMENTS: Moment[] = [
       en: "The model only writes. Code checks every number against the plan before anyone hears it.",
       hi: "मॉडल सिर्फ़ लिखता है। किसी के सुनने से पहले कोड हर संख्या को योजना से मिलाता है।",
     },
-    points: [
-      { en: "Nova Micro only writes the words", hi: "Nova Micro सिर्फ़ शब्द लिखता है", at: 2 },
-      {
-        en: "Code checks every number before the crew sees it",
-        hi: "क्रू के देखने से पहले कोड हर संख्या जाँचता है",
-        at: 3,
-      },
-      { en: "Polly reads it aloud in the van", hi: "Polly इसे वैन में पढ़कर सुनाता है", at: 4 },
-    ],
     services: ["bedrock", "polly"],
     link: { href: "/about#night", w: { en: "How the check works", hi: "जाँच कैसे होती है" } },
     window: { en: "Van crew", hi: "वैन क्रू" },
@@ -153,19 +115,6 @@ const MOMENTS: Moment[] = [
       en: "Picked up is not sheltered. Only the caretaker's tap counts, and silence never goes unnoticed.",
       hi: "गाड़ी में बैठना आश्रय नहीं है। सिर्फ़ देखभालकर्ता का टैप गिना जाता है, और चुप्पी कभी अनदेखी नहीं होती।",
     },
-    points: [
-      { en: "Picked up is not counted yet", hi: "गाड़ी में बैठाना अभी गिना नहीं जाता", at: 1 },
-      {
-        en: "The caretaker's tap is what counts a bed",
-        hi: "देखभालकर्ता के टैप से ही बिस्तर गिना जाता है",
-        at: 2,
-      },
-      {
-        en: "No tap in 45 minutes and the stop is rerouted",
-        hi: "45 मिनट में टैप न हो तो जगह दोबारा भेजी जाती है",
-        at: 2,
-      },
-    ],
     services: ["step-functions", "sns"],
     link: {
       href: "/about#night",
@@ -185,19 +134,6 @@ const MOMENTS: Moment[] = [
       en: "The night always runs to 04:00. Then code counts it, and a doctor visit is never called a bed.",
       hi: "रात हमेशा 04:00 तक चलती है। फिर कोड गिनता है, और डॉक्टर के पास जाना कभी बिस्तर नहीं कहलाता।",
     },
-    points: [
-      {
-        en: "Anyone who said no gets a second visit at 02:00",
-        hi: "जिसने मना किया उसके पास 02:00 बजे दोबारा जाते हैं",
-        at: 1,
-      },
-      { en: "Code counts the night at 04:00", hi: "04:00 बजे कोड रात की गिनती करता है", at: 2 },
-      {
-        en: "A medical handoff is never counted as sheltered",
-        hi: "मेडिकल हैंडऑफ़ कभी आश्रय में नहीं गिना जाता",
-        at: 3,
-      },
-    ],
     services: ["step-functions", "s3"],
     link: { href: "/night", w: { en: "Watch a night replay", hi: "एक रात का रीप्ले देखें" } },
     window: { en: "Morning view", hi: "सुबह का हाल" },
@@ -210,8 +146,9 @@ const MOMENTS: Moment[] = [
 // Scroll, in vh, between two steps while the section is pinned.
 const STEP = 70;
 const N = MOMENTS.length;
-// How long a finished step rests before the next one, in seconds.
-const IDLE = 1.8;
+// A finished step moves on almost at once. This short beat, in seconds, only
+// lets the last frame of the demo land first.
+const IDLE = 0.4;
 // The header height. The pinned section sits just below it.
 const BAR = 64;
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -321,11 +258,11 @@ function Tabs({
         role="tablist"
         aria-label="One night"
         onKeyDown={onKey}
-        className="relative z-0 inline-flex rounded-full bg-surface-sunken p-1.5 shadow-[inset_0_1px_2px_rgba(16,42,68,0.08),0_0_0_1px_var(--line)] max-sm:w-full"
+        className="relative z-0 inline-flex rounded-panel bg-surface-sunken p-1 max-sm:w-full"
       >
         <motion.span
           aria-hidden="true"
-          className="absolute top-1.5 bottom-1.5 left-0 -z-10 rounded-full bg-surface shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-xs),0_6px_14px_-8px_rgba(16,42,68,0.25)]"
+          className="absolute top-1 bottom-1 left-0 -z-10 rounded-control bg-surface shadow-[var(--highlight),0_0_0_1px_var(--line),var(--sh-xs)]"
           style={{ x, width: w }}
         />
         {MOMENTS.map((m, i) => {
@@ -343,7 +280,7 @@ function Tabs({
               aria-controls="moment-panel"
               tabIndex={on ? 0 : -1}
               onClick={() => pick(i)}
-              className={`relative flex h-11 shrink-0 items-center gap-2.5 overflow-hidden rounded-full px-5 transition-colors duration-200 max-sm:px-3.5 ${
+              className={`relative flex h-10 shrink-0 items-center gap-2 overflow-hidden rounded-control px-4 transition-colors duration-200 max-sm:px-3.5 ${
                 on ? "text-text" : "text-text-2 hover:text-text"
               }`}
             >
@@ -547,7 +484,7 @@ export function HowItWorks() {
   const countdown = counting ? (
     <span
       aria-hidden="true"
-      className="absolute inset-x-5 bottom-1.5 h-[2px] overflow-hidden rounded-full"
+      className="absolute inset-x-5 bottom-1.5 h-[2px] overflow-hidden rounded-full opacity-0"
     >
       <span
         key={`${index}-${restart}-${run}`}
@@ -590,47 +527,19 @@ export function HowItWorks() {
             transition={{ duration: 0.28, ease: EASE }}
             className="flex flex-col items-start"
           >
-            <div className="flex items-center gap-5 max-sm:flex-col max-sm:items-start">
-              <div className="h-[124px] w-[220px] shrink-0 overflow-hidden rounded-panel bg-brand-tint shadow-[var(--highlight),0_0_0_1px_var(--line)]">
-                <Vignette id={m.id} />
-              </div>
-              <div>
-                <p className="type-label text-text-3">
-                  <W w={m.role} />
-                </p>
-                <h3 className="type-title mt-1.5 max-w-[9.5em] text-balance">
-                  <W w={m.title} />
-                </h3>
-              </div>
+            <div className="aspect-[16/9] w-full max-w-[480px] overflow-hidden rounded-[20px] bg-brand-tint shadow-[var(--highlight),0_0_0_1px_var(--line)]">
+              <Vignette id={m.id} />
             </div>
-            <p className="type-body mt-6 max-w-[46ch] text-text-2">
+            <p className="type-label mt-7 text-text-3">
+              <W w={m.role} />
+            </p>
+            <h3 className="type-title mt-1.5">
+              <W w={m.title} />
+            </h3>
+            <p className="type-body mt-2.5 max-w-[46ch] text-text-2">
               <W w={m.body} />
             </p>
-            <ul className="mt-6 flex flex-col gap-3">
-              {m.points.map((pt) => {
-                const done = stage >= pt.at;
-                return (
-                  <li key={pt.en} className="flex items-start gap-3">
-                    <span
-                      aria-hidden="true"
-                      className={`mt-px grid size-6 shrink-0 place-items-center rounded-full transition-[background-color,color,box-shadow,rotate,scale] duration-500 ease-out ${
-                        done
-                          ? "scale-100 rotate-[60deg] bg-brand-tint text-brand shadow-[var(--highlight),0_0_0_1px_var(--line),0_0_12px_-2px_var(--glow)]"
-                          : "scale-90 rotate-0 text-line-strong"
-                      }`}
-                    >
-                      <Snowflake size={18} />
-                    </span>
-                    <span
-                      className={`type-body-sm transition-colors duration-300 ${done ? "text-text" : "text-text-2"}`}
-                    >
-                      <W w={pt} />
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
               <ServiceChips ids={m.services} />
               <Link
                 href={m.link.href}

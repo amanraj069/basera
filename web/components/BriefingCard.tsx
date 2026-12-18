@@ -4,11 +4,14 @@ import { useRef, useState } from "react";
 import { Icon } from "./icons/Icon";
 import type { Briefing } from "@/lib/night";
 import { DataTag } from "./DataTag";
-import { SecondaryButton } from "./Buttons";
+import { Snowflake } from "./Snowflake";
 import { T } from "./T";
-import { StateGlyph } from "./StateGlyph";
+import { StateIcon } from "./StateGlyph";
+import { PANEL, WELL } from "./field/Screen";
 
 type Playing = "idle" | "playing" | "paused" | "error";
+
+const BARS = [8, 16, 10, 20, 12];
 
 // The crew's Hindi briefing. The model writes it, code checks every number,
 // and the template stands in when the check fails.
@@ -16,6 +19,7 @@ export function BriefingCard({ briefing }: { briefing: Briefing }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [state, setState] = useState<Playing>("idle");
   const model = briefing.source === "model";
+  const playing = state === "playing";
 
   async function toggle() {
     const el = audio.current!;
@@ -32,15 +36,80 @@ export function BriefingCard({ briefing }: { briefing: Briefing }) {
 
   return (
     <section
-      className="flex flex-col gap-3 card p-5"
+      className={`${PANEL} flex flex-col gap-3 p-4`}
       aria-labelledby="briefing-label"
       data-testid="briefing-card"
       data-source={briefing.source}
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="briefing-label" className="type-heading">
-          <T en="Tonight's briefing" hi="आज रात की ब्रीफ़िंग" />
-        </h2>
+      <div className="flex items-center gap-3">
+        {briefing.audioUrl && (
+          <>
+            <button
+              type="button"
+              onClick={() => void toggle()}
+              aria-pressed={playing}
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-on-primary shadow-[var(--highlight),var(--sh-xs)] transition-[transform,background-color] duration-150 hover:bg-primary-hover active:scale-[0.96]"
+            >
+              <Icon name={playing ? "pause" : "play"} size={20} />
+              <span className="sr-only">
+                {playing ? <T en="Pause" hi="रोकें" /> : <T en="Play briefing" hi="ब्रीफ़िंग सुनें" />}
+              </span>
+            </button>
+            <audio
+              ref={audio}
+              src={briefing.audioUrl}
+              preload="none"
+              data-testid="briefing-audio"
+              onPlaying={() => setState("playing")}
+              onPause={() => setState("paused")}
+              onEnded={() => setState("idle")}
+              onError={() => setState("error")}
+            />
+          </>
+        )}
+        <div className="min-w-0 flex-1">
+          <h2 id="briefing-label" className="type-heading">
+            <T en="Tonight's briefing" hi="आज रात की ब्रीफ़िंग" />
+          </h2>
+          {model ? (
+            <p
+              className="type-caption mt-0.5 flex items-center gap-1.5 text-text-2"
+              data-testid="briefing-checked"
+            >
+              <Snowflake size={14} className="shrink-0 text-sheltered" />
+              <T en="Checked against tonight's numbers" hi="आज रात की संख्याओं से जाँचा गया" />
+            </p>
+          ) : (
+            <p
+              className="type-caption mt-0.5 flex items-start gap-1.5 text-waiting"
+              data-testid="briefing-template"
+            >
+              <StateIcon state="waiting" size={16} />
+              <span>
+                <T
+                  en={`Template used. ${briefing.why ?? "The written briefing had a wrong number."}`}
+                  hi={`टेम्पलेट इस्तेमाल हुआ। ${
+                    briefing.why === "The writing service did not answer."
+                      ? "लिखने वाली सेवा ने जवाब नहीं दिया।"
+                      : "लिखी गई ब्रीफ़िंग में एक संख्या गलत थी।"
+                  }`}
+                />
+              </span>
+            </p>
+          )}
+        </div>
+        {/* Sound bars, only while the briefing plays. */}
+        {playing && (
+          <span className="flex h-5 shrink-0 items-center gap-[3px]" aria-hidden="true">
+            {BARS.map((h, i) => (
+              <span
+                key={i}
+                className="vig-wave w-[3px] rounded-full bg-brand"
+                style={{ height: h, animationDelay: `${i * 0.14}s` }}
+              />
+            ))}
+          </span>
+        )}
         <DataTag
           tag={briefing.tag}
           align="end"
@@ -51,76 +120,24 @@ export function BriefingCard({ briefing }: { briefing: Briefing }) {
           }
         />
       </div>
-      {briefing.audioUrl && (
-        <>
-          <SecondaryButton
-            type="button"
-            onClick={() => void toggle()}
-            aria-pressed={state === "playing"}
-            className="self-start bg-surface"
-          >
-            {state === "playing" ? (
-              <Icon name="pause" size={20} className="text-text-2" />
-            ) : (
-              <Icon name="play" size={20} className="text-text-2" />
-            )}
-            {state === "playing" ? (
-              <T en="Pause" hi="रोकें" />
-            ) : (
-              <T en="Play briefing" hi="ब्रीफ़िंग सुनें" />
-            )}
-          </SecondaryButton>
-          <audio
-            ref={audio}
-            src={briefing.audioUrl}
-            preload="none"
-            data-testid="briefing-audio"
-            onPlaying={() => setState("playing")}
-            onPause={() => setState("paused")}
-            onEnded={() => setState("idle")}
-            onError={() => setState("error")}
-          />
-        </>
-      )}
       {/* The briefing is written and spoken in Hindi. In English the text stays
           one tap away instead of mixing scripts on the screen. */}
-      <div data-testid="briefing-text">
-        <p data-l="hi" lang="hi" className="type-heading font-[500]">
+      <div
+        className={`${WELL} p-3 lg:max-h-[168px] lg:overflow-y-auto`}
+        data-testid="briefing-text"
+      >
+        <p data-l="hi" lang="hi" className="type-body">
           {briefing.text}
         </p>
         <details data-l="en" className="type-body-sm text-text-2">
-          <summary className="cursor-pointer rounded-control font-[500] text-text">
+          <summary className="type-label cursor-pointer rounded-control text-brand">
             Show the Hindi text, as the crew hears it
           </summary>
-          <p lang="hi" className="mt-2 text-text">
+          <p lang="hi" className="type-body mt-2 text-text">
             {briefing.text}
           </p>
         </details>
       </div>
-      {model ? (
-        <p
-          className="type-body-sm flex items-center gap-2 text-text-2"
-          data-testid="briefing-checked"
-        >
-          <StateGlyph state="sheltered" />
-          <T en="Checked against tonight's numbers" hi="आज रात की संख्याओं से जाँचा गया" />
-        </p>
-      ) : (
-        <p
-          className="type-body-sm flex items-center gap-2 text-waiting"
-          data-testid="briefing-template"
-        >
-          <StateGlyph state="waiting" />
-          <T
-            en={`Template used. ${briefing.why ?? "The written briefing had a wrong number."}`}
-            hi={`टेम्पलेट इस्तेमाल हुआ। ${
-              briefing.why === "The writing service did not answer."
-                ? "लिखने वाली सेवा ने जवाब नहीं दिया।"
-                : "लिखी गई ब्रीफ़िंग में एक संख्या गलत थी।"
-            }`}
-          />
-        </p>
-      )}
       {state === "error" && (
         <p role="alert" className="type-body-sm text-text-2">
           <T

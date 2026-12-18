@@ -14,10 +14,13 @@ export function MedicalHandoff({ open, onClose }: { open: boolean; onClose: () =
       label={lang === "hi" ? "मेडिकल मदद" : "Medical handoff"}
       full
     >
-      <div className="flex flex-col gap-6 pt-10" data-testid="medical-handoff">
+      <div
+        className="mx-auto flex w-full max-w-[420px] flex-col gap-6 pt-10"
+        data-testid="medical-handoff"
+      >
         <a
           href="tel:112"
-          className="flex min-h-[72px] items-center rounded-control bg-escalated px-4 text-[19px] font-[600] text-on-state"
+          className="flex min-h-[72px] items-center rounded-control bg-escalated px-4 text-[19px] font-[600] text-on-state shadow-[var(--highlight),var(--sh-xs)]"
         >
           <T en="Call 112" hi="112 पर कॉल करें" />
         </a>

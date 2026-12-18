@@ -5,14 +5,17 @@ import { getJson, type Tonight } from "@/lib/api";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { T } from "@/components/T";
-import { ColdCheckLine } from "@/components/ColdCheckLine";
+import { Arrow } from "@/components/Arrow";
 import { FreeBedsHero } from "@/components/FreeBedsHero";
 import { ShelterRow } from "@/components/ShelterRow";
 import { ListenButton } from "@/components/ListenButton";
 import { PrimaryLink } from "@/components/Buttons";
 import { DataTag } from "@/components/DataTag";
-import { EmptyState, ErrorState, Skeleton } from "@/components/States";
-import { CONTAINER, PageHead } from "@/components/Page";
+import { ErrorState, Skeleton } from "@/components/States";
+import { CONTAINER } from "@/components/Page";
+import { CompactHead, GLASS, PANEL } from "@/components/public/Head";
+import { ColdPill } from "@/components/public/ColdPill";
+import { SceneTile } from "@/components/public/Scenes";
 
 const ORIGIN = "kashmere-gate";
 
@@ -20,12 +23,14 @@ export default function TonightPage() {
   const { data, error } = useSWR<Tonight>(`/tonight?origin=${ORIGIN}`, getJson, {
     refreshInterval: 5000,
   });
+  const failed = Boolean(error) && !data;
 
   return (
     <>
       <SiteHeader />
       <main>
-        <PageHead
+        {/* The band holds what changes tonight: the cold check and the total. */}
+        <CompactHead
           title={<T en="Free beds tonight" hi="आज रात के खाली बिस्तर" />}
           lead={
             <T
@@ -33,11 +38,40 @@ export default function TonightPage() {
               hi="कश्मीरी गेट के सबसे पास के रैन बसेरों में खाली बिस्तर, हर 5 सेकंड में फिर से जाँचे गए।"
             />
           }
+          below={
+            failed ? undefined : data ? (
+              <ColdPill check={data.coldCheck} />
+            ) : (
+              <Skeleton className="h-9 w-80 max-w-full rounded-full" />
+            )
+          }
+          aside={
+            failed ? undefined : !data ? (
+              <div
+                aria-hidden="true"
+                className={`${GLASS} flex w-[368px] shrink-0 flex-col gap-3 p-5 max-lg:w-full`}
+              >
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-14 w-28" />
+                <Skeleton className="h-4 w-full" />
+              </div>
+            ) : data.shelters.length > 0 ? (
+              <FreeBedsHero
+                total={data.freeBedsNear.total}
+                tag={data.freeBedsNear.tag}
+                shelters={data.freeBedsNear.shelters}
+                originName={data.origin.name}
+                originNameHi={data.origin.nameHi}
+              >
+                <ListenButton origin={data.origin.id} />
+              </FreeBedsHero>
+            ) : undefined
+          }
         />
         <div className={CONTAINER}>
-          <div className="mt-12 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-6 max-lg:grid-cols-1">
-            <div className="flex min-w-0 flex-col gap-6">
-              {error && !data ? (
+          <div className="mt-6 grid grid-cols-[minmax(0,1fr)_368px] items-start gap-6 max-lg:grid-cols-1">
+            <div className="min-w-0">
+              {failed ? (
                 <ErrorState>
                   <T
                     en="Tonight's numbers did not load. Basera tries again every 5 seconds. You can still report someone outside."
@@ -46,8 +80,10 @@ export default function TonightPage() {
                 </ErrorState>
               ) : !data ? (
                 <Loading />
+              ) : data.shelters.length === 0 ? (
+                <Empty data={data} />
               ) : (
-                <Full data={data} />
+                <ShelterList data={data} />
               )}
             </div>
             <aside className="lg:sticky lg:top-24">
@@ -61,88 +97,85 @@ export default function TonightPage() {
   );
 }
 
+// The list's own shape while the first numbers load.
 function Loading() {
   return (
-    <div className="flex flex-col gap-10" data-testid="loading">
-      <Skeleton className="h-12 w-full" />
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-6 w-56" />
-        <Skeleton className="h-[72px] w-40" />
-        <Skeleton className="h-5 w-full" />
+    <div className={`${PANEL} overflow-hidden`} data-testid="loading">
+      <div className="flex h-11 items-center justify-between gap-4 border-b border-line px-5 max-sm:px-4">
+        <Skeleton className="h-4 w-56" />
+        <Skeleton className="h-4 w-24 max-sm:hidden" />
       </div>
-      <Skeleton className="h-14 w-44" />
-      <div className="flex flex-col gap-2">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-14 w-full" />
-        ))}
-      </div>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div
+          key={i}
+          className="flex min-h-[52px] items-center gap-4 border-b border-line px-5 last:border-b-0 max-sm:px-4"
+        >
+          <Skeleton className="size-7 rounded-full max-sm:hidden" />
+          <Skeleton className="h-4 w-1/2" />
+          <Skeleton className="ml-auto h-8 w-12" />
+        </div>
+      ))}
     </div>
   );
 }
 
-function Full({ data }: { data: Tonight }) {
+// Before 22:00 no caretaker has set a number. Say when the list fills in.
+function Empty({ data }: { data: Tonight }) {
   return (
-    <>
-      <ColdCheckLine check={data.coldCheck} />
-      {data.shelters.length === 0 ? (
-        <EmptyState>
+    <div className={`${PANEL} flex flex-col items-center gap-5 px-6 py-10 text-center`}>
+      <SceneTile id="beds" className="aspect-[16/9] w-[240px]" />
+      <p className="type-body-sm max-w-[34em] text-text-2">
+        <T
+          en={`No shelter near ${data.origin.name} has a free bed count for tonight yet. Caretakers set tonight's free beds at 22:00 and this list fills in then.`}
+          hi={`${data.origin.nameHi} के पास किसी आश्रय की आज रात की खाली बिस्तर संख्या अभी नहीं है। देखभालकर्ता रात 10 बजे संख्या दर्ज करते हैं, तब यह सूची भरती है।`}
+        />
+      </p>
+    </div>
+  );
+}
+
+function ShelterList({ data }: { data: Tonight }) {
+  return (
+    <section aria-labelledby="shelters-label" className={`${PANEL} overflow-hidden`}>
+      <div className="flex min-h-11 items-center gap-4 border-b border-line px-5 py-2 max-sm:px-4">
+        <span className="live-dot size-1.5 shrink-0 rounded-full bg-sheltered" aria-hidden="true" />
+        <h2 id="shelters-label" className="type-label min-w-0 flex-1 text-text-2">
           <T
-            en={`No shelter near ${data.origin.name} has a free bed count for tonight yet. Caretakers set tonight's free beds at 22:00 and this list fills in then.`}
-            hi={`${data.origin.nameHi} के पास किसी आश्रय की आज रात की खाली बिस्तर संख्या अभी नहीं है। देखभालकर्ता रात 10 बजे संख्या दर्ज करते हैं, तब यह सूची भरती है।`}
+            en={`Nearest by drive time from ${data.origin.name}`}
+            hi={`${data.origin.nameHi} से गाड़ी के समय के हिसाब से सबसे पास`}
           />
-        </EmptyState>
-      ) : (
-        <>
-          <div className="card overflow-hidden">
-            <div className="flex flex-col gap-5 p-6 max-sm:p-5">
-              <FreeBedsHero
-                total={data.freeBedsNear.total}
-                tag={data.freeBedsNear.tag}
-                shelters={data.freeBedsNear.shelters}
-                originName={data.origin.name}
-                originNameHi={data.origin.nameHi}
-              />
-              <ListenButton origin={data.origin.id} />
-            </div>
-            <section
-              aria-labelledby="shelters-label"
-              className="flex flex-col border-t border-line"
-            >
-              <div className="flex items-center justify-between gap-4 border-b border-line bg-panel px-6 py-2.5 max-sm:px-5">
-                <h2 id="shelters-label" className="type-label text-text-2">
-                  <T
-                    en={`Nearest by drive time from ${data.origin.name}`}
-                    hi={`${data.origin.nameHi} से गाड़ी के समय के हिसाब से सबसे पास`}
-                  />
-                </h2>
-                <DataTag
-                  tag="ESTIMATE"
-                  align="end"
-                  source="Drive times by car from Amazon Location, worked out once tonight"
-                />
-              </div>
-              <ul className="px-6 max-sm:px-5">
-                {data.shelters.map((s) => (
-                  <ShelterRow key={s.code} s={s} />
-                ))}
-              </ul>
-            </section>
-          </div>
-        </>
-      )}
-    </>
+        </h2>
+        <span className="type-caption w-[72px] shrink-0 text-right text-text-3 max-sm:hidden">
+          <T en="Drive" hi="गाड़ी से" />
+        </span>
+        <span className="type-caption w-[64px] shrink-0 text-right text-text-3 max-sm:hidden">
+          <T en="Free beds" hi="खाली बिस्तर" />
+        </span>
+        <DataTag
+          tag="ESTIMATE"
+          align="end"
+          source="Drive times by car from Amazon Location, worked out once tonight"
+        />
+      </div>
+      <ul>
+        {data.shelters.map((s, i) => (
+          <ShelterRow key={s.code} s={s} i={i} />
+        ))}
+      </ul>
+    </section>
   );
 }
 
 function ReportSection({ data }: { data?: Tonight }) {
   const r = data?.reportsTonight;
   return (
-    <section aria-labelledby="report-label" className="card flex flex-col gap-4 p-6">
-      <h2 id="report-label" className="type-heading">
+    <section aria-labelledby="report-label" className={`${PANEL} flex flex-col p-4`}>
+      <SceneTile id="report" className="aspect-[16/9] w-full" />
+      <h2 id="report-label" className="type-heading mt-4">
         <T en="See someone sleeping outside in the cold?" hi="ठंड में किसी को बाहर सोते देखा?" />
       </h2>
       {r && (
-        <p className="type-body-sm flex flex-wrap items-center gap-2" data-testid="reports-tonight">
+        <p className="type-body-sm mt-1 text-text-2" data-testid="reports-tonight">
           {r.reports === 0 ? (
             <span>
               <T
@@ -152,21 +185,21 @@ function ReportSection({ data }: { data?: Tonight }) {
             </span>
           ) : (
             <span>
-              <span className="tabular-nums" data-testid="reported-people">
+              <span className="font-[500] text-text tabular-nums" data-testid="reported-people">
                 {r.people}
               </span>{" "}
               <T
                 en={
                   <>
                     {r.people === 1 ? "person" : "people"} reported outside tonight in{" "}
-                    <span className="tabular-nums">{r.reports}</span>{" "}
+                    <span className="font-[500] text-text tabular-nums">{r.reports}</span>{" "}
                     {r.reports === 1 ? "report" : "reports"}.
                   </>
                 }
                 hi={
                   <>
                     {r.people === 1 ? "व्यक्ति" : "लोग"} आज रात बाहर बताए गए,{" "}
-                    <span className="tabular-nums">{r.reports}</span> सूचनाओं में।
+                    <span className="font-[500] text-text tabular-nums">{r.reports}</span> सूचनाओं में।
                   </>
                 }
               />
@@ -175,11 +208,10 @@ function ReportSection({ data }: { data?: Tonight }) {
           <DataTag tag="LIVE" source="Reports filed on this page tonight" />
         </p>
       )}
-      <div>
-        <PrimaryLink href="/report">
-          <T en="Report someone outside" hi="बाहर सो रहे व्यक्ति की सूचना दें" />
-        </PrimaryLink>
-      </div>
+      <PrimaryLink href="/report" className="mt-4 w-full">
+        <T en="Report someone outside" hi="बाहर सो रहे व्यक्ति की सूचना दें" />
+        <Arrow />
+      </PrimaryLink>
     </section>
   );
 }
