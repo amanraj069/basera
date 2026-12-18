@@ -23,7 +23,6 @@ import {
 import type { Words } from "@/lib/lang";
 import { Arrow } from "../Arrow";
 import { T, W } from "../T";
-import { ServiceChips } from "./Services";
 import { DemoCursor, useDemo, type Beat } from "./Demo";
 import { Vignette } from "./Vignettes";
 import {
@@ -49,7 +48,6 @@ interface Moment {
   role: Words;
   title: Words;
   body: Words;
-  services: string[];
   link: { href: string; w: Words };
   window: Words;
   beats: Beat[];
@@ -67,7 +65,6 @@ const MOMENTS: Moment[] = [
       en: "A spot, a head count and a landmark note. No photos and no names, ever.",
       hi: "एक जगह, लोगों की गिनती और एक पहचान नोट। कभी कोई फ़ोटो या नाम नहीं।",
     },
-    services: ["dynamodb"],
     link: { href: "/report", w: { en: "Share a location", hi: "जगह बताइए" } },
     window: { en: "Share a location", hi: "जगह बताइए" },
     beats: REPORT_BEATS,
@@ -83,7 +80,6 @@ const MOMENTS: Moment[] = [
       en: "Pins become stops, each with the nearest free bed by road. No van moves until a person signs off.",
       hi: "पिनें स्टॉप बनती हैं, हर एक को सड़क से सबसे पास का खाली बिस्तर। किसी इंसान की मंज़ूरी से पहले कोई वैन नहीं चलती।",
     },
-    services: ["location", "step-functions"],
     link: { href: "/about#night", w: { en: "How a night runs", hi: "एक रात कैसे चलती है" } },
     window: { en: "Control room", hi: "कंट्रोल रूम" },
     beats: PLAN_BEATS,
@@ -99,7 +95,6 @@ const MOMENTS: Moment[] = [
       en: "The model only writes. Code checks every number against the plan before anyone hears it.",
       hi: "मॉडल सिर्फ़ लिखता है। किसी के सुनने से पहले कोड हर संख्या को योजना से मिलाता है।",
     },
-    services: ["bedrock", "polly"],
     link: { href: "/about#night", w: { en: "How the check works", hi: "जाँच कैसे होती है" } },
     window: { en: "Van crew", hi: "वैन क्रू" },
     beats: BRIEFING_BEATS,
@@ -115,7 +110,6 @@ const MOMENTS: Moment[] = [
       en: "Picked up is not sheltered. Only the caretaker's tap counts, and silence never goes unnoticed.",
       hi: "गाड़ी में बैठना आश्रय नहीं है। सिर्फ़ देखभालकर्ता का टैप गिना जाता है, और चुप्पी कभी अनदेखी नहीं होती।",
     },
-    services: ["step-functions", "sns"],
     link: {
       href: "/about#night",
       w: { en: "What happens on a timeout", hi: "समय सीमा पर क्या होता है" },
@@ -134,7 +128,6 @@ const MOMENTS: Moment[] = [
       en: "The night always runs to 04:00. Then code counts it, and a doctor visit is never called a bed.",
       hi: "रात हमेशा 04:00 तक चलती है। फिर कोड गिनता है, और डॉक्टर के पास जाना कभी बिस्तर नहीं कहलाता।",
     },
-    services: ["step-functions", "s3"],
     link: { href: "/night", w: { en: "Watch a night replay", hi: "एक रात का रीप्ले देखें" } },
     window: { en: "Morning view", hi: "सुबह का हाल" },
     beats: TALLY_BEATS,
@@ -540,7 +533,6 @@ export function HowItWorks() {
               <W w={m.body} />
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <ServiceChips ids={m.services} />
               <Link
                 href={m.link.href}
                 className="group type-label inline-flex items-center gap-1.5 rounded-control text-brand hover:text-brand-hover"

@@ -12,6 +12,7 @@ import { FreeBedsEntry } from "@/components/FreeBedsEntry";
 import { CaretakerDecisions } from "@/components/DecisionButtons";
 import { DataTag } from "@/components/DataTag";
 import { DemoBanner } from "@/components/DemoBanner";
+import { AskCard } from "@/components/blankets/AskCard";
 import { ErrorState, Skeleton } from "@/components/States";
 import {
   BigCountdown,
@@ -248,6 +249,7 @@ function Shelter() {
                   </ul>
                 </section>
               )}
+              <AskCard />
             </div>
             <div className="flex min-w-0 flex-col gap-4">
               {oops}

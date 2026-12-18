@@ -95,24 +95,45 @@ export function WarmGift({ className = "" }: { className?: string }) {
         <Blanket y={150} w={126} fill="var(--surface)" />
       </g>
 
-      {/* The jacket, on a hanger. */}
+      {/* The jacket, on a hanger: long sleeves, a collar, a zip and quilting. */}
       <g>
-        <path d="M268 112 q0 -10 10 -10 q10 0 10 9 q0 7 -10 10" {...THIN} />
-        <path d="M246 132 L278 120 L310 132" {...INK} />
+        <path d="M278 122 v-7 q0 -9 9 -9 q8 0 8 7" {...THIN} />
         <path
-          d="M252 130 L232 150 L238 196 L250 196 L250 236 L306 236 L306 196 L318 196 L324 150 L304 130 Q290 142 278 142 Q266 142 252 130 Z"
+          d="M257 134 Q238 138 234 158 L227 214 L244 217 L251 166 Z"
           fill="var(--brand)"
           {...INK}
         />
-        <path d="M278 142 V236" {...THIN} stroke="var(--surface)" opacity="0.7" />
         <path
-          d="M250 168 H278 M250 190 H278 M250 212 H278 M278 168 H306 M278 190 H306 M278 212 H306"
+          d="M299 134 Q318 138 322 158 L329 214 L312 217 L305 166 Z"
+          fill="var(--brand)"
+          {...INK}
+        />
+        <path
+          d="M228 206 L245 209 M328 206 L311 209"
+          {...THIN}
+          stroke="var(--surface)"
+          opacity="0.6"
+        />
+        <path
+          d="M257 134 Q266 128 278 128 Q290 128 299 134 L307 152 L306 238 L250 238 L249 152 Z"
+          fill="var(--brand)"
+          {...INK}
+        />
+        <path
+          d="M250 172 H306 M250 194 H306 M250 216 H306"
           stroke="var(--surface)"
           strokeWidth="1.6"
           strokeLinecap="round"
-          opacity="0.45"
+          opacity="0.4"
         />
-        <path d="M262 132 Q278 150 294 132" fill="var(--surface)" {...THIN} />
+        <path d="M278 146 V238" {...THIN} stroke="var(--surface)" opacity="0.75" />
+        <path d="M250 230 H306" {...THIN} stroke="var(--surface)" opacity="0.6" />
+        <path d="M258 202 l8 8 M298 202 l-8 8" {...THIN} stroke="var(--surface)" opacity="0.6" />
+        <path
+          d="M263 131 Q278 122 293 131 L286 148 L278 142 L270 148 Z"
+          fill="var(--surface)"
+          {...THIN}
+        />
       </g>
 
       {/* A tag on the stack, so it reads as a bundle. */}

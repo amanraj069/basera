@@ -123,6 +123,7 @@ export async function board(deps: Deps, night: string) {
       .map((p) => ({
         id: p.id,
         name: p.name,
+        nameHi: (p as { nameHi?: string }).nameHi ?? p.name,
         landmark: p.landmark,
         ...roundPoint(p),
         tag: p.tag,

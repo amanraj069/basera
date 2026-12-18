@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { API_URL, ApiError } from "./api";
 
-export type Role = "officer" | "crew" | "caretaker";
+export type Role = "officer" | "crew" | "caretaker" | "volunteer";
 export interface Session {
   user: string;
   role: Role;

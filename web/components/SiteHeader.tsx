@@ -15,8 +15,8 @@ import { T, W } from "./T";
 
 const NAV = [
   { href: "/tonight", en: "Tonight", hi: "आज रात" },
+  { href: "/blankets", en: "Blanket Run", hi: "कंबल सेवा" },
   { href: "/#how", en: "How it works", hi: "कैसे काम करता है" },
-  { href: "/night", en: "Night replay", hi: "रात का रीप्ले" },
   { href: "/about", en: "About", hi: "परिचय" },
 ];
 

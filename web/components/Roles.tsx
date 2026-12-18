@@ -50,6 +50,16 @@ export const ROLES: TeamRole[] = [
       hi: "खाली बिस्तर दर्ज करें, फिर हर आने वाले के लिए एक टैप।",
     },
   },
+  {
+    user: "volunteer1",
+    to: "/volunteer",
+    icon: "blanket",
+    name: { en: "Volunteer", hi: "स्वयंसेवक" },
+    what: {
+      en: "Claim a bundle of blankets and carry it to a shelter.",
+      hi: "कंबलों का एक बंडल लें और उसे रैन बसेरे तक पहुँचाएँ।",
+    },
+  },
 ];
 
 export const PASSERBY = {

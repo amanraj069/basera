@@ -16,7 +16,7 @@ const FAILED: Words = {
 
 const CARD = "card card-link group flex flex-col items-start gap-3 p-5 text-left";
 
-// The four roles in one row, for the About page. Each team card signs in
+// The five roles in one row, for the About page. Each team card signs in
 // with a ready made account and opens that screen.
 export function RoleRow() {
   const { open, busy, failed } = useRoleOpener();
@@ -28,7 +28,7 @@ export function RoleRow() {
         role="group"
         aria-label="Try a role"
         data-ready={ready}
-        className="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1"
+        className="grid grid-cols-5 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1"
       >
         {ROLES.map((r) => (
           <button
