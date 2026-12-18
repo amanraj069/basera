@@ -2,19 +2,31 @@
 
 import { useMemo, useState } from "react";
 import { istTime } from "@/lib/api";
-import { displayOf, stepOf, stopLabel, WORDS, type Display, type Stop } from "@/lib/night";
+import {
+  displayOf,
+  stepOf,
+  stepWordsOf,
+  stopLabel,
+  WORDS,
+  WORDS_HI,
+  wordsOf,
+  type Display,
+  type Stop,
+} from "@/lib/night";
+import { useLang } from "@/lib/lang";
+import { T, W } from "./T";
 import { StateGlyph } from "./StateGlyph";
 
 type Col = "state" | "stop" | "people" | "shelter" | "van" | "step" | "time";
 // Widths add up to the 360px left panel. Shelter takes what is left.
-const COLS: { id: Col; label: string; num?: boolean; w?: string }[] = [
-  { id: "state", label: "", w: "w-7" },
-  { id: "stop", label: "Stop", w: "w-11" },
-  { id: "people", label: "People", num: true, w: "w-[60px]" },
-  { id: "shelter", label: "Shelter" },
-  { id: "van", label: "Van", num: true, w: "w-10" },
-  { id: "step", label: "Step", w: "w-[72px]" },
-  { id: "time", label: "Time", num: true, w: "w-14" },
+const COLS: { id: Col; label: string; hi: string; num?: boolean; w?: string }[] = [
+  { id: "state", label: "", hi: "", w: "w-7" },
+  { id: "stop", label: "Stop", hi: "स्टॉप", w: "w-11" },
+  { id: "people", label: "People", hi: "लोग", num: true, w: "w-14" },
+  { id: "shelter", label: "Shelter", hi: "आश्रय" },
+  { id: "van", label: "Van", hi: "वैन", num: true, w: "w-10" },
+  { id: "step", label: "Step", hi: "कदम", w: "w-24" },
+  { id: "time", label: "Time", hi: "समय", num: true, w: "w-14" },
 ];
 
 // Escalations and medical handoffs first, then the rest by van and stop.
@@ -65,13 +77,14 @@ export function RegisterTable({
     });
   }, [stops, sort, filter]);
 
+  const lang = useLang();
   const present = [...new Set(stops.map((s) => displayOf(s.state)))];
 
   return (
     <div className="flex min-h-0 flex-col">
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
         <label htmlFor="state-filter" className="type-label text-text-2">
-          State
+          <T en="State" hi="स्थिति" />
         </label>
         <select
           id="state-filter"
@@ -79,10 +92,10 @@ export function RegisterTable({
           onChange={(e) => setFilter(e.target.value as Display | "all")}
           className="type-body-sm min-h-8 rounded-control border border-line-strong bg-surface px-2 text-text"
         >
-          <option value="all">All</option>
+          <option value="all">{lang === "hi" ? "सभी" : "All"}</option>
           {present.map((d) => (
             <option key={d} value={d}>
-              {WORDS[d]}
+              {lang === "hi" ? WORDS_HI[d] : WORDS[d]}
             </option>
           ))}
         </select>
@@ -102,7 +115,7 @@ export function RegisterTable({
                 >
                   <button
                     type="button"
-                    className="rounded-control uppercase"
+                    className="rounded-control"
                     onClick={() =>
                       setSort((s) =>
                         s?.col === c.id
@@ -111,7 +124,13 @@ export function RegisterTable({
                       )
                     }
                   >
-                    {c.label || <span className="sr-only">State</span>}
+                    {c.label ? (
+                      <T en={c.label} hi={c.hi} />
+                    ) : (
+                      <span className="sr-only">
+                        <T en="State" hi="स्थिति" />
+                      </span>
+                    )}
                   </button>
                 </th>
               ))}
@@ -126,13 +145,15 @@ export function RegisterTable({
                 <tr
                   key={key}
                   onClick={() => onSelect(key)}
-                  className={`h-12 cursor-pointer border-b border-line ${isSel ? "bg-surface-sunken font-[500]" : "hover:bg-surface-sunken"}`}
+                  className={`cursor-pointer border-b border-line transition-colors duration-[120ms] ${isSel ? "bg-surface-sunken font-[500]" : "hover:bg-surface-sunken"}`}
                   data-testid="register-row"
                   data-stop={key}
                   data-state={d}
                 >
                   <td className="px-1.5">
-                    <span className="sr-only">{WORDS[d]}</span>
+                    <span className="sr-only">
+                      <W w={wordsOf(d)} />
+                    </span>
                     <StateGlyph state={d} />
                   </td>
                   <td className="type-mono px-1.5">
@@ -141,12 +162,12 @@ export function RegisterTable({
                     </button>
                   </td>
                   <td className="type-mono px-1.5 text-right">{s.people}</td>
-                  <td className="type-body-sm truncate px-1.5" title={s.shelter?.name}>
-                    {s.shelter?.name ?? "None"}
+                  <td className="type-body-sm px-1.5 py-2.5 break-words" title={s.shelter?.name}>
+                    {s.shelter?.name ?? <T en="None" hi="कोई नहीं" />}
                   </td>
                   <td className="type-mono px-1.5 text-right">{s.van}</td>
-                  <td className="type-body-sm truncate px-1.5" title={stepOf(s)}>
-                    {stepOf(s)}
+                  <td className="type-body-sm px-1.5 py-2.5" title={stepOf(s)}>
+                    <W w={stepWordsOf(s)} />
                   </td>
                   <td className="type-mono px-1.5 text-right">
                     {lastAt(s) ? istTime(lastAt(s)) : ""}

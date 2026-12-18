@@ -1,146 +1,87 @@
-"use client";
-
 import Link from "next/link";
-import useSWR from "swr";
-import { getJson, type Tonight } from "@/lib/api";
-import { TopBar } from "@/components/TopBar";
-import { ColdCheckLine } from "@/components/ColdCheckLine";
-import { FreeBedsHero } from "@/components/FreeBedsHero";
-import { ShelterRow } from "@/components/ShelterRow";
-import { ListenButton } from "@/components/ListenButton";
-import { PrimaryLink, TwoLine } from "@/components/Buttons";
-import { DataTag } from "@/components/DataTag";
-import { EmptyState, ErrorState, Skeleton } from "@/components/States";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+import { T } from "@/components/T";
+import { Arrow } from "@/components/Arrow";
+import { Reveal } from "@/components/Reveal";
+import { buttonClass } from "@/components/Buttons";
+import { CONTAINER } from "@/components/Page";
+import { Hero } from "@/components/home/Hero";
+import { HowItWorks } from "@/components/home/HowItWorks";
+import { ColdNight } from "@/components/home/ColdNight";
+import { ServiceMarquee } from "@/components/home/Services";
 
-const ORIGIN = "kashmere-gate";
+const REPO = "https://github.com/amanraj069/basera/blob/main/infra/lib/night-definition.ts";
 
-export default function TonightPage() {
-  const { data, error } = useSWR<Tonight>(`/tonight?origin=${ORIGIN}`, getJson, {
-    refreshInterval: 5000,
-  });
-
+// The front door: the product running, one night by the clock, what it runs
+// on, and one way in. Every section sits one gap apart.
+export default function Home() {
   return (
     <>
-      <TopBar night={data?.night} />
-      <main className="mx-auto flex max-w-[560px] flex-col gap-10 px-4 pt-14 pb-20">
-        {error && !data ? (
-          <ErrorState>
-            Tonight&apos;s numbers did not load. Basera tries again every 5 seconds. You can still
-            report someone outside.
-          </ErrorState>
-        ) : !data ? (
-          <Loading />
-        ) : (
-          <Full data={data} />
-        )}
-        <ReportSection data={data} />
-        <footer className="flex items-center justify-between border-t border-line pt-6">
-          <Link href="/about" className="type-body-sm rounded-control underline underline-offset-4">
-            How Basera works
-          </Link>
-          <ThemeToggle />
-        </footer>
-      </main>
-    </>
-  );
-}
-
-function Loading() {
-  return (
-    <div className="flex flex-col gap-10" data-testid="loading">
-      <Skeleton className="h-12 w-full" />
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-6 w-56" />
-        <Skeleton className="h-[72px] w-40" />
-        <Skeleton className="h-5 w-full" />
-      </div>
-      <Skeleton className="h-14 w-44" />
-      <div className="flex flex-col gap-2">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-14 w-full" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Full({ data }: { data: Tonight }) {
-  return (
-    <>
-      <ColdCheckLine check={data.coldCheck} />
-      {data.shelters.length === 0 ? (
-        <EmptyState>
-          No shelter near {data.origin.name} has a free bed count for tonight yet. Caretakers set
-          tonight&apos;s free beds at 22:00 and this list fills in then.
-        </EmptyState>
-      ) : (
-        <>
-          <FreeBedsHero
-            total={data.freeBedsNear.total}
-            tag={data.freeBedsNear.tag}
-            shelters={data.freeBedsNear.shelters}
-            originName={data.origin.name}
-          />
-          <ListenButton origin={data.origin.id} />
-          <section aria-labelledby="shelters-label" className="flex flex-col gap-2">
-            <div className="flex items-end justify-between gap-4 border-b border-line pb-2">
-              <h2 id="shelters-label" className="type-label text-text-2">
-                Nearest by drive time from {data.origin.name}
-              </h2>
-              <DataTag
-                tag="ESTIMATE"
-                align="end"
-                source="Drive times by car from Amazon Location, worked out once tonight"
+      <SiteHeader />
+      <main data-snap>
+        <Hero />
+        <section
+          id="aws"
+          aria-labelledby="aws-title"
+          className="mt-[var(--space-section)] snap-start scroll-mt-4"
+        >
+          <Reveal
+            className={`${CONTAINER} flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center`}
+          >
+            <h2 id="aws-title" className="type-body-sm text-text-3">
+              <T
+                en="One night is one Step Functions run, on AWS in ap-south-1"
+                hi="हर रात एक Step Functions रन है, AWS पर ap-south-1 में"
               />
-            </div>
-            <ul>
-              {data.shelters.map((s) => (
-                <ShelterRow key={s.code} s={s} />
-              ))}
-            </ul>
-          </section>
-        </>
-      )}
-    </>
-  );
-}
+            </h2>
+            <a
+              href={REPO}
+              className="group type-label inline-flex items-center gap-1.5 rounded-control text-brand hover:text-brand-hover"
+            >
+              <T fixed en="Read the state machine" hi="स्टेट मशीन पढ़ें" />
+              <Arrow />
+            </a>
+          </Reveal>
+          <div className="mx-auto mt-10 max-w-[1440px]">
+            <ServiceMarquee />
+          </div>
+        </section>
 
-function ReportSection({ data }: { data?: Tonight }) {
-  const r = data?.reportsTonight;
-  return (
-    <section
-      aria-labelledby="report-label"
-      className="flex flex-col gap-4 rounded-panel border border-line bg-surface p-5"
-    >
-      <h2 id="report-label" className="flex flex-col">
-        <span lang="hi" className="type-heading">
-          ठंड में किसी को बाहर सोते देखा?
-        </span>
-        <span className="type-body-sm text-text-2">See someone sleeping outside in the cold?</span>
-      </h2>
-      {r && (
-        <p className="type-body-sm flex flex-wrap items-center gap-2" data-testid="reports-tonight">
-          {r.reports === 0 ? (
-            <span>No one reported outside yet tonight.</span>
-          ) : (
-            <span>
-              <span className="font-mono" data-testid="reported-people">
-                {r.people}
-              </span>{" "}
-              {r.people === 1 ? "person" : "people"} reported outside tonight in{" "}
-              <span className="font-mono">{r.reports}</span>{" "}
-              {r.reports === 1 ? "report" : "reports"}.
-            </span>
-          )}
-          <DataTag tag="LIVE" source="Reports filed on this page tonight" />
-        </p>
-      )}
-      <div>
-        <PrimaryLink href="/report">
-          <TwoLine hi="बाहर सो रहे व्यक्ति की सूचना दें" en="Report someone outside" />
-        </PrimaryLink>
-      </div>
-    </section>
+        <section
+          id="how"
+          aria-labelledby="how-title"
+          className={`${CONTAINER} mt-[var(--space-section)]`}
+        >
+          <span id="privacy" className="block" aria-hidden="true" />
+          <HowItWorks />
+        </section>
+
+        <section
+          aria-labelledby="closing-title"
+          className={`${CONTAINER} mt-[var(--space-section)] grid snap-start grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-16 max-md:grid-cols-1 max-md:gap-8`}
+        >
+          <Reveal>
+            <ColdNight className="mx-auto block h-auto w-full max-w-[460px]" />
+          </Reveal>
+          <Reveal className="flex flex-col items-start">
+            <h2 id="closing-title" className="type-h2 max-w-[14em]">
+              <T en="Seen someone sleeping outside tonight?" hi="आज रात किसी को बाहर सोते देखा?" />
+            </h2>
+            <p className="type-lead mt-4 max-w-[30em] text-text-2">
+              <T
+                en="Share the spot and how many people. If someone looks unwell, call 112 first."
+                hi="जगह और लोगों की गिनती बताइए। अगर कोई बीमार लगे, तो पहले 112 पर कॉल करें।"
+              />
+            </p>
+            <Link href="/report" className={`${buttonClass("primary", "lg")} mt-8`}>
+              <T fixed en="Share where someone sleeps" hi="बताइए कोई कहाँ सो रहा है" />
+              <Arrow />
+            </Link>
+          </Reveal>
+        </section>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

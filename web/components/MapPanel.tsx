@@ -5,6 +5,7 @@ import { Map as MapLibre, Marker, NavigationControl, setWorkerUrl } from "maplib
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { ShelterMarker, Stop } from "@/lib/night";
 import { DataTag } from "./DataTag";
+import { T } from "./T";
 
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
 
@@ -23,7 +24,10 @@ export interface Cluster {
 }
 
 // Shelters as 24px squares with free beds, stops as 16px circles with the
-// head count at the rounded spot. The selected item gets an ember ring.
+// head count at the rounded spot. The selected item gets a brand ring.
+const SHELTER_SVG =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v8.5A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5V10"/><rect x="8.5" y="14.5" width="7" height="3" rx="1" fill="currentColor" stroke="none"/></svg>';
+
 export function MapPanel({
   shelters,
   stops,
@@ -62,7 +66,6 @@ export function MapPanel({
     if (!m) return;
     markers.current.forEach((mk) => mk.remove());
     markers.current = [];
-    const ring = (on: boolean) => (on ? "0 0 0 2px var(--ember)" : "none");
 
     // Only shelters that take reports and have beds tonight, to keep the map readable.
     const shown = shelters.filter(
@@ -78,8 +81,13 @@ export function MapPanel({
         "aria-label",
         `${s.name}, ${s.freeBeds ?? "unknown"} free beds, ${s.freeBedsTag}`,
       );
-      el.textContent = String(s.freeBeds ?? "?");
-      el.style.cssText = `width:24px;height:24px;border-radius:4px;background:var(--surface);border:1px solid var(--line-strong);color:var(--text);font:500 11px/22px var(--font-mono);text-align:center;box-shadow:${ring(selected === key)}`;
+      // The shelter icon from the house set, with tonight's free beds in a chip.
+      el.innerHTML = `${SHELTER_SVG}${
+        s.freeBeds == null
+          ? ""
+          : `<span style="position:absolute;top:-8px;right:-10px;min-width:18px;height:16px;padding:0 4px;border-radius:4px;background:var(--text);color:var(--surface);font:500 10px/16px var(--font-mono);text-align:center">${s.freeBeds}</span>`
+      }`;
+      el.style.cssText = `position:relative;display:grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--surface);border:1px solid var(--line-strong);color:var(--text-2);box-shadow:${selected === key ? "0 0 0 2px var(--bg),0 0 0 4px var(--brand)" : "var(--sh-xs)"}`;
       el.onclick = () => onSelect(key);
       markers.current.push(new Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(m));
     }
@@ -89,7 +97,7 @@ export function MapPanel({
       el.type = "button";
       el.setAttribute("aria-label", `Stop ${key}, ${s.people} people`);
       el.textContent = String(s.people);
-      el.style.cssText = `width:16px;height:16px;border-radius:50%;background:var(--text);color:var(--surface);font:500 10px/16px var(--font-mono);text-align:center;box-shadow:${ring(selected === key)}`;
+      el.style.cssText = `width:22px;height:22px;border-radius:50%;background:var(--text);color:var(--surface);font:500 11px/22px var(--font-mono);text-align:center;box-shadow:0 0 0 2px var(--surface)${selected === key ? ",0 0 0 4px var(--brand)" : ""}`;
       el.onclick = () => onSelect(key);
       markers.current.push(new Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(m));
     }
@@ -101,8 +109,8 @@ export function MapPanel({
       data-testid="map-panel"
     >
       <div ref={box} className="h-full w-full" />
-      <p className="type-body-sm absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-control border border-line bg-surface px-2 py-1 text-text-2">
-        Squares are free beds, circles are people
+      <p className="type-body-sm absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-control bg-surface px-2.5 py-1.5 text-text-2 shadow-md">
+        <T en="Squares are free beds, circles are people" hi="चौकोर खाली बिस्तर हैं, गोले लोग हैं" />
         <DataTag
           tag={shelters.some((x) => x.freeBedsTag === "LIVE") ? "LIVE" : "ESTIMATE"}
           source="Free beds are ESTIMATE unless a caretaker set tonight's number, which is LIVE. Each square's label names its tag. People are counted from tonight's reports."

@@ -1,10 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Minus, Plus } from "@phosphor-icons/react";
+import { Icon } from "./icons/Icon";
 import { DataTag } from "./DataTag";
 import { BigPrimary } from "./DecisionButtons";
 import type { Tag } from "@/lib/api";
+import { useLang } from "@/lib/lang";
+import { T } from "./T";
+import { FillBar, PANEL, SnowPoint } from "./field/Screen";
+
+const stepper =
+  "grid size-16 shrink-0 place-items-center rounded-control bg-surface shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-xs)] transition-[transform,background-color] duration-150 hover:bg-panel active:scale-[0.96] disabled:opacity-60";
 
 // Caretaker at 22:00: tonight's free beds, starting from the estimate.
 export function FreeBedsEntry({
@@ -20,73 +26,96 @@ export function FreeBedsEntry({
   busy: boolean;
   onSave: (n: number) => void;
 }) {
+  const lang = useLang();
   const [n, setN] = useState(start);
   const max = capacity ?? 2000;
   const step = (d: number) => setN((v) => Math.min(max, Math.max(0, v + d)));
   return (
-    <section className="flex flex-col gap-6" data-testid="free-beds-entry">
-      <h2 className="flex flex-col">
-        <span lang="hi" className="type-heading">
-          आज रात के खाली बिस्तर
-        </span>
-        <span className="type-body-sm text-text-2">Tonight&apos;s free beds</span>
-      </h2>
-      <div className="flex items-center gap-4">
-        <button
-          type="button"
-          aria-label="One bed fewer"
-          onClick={() => step(-1)}
-          disabled={n <= 0}
-          className="flex size-[72px] items-center justify-center rounded-control border border-line-strong bg-surface hover:bg-surface-sunken disabled:opacity-60"
-        >
-          <Minus size={20} aria-hidden="true" />
-        </button>
-        <label className="sr-only" htmlFor="free-beds">
-          Tonight&apos;s free beds
-        </label>
-        <input
-          id="free-beds"
-          inputMode="numeric"
-          value={n}
-          onChange={(e) => {
-            const v = Number(e.target.value.replace(/\D/g, ""));
-            if (Number.isFinite(v)) setN(Math.min(max, v));
-          }}
-          className="num-lg w-28 rounded-control border border-line-strong bg-surface py-3 text-center text-text"
+    <section
+      className={`${PANEL} mx-auto grid w-full max-w-[920px] overflow-hidden lg:grid-cols-[minmax(0,1fr)_320px]`}
+      data-testid="free-beds-entry"
+    >
+      <div className="flex flex-col gap-5 p-6 max-sm:p-4">
+        <h2 className="type-title text-balance">
+          <T en="How many beds are free tonight?" hi="आज रात कितने बिस्तर खाली हैं?" />
+        </h2>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            aria-label={lang === "hi" ? "एक बिस्तर कम" : "One bed fewer"}
+            onClick={() => step(-1)}
+            disabled={n <= 0}
+            className={stepper}
+          >
+            <Icon name="minus" size={20} />
+          </button>
+          <label className="sr-only" htmlFor="free-beds">
+            <T en="Tonight's free beds" hi="आज रात के खाली बिस्तर" />
+          </label>
+          <input
+            id="free-beds"
+            inputMode="numeric"
+            value={n}
+            onChange={(e) => {
+              const v = Number(e.target.value.replace(/\D/g, ""));
+              if (Number.isFinite(v)) setN(Math.min(max, v));
+            }}
+            className="num-hero h-20 w-36 min-w-0 rounded-control bg-surface-sunken text-center text-text shadow-[inset_0_1px_2px_rgba(16,42,68,0.08),0_0_0_1px_var(--line-strong)]"
+          />
+          <button
+            type="button"
+            aria-label={lang === "hi" ? "एक बिस्तर और" : "One bed more"}
+            onClick={() => step(1)}
+            disabled={n >= max}
+            className={stepper}
+          >
+            <Icon name="plus" size={20} />
+          </button>
+        </div>
+        {capacity !== null && <FillBar value={n} of={capacity} />}
+        <p className="type-body-sm flex flex-wrap items-center gap-x-2 gap-y-1 text-text-2">
+          <T en="Starts at the estimate of" hi="अनुमान से शुरू:" />{" "}
+          <span className="text-text tabular-nums">{start}</span>
+          <DataTag
+            tag={startTag}
+            source="Capacity minus the last night reported on the Delhi shelter board public occupancy page"
+          />
+          {capacity !== null && (
+            <span className="flex items-center gap-2">
+              <T en="Capacity" hi="क्षमता" />{" "}
+              <span className="text-text tabular-nums">{capacity}</span>
+              <DataTag
+                tag="REAL"
+                align="end"
+                source="Sanctioned capacity on the Delhi shelter board public pages"
+              />
+            </span>
+          )}
+        </p>
+        <BigPrimary
+          hi="खाली बिस्तर सेव करें"
+          en="Save free beds"
+          onClick={() => onSave(n)}
+          disabled={busy}
+          wait={busy}
+          className="lg:max-w-[320px]"
         />
-        <button
-          type="button"
-          aria-label="One bed more"
-          onClick={() => step(1)}
-          disabled={n >= max}
-          className="flex size-[72px] items-center justify-center rounded-control border border-line-strong bg-surface hover:bg-surface-sunken disabled:opacity-60"
-        >
-          <Plus size={20} aria-hidden="true" />
-        </button>
       </div>
-      <p className="type-body-sm flex flex-wrap items-center gap-2 text-text-2">
-        Starts at the estimate of <span className="font-mono">{start}</span>
-        <DataTag
-          tag={startTag}
-          source="Capacity minus the last night reported on the Delhi shelter board public occupancy page"
-        />
-        {capacity !== null && (
-          <span className="flex items-center gap-2">
-            Capacity <span className="font-mono">{capacity}</span>
-            <DataTag
-              tag="REAL"
-              align="end"
-              source="Sanctioned capacity on the Delhi shelter board public pages"
-            />
-          </span>
-        )}
-      </p>
-      <BigPrimary
-        hi="खाली बिस्तर सेव करें"
-        en="Save free beds"
-        onClick={() => onSave(n)}
-        disabled={busy}
-      />
+      {/* What the number does once it is saved. */}
+      <ul className="flex flex-col gap-3 border-l border-line bg-panel p-6 max-lg:border-t max-lg:border-l-0 max-sm:p-4">
+        <SnowPoint>
+          <T en="It starts at the estimate" hi="शुरुआत अनुमान से होती है" />
+        </SnowPoint>
+        <SnowPoint>
+          <T
+            en="Your number replaces the estimate for tonight"
+            hi="आपकी संख्या आज रात के लिए अनुमान की जगह लेती है"
+          />
+        </SnowPoint>
+        <SnowPoint>
+          <T en="Each bed you give takes one off" hi="हर दिए गए बिस्तर पर एक कम होता है" />
+        </SnowPoint>
+      </ul>
     </section>
   );
 }

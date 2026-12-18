@@ -1,7 +1,9 @@
 // Direct access to the test table for setting up a night. Refuses any other table.
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DescribeExecutionCommand, SFNClient, StopExecutionCommand } from "@aws-sdk/client-sfn";
 import {
   DeleteCommand,
+  GetCommand,
   DynamoDBDocumentClient,
   PutCommand,
   QueryCommand,
@@ -11,6 +13,7 @@ import {
 const table = process.env.TEST_TABLE_NAME ?? "";
 if (!table.endsWith("-test")) throw new Error("tests only touch the test table");
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "ap-south-1" }));
+const sfn = new SFNClient({ region: "ap-south-1" });
 
 export function nightNow(): string {
   const ist = new Date(Date.now() + 330 * 60_000);
@@ -22,6 +25,17 @@ export function nightNow(): string {
 // back on the estimate, so each test starts before 22:00.
 export async function resetNight(shelter: string) {
   const night = nightNow();
+  // A run left waiting by an earlier failed test must not close this one.
+  const meta = await ddb.send(
+    new GetCommand({ TableName: table, Key: { PK: `NIGHT#${night}`, SK: "META" } }),
+  );
+  const arn = meta.Item?.executionArn as string | undefined;
+  if (arn) {
+    const ex = await sfn.send(new DescribeExecutionCommand({ executionArn: arn }));
+    if (ex.status === "RUNNING") {
+      await sfn.send(new StopExecutionCommand({ executionArn: arn, cause: "test reset" }));
+    }
+  }
   const items = await ddb.send(
     new QueryCommand({
       TableName: table,
@@ -38,7 +52,7 @@ export async function resetNight(shelter: string) {
       TableName: table,
       Key: { PK: `NIGHT#${night}`, SK: "META" },
       UpdateExpression:
-        "REMOVE planState, runId, outcome, outcomeTag, awaitKey, awaitKind, awaitDeadline, plantWrongCount",
+        "REMOVE planState, runId, executionArn, outcome, outcomeTag, awaitKey, awaitKind, awaitDeadline, plantWrongCount",
     }),
   );
   await ddb.send(

@@ -1,9 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import { REASONS } from "@/lib/night";
+import { useLang } from "@/lib/lang";
+import { Spinner } from "./Buttons";
+import { Icon } from "./icons/Icon";
 import { Sheet } from "./Sheet";
+import { T } from "./T";
+import { PANEL } from "./field/Screen";
 
-// Five rows, one tap each. Hindi first. No free text.
+// Five rows, one tap each. No free text.
 export function RefusalReasons({
   open,
   onClose,
@@ -15,27 +21,33 @@ export function RefusalReasons({
   onPick: (reason: (typeof REASONS)[number]["id"]) => void;
   busy: boolean;
 }) {
+  const lang = useLang();
+  const [picked, setPicked] = useState<string | null>(null);
   return (
-    <Sheet open={open} onClose={onClose} label="Why did they refuse">
-      <h2 className="flex flex-col">
-        <span lang="hi" className="type-heading">
-          मना क्यों किया?
-        </span>
-        <span className="type-body-sm text-text-2">Why did they refuse?</span>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      label={lang === "hi" ? "मना क्यों किया" : "Why did they refuse"}
+    >
+      <h2 className="type-heading">
+        <T en="Why did they refuse?" hi="मना क्यों किया?" />
       </h2>
-      <ul className="flex flex-col" data-testid="refusal-reasons">
+      <ul className="flex flex-col gap-2" data-testid="refusal-reasons">
         {REASONS.map((r) => (
-          <li key={r.id} className="border-b border-line last:border-b-0">
+          <li key={r.id}>
             <button
               type="button"
               disabled={busy}
-              onClick={() => onPick(r.id)}
-              className="flex min-h-[72px] w-full flex-col items-start justify-center rounded-control px-2 text-left hover:bg-surface-sunken disabled:opacity-60"
+              onClick={() => {
+                setPicked(r.id);
+                onPick(r.id);
+              }}
+              className={`${PANEL} type-heading flex min-h-[64px] w-full items-center gap-3 px-4 text-left transition-[transform,background-color] duration-150 hover:bg-panel active:scale-[0.98] disabled:opacity-60`}
             >
-              <span lang="hi" className="type-heading">
-                {r.hi}
+              <T en={r.en} hi={r.hi} />
+              <span className="ml-auto shrink-0 text-text-3">
+                {busy && picked === r.id ? <Spinner /> : <Icon name="chevron-right" size={16} />}
               </span>
-              <span className="type-body-sm text-text-2">{r.en}</span>
             </button>
           </li>
         ))}
@@ -45,7 +57,7 @@ export function RefusalReasons({
         onClick={onClose}
         className="type-body-sm min-h-11 self-start rounded-control text-text-2 underline underline-offset-4"
       >
-        Back
+        <T en="Back" hi="वापस" />
       </button>
     </Sheet>
   );

@@ -9,6 +9,7 @@ export default tseslint.config(
       "**/dist/**",
       "**/cdk.out/**",
       "**/.next/**",
+      "**/.build-web/**",
       "**/out/**",
       "**/coverage/**",
       "**/next-env.d.ts",
@@ -22,5 +23,10 @@ export default tseslint.config(
   {
     files: ["**/*.mjs", "**/*.cjs", "**/*.js"],
     languageOptions: { globals: { process: "readonly", module: "writable", require: "readonly" } },
+  },
+  {
+    // Components copied from React Bits, kept as published.
+    files: ["web/components/bits/**"],
+    rules: { "@typescript-eslint/ban-ts-comment": "off", "no-empty": "off" },
   },
 );

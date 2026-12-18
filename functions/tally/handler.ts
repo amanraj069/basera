@@ -114,6 +114,9 @@ export interface TallyInput {
   night?: string;
   // Set by the 04:00 close: stops the night's workflow if it still runs.
   close?: boolean;
+  // The run being tallied. The 04:00 close leaves it out and tallies the
+  // night's current run.
+  runId?: string;
 }
 
 export async function tally(deps: TallyDeps, input: TallyInput) {
@@ -121,14 +124,20 @@ export async function tally(deps: TallyDeps, input: TallyInput) {
   const { table } = input;
   const at = deps.now().toISOString();
 
+  const run = await deps.ddb.send(
+    new QueryCommand({
+      TableName: table,
+      KeyConditionExpression: "PK = :pk AND SK = :sk",
+      ExpressionAttributeValues: { ":pk": `NIGHT#${night}`, ":sk": "META" },
+    }),
+  );
+  const current = run.Items?.[0]?.runId as string | undefined;
+  const runId = input.runId ?? current;
+  // An older run that ends late closes its own stops but leaves the night's
+  // outcome to the run that is current.
+  const stale = Boolean(input.runId && current && input.runId !== current);
+
   if (input.close) {
-    const run = await deps.ddb.send(
-      new QueryCommand({
-        TableName: table,
-        KeyConditionExpression: "PK = :pk AND SK = :sk",
-        ExpressionAttributeValues: { ":pk": `NIGHT#${night}`, ":sk": "META" },
-      }),
-    );
     const arn = run.Items?.[0]?.executionArn as string | undefined;
     if (arn) {
       const ex = await deps.sfn.send(new DescribeExecutionCommand({ executionArn: arn }));
@@ -147,7 +156,10 @@ export async function tally(deps: TallyDeps, input: TallyInput) {
       ExpressionAttributeValues: { ":pk": `NIGHT#${night}`, ":v": "VAN#" },
     }),
   );
-  const rows = (items.Items ?? []).filter((i) => i.type === "Stop") as unknown as StopRow[];
+  // Only this run's stops. Another run's open stops are never escalated here.
+  const rows = (items.Items ?? []).filter(
+    (i) => i.type === "Stop" && (!runId || i.runId === runId),
+  ) as unknown as StopRow[];
   const { outcome, hotspots, toEscalate } = tallyNight(rows);
 
   for (const s of toEscalate) {
@@ -167,6 +179,8 @@ export async function tally(deps: TallyDeps, input: TallyInput) {
       }),
     );
   }
+
+  if (stale) return { night, outcome, hotspots, escalatedAtClose: toEscalate.length, stale };
 
   const tag = rows.some((r) => (r as unknown as { tag?: string }).tag === "SIMULATED")
     ? "SIMULATED"
@@ -188,5 +202,5 @@ export async function tally(deps: TallyDeps, input: TallyInput) {
       ExpressionAttributeValues: { ":o": outcome, ":tag": tag, ":closed": "closed", ":at": at },
     }),
   );
-  return { night, outcome, hotspots, escalatedAtClose: toEscalate.length };
+  return { night, outcome, hotspots, escalatedAtClose: toEscalate.length, stale };
 }

@@ -11,15 +11,20 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-sunken: var(--surface-sunken);
+  --color-panel: var(--panel);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-text: var(--text);
   --color-text-2: var(--text-2);
   --color-text-3: var(--text-3);
-  --color-ember: var(--ember);
-  --color-ember-hover: var(--ember-hover);
-  --color-ember-tint: var(--ember-tint);
-  --color-on-ember: var(--on-ember);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-tint: var(--brand-tint);
+  --color-on-brand: var(--on-brand);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-on-state: var(--on-state);
   --color-focus: var(--focus);
   --color-sheltered: var(--sheltered);
   --color-sheltered-tint: var(--sheltered-tint);
@@ -29,178 +34,344 @@
   --color-escalated-tint: var(--escalated-tint);
   --color-refused: var(--refused);
   --color-refused-tint: var(--refused-tint);
+  --color-frame: var(--frame);
+  --color-on-frame: var(--on-frame);
+  --color-on-frame-2: var(--on-frame-2);
+  --color-frame-line: var(--frame-line);
+  --color-glow: var(--glow);
 
-  --font-display: var(--font-schibsted), sans-serif;
-  --font-sans: var(--font-plex-sans), var(--font-plex-deva), sans-serif;
-  --font-mono: var(--font-plex-mono), monospace;
+  --font-display: var(--font-geist), var(--font-plex-deva), sans-serif;
+  --font-sans: var(--font-geist), var(--font-plex-deva), sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
 
   --radius-tag: 4px;
-  --radius-control: 8px;
-  --radius-panel: 12px;
-  --radius-sheet: 16px;
+  --radius-control: 10px;
+  --radius-tile: 10px;
+  --radius-panel: 14px;
+  --radius-window: 20px;
+  --radius-sheet: 20px;
+  --radius-band: 20px;
 
-  --shadow-float: 0 1px 2px rgba(16, 17, 20, 0.06), 0 8px 24px rgba(16, 17, 20, 0.08);
+  --shadow-xs: var(--sh-xs);
+  --shadow-md: var(--sh-md);
+  --shadow-window: var(--sh-window);
 
-  --ease-basera: cubic-bezier(0.2, 0, 0, 1);
+  --ease-basera: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Light: frosted white over cool blue greys, layered from the page up to
+   the cards, with one cold blue for links and data. */
 :root {
-  --bg: #f6f6f3;
+  --bg: #f3f6f9;
   --surface: #ffffff;
-  --surface-sunken: #eeeee9;
-  --line: #e2e1da;
-  --line-strong: #c9c7be;
-  --text: #17171a;
-  --text-2: #55565c;
-  --text-3: #7d7e84;
-  --ember: #b9481e;
-  --ember-hover: #a23d17;
-  --ember-tint: #fbede6;
-  --on-ember: #ffffff;
-  --focus: #2557a7;
-  --sheltered: #1d7a4c;
-  --sheltered-tint: #e6f2eb;
-  --waiting: #9a5b00;
-  --waiting-tint: #fbf0dc;
-  --escalated: #b42d1f;
-  --escalated-tint: #fbe9e6;
-  --refused: #59616e;
-  --refused-tint: #edeef1;
+  --surface-sunken: #e9eff5;
+  --panel: #f8fafc;
+  --line: #d9e2ea;
+  --line-strong: #bfcbd6;
+  --text: #0a1520;
+  --text-2: #465564;
+  --text-3: #5e6c7a;
+  --brand: #1f5f8b;
+  --brand-hover: #184d72;
+  --brand-tint: #e3edf6;
+  --on-brand: #ffffff;
+  --primary: #0d1318;
+  --primary-hover: #1e262d;
+  --on-primary: #ffffff;
+  --on-state: #ffffff;
+  --focus: #1f5f8b;
+  --frame: #05080b;
+  --on-frame: #f3f7fa;
+  --on-frame-2: #93a0aa;
+  --frame-line: rgba(255, 255, 255, 0.1);
+  --focus-on-frame: #a7d0ea;
+  --glow: #cfe6f5;
+  --sh-xs: 0 1px 2px rgba(16, 42, 68, 0.07);
+  --sh-md:
+    0 1px 2px rgba(16, 42, 68, 0.06), 0 6px 16px -6px rgba(16, 42, 68, 0.1),
+    0 22px 44px -22px rgba(16, 42, 68, 0.24);
+  --sh-window: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 80px -40px rgba(0, 0, 0, 0.9);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --sheltered: #0f6b5c;
+  --sheltered-tint: #e3f1ee;
+  --waiting: #3d4f8f;
+  --waiting-tint: #e8ebf6;
+  --escalated: #b3261e;
+  --escalated-tint: #fbe9e7;
+  --refused: #5a6e7c;
+  --refused-tint: #edf1f4;
+  --map-icon-filter: none;
   color-scheme: light;
+  --space-section: 120px;
+  --dur-press: 100ms;
+  --dur-hover: 150ms;
+  --dur-ui: 240ms;
+  --dur-enter: 400ms;
+}
+@media (max-width: 1023px) {
+  :root {
+    --space-section: 96px;
+  }
+}
+@media (max-width: 767px) {
+  :root {
+    --space-section: 72px;
+  }
 }
 
-/* Dark follows the system until the visitor picks a theme. */
+/* Dark: layers of night blue, each surface a step lighter than the one
+   below, never pure black. Follows the system until the
+   visitor picks a theme. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f1011;
-    --surface: #17181a;
-    --surface-sunken: #0b0c0d;
-    --line: #2a2c2f;
-    --line-strong: #3a3d41;
-    --text: #ecece8;
-    --text-2: #a6a8ad;
-    --text-3: #75777c;
-    --ember: #f07a45;
-    --ember-hover: #f59165;
-    --ember-tint: #2a1a12;
-    --on-ember: #17171a;
-    --focus: #8db1ee;
-    --sheltered: #54c38b;
-    --sheltered-tint: #12261c;
-    --waiting: #f0b44c;
-    --waiting-tint: #2a2110;
-    --escalated: #f2826f;
-    --escalated-tint: #2d1613;
-    --refused: #a3aab6;
-    --refused-tint: #1f2227;
+    --bg: #060a10;
+    --surface: #0d141d;
+    --surface-sunken: #04070b;
+    --panel: #111a25;
+    --line: #1e2a38;
+    --line-strong: #2d3d4f;
+    --text: #e8eef5;
+    --text-2: #9dabb9;
+    --text-3: #7b8a99;
+    --brand: #8cc0e0;
+    --brand-hover: #a7d0ea;
+    --brand-tint: #0e2233;
+    --on-brand: #0d1318;
+    --primary: #e9edf0;
+    --primary-hover: #ffffff;
+    --on-primary: #0d1318;
+    --on-state: #08111a;
+    --focus: #a7d0ea;
+    --frame: #030507;
+    --on-frame: #f3f7fa;
+    --on-frame-2: #93a0aa;
+    --frame-line: rgba(255, 255, 255, 0.08);
+    --focus-on-frame: #a7d0ea;
+    --glow: #cfe6f5;
+    --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.55);
+    --sh-md:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.45),
+      0 24px 48px -24px rgba(0, 0, 0, 0.9);
+    --sh-window: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 80px -40px rgba(0, 0, 0, 0.9);
+    --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --sheltered: #5cc2a6;
+    --sheltered-tint: #0e2a25;
+    --waiting: #a9b6f2;
+    --waiting-tint: #1a2142;
+    --escalated: #f2867a;
+    --escalated-tint: #2e1715;
+    --refused: #a3b3be;
+    --refused-tint: #17232b;
+    --map-icon-filter: invert(1);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #0f1011;
-  --surface: #17181a;
-  --surface-sunken: #0b0c0d;
-  --line: #2a2c2f;
-  --line-strong: #3a3d41;
-  --text: #ecece8;
-  --text-2: #a6a8ad;
-  --text-3: #75777c;
-  --ember: #f07a45;
-  --ember-hover: #f59165;
-  --ember-tint: #2a1a12;
-  --on-ember: #17171a;
-  --focus: #8db1ee;
-  --sheltered: #54c38b;
-  --sheltered-tint: #12261c;
-  --waiting: #f0b44c;
-  --waiting-tint: #2a2110;
-  --escalated: #f2826f;
-  --escalated-tint: #2d1613;
-  --refused: #a3aab6;
-  --refused-tint: #1f2227;
+  --bg: #060a10;
+  --surface: #0d141d;
+  --surface-sunken: #04070b;
+  --panel: #111a25;
+  --line: #1e2a38;
+  --line-strong: #2d3d4f;
+  --text: #e8eef5;
+  --text-2: #9dabb9;
+  --text-3: #7b8a99;
+  --brand: #8cc0e0;
+  --brand-hover: #a7d0ea;
+  --brand-tint: #0e2233;
+  --on-brand: #0d1318;
+  --primary: #e9edf0;
+  --primary-hover: #ffffff;
+  --on-primary: #0d1318;
+  --on-state: #08111a;
+  --focus: #a7d0ea;
+  --frame: #030507;
+  --on-frame: #f3f7fa;
+  --on-frame-2: #93a0aa;
+  --frame-line: rgba(255, 255, 255, 0.08);
+  --focus-on-frame: #a7d0ea;
+  --glow: #cfe6f5;
+  --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.55);
+  --sh-md:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 24px 48px -24px rgba(0, 0, 0, 0.9);
+  --sh-window: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 80px -40px rgba(0, 0, 0, 0.9);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --sheltered: #5cc2a6;
+  --sheltered-tint: #0e2a25;
+  --waiting: #a9b6f2;
+  --waiting-tint: #1a2142;
+  --escalated: #f2867a;
+  --escalated-tint: #2e1715;
+  --refused: #a3b3be;
+  --refused-tint: #17232b;
+  --map-icon-filter: invert(1);
   color-scheme: dark;
 }
 
-/* Type scale from DESIGN.md section 3. */
-@utility num-hero {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 72px;
-  line-height: 72px;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
+/* Type scale. Light large type, medium small type. These are the only sizes. */
+@utility type-hero {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(40px, 4.6vw, 64px);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
 }
-@utility num-lg {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 40px;
-  line-height: 44px;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
+@utility type-h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(32px, 3.4vw, 48px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
 }
 @utility type-display {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 400;
   font-size: 40px;
   line-height: 44px;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.028em;
 }
 @utility type-title {
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 28px;
-  line-height: 34px;
-  letter-spacing: -0.015em;
+  font-weight: 500;
+  font-size: 24px;
+  line-height: 30px;
+  letter-spacing: -0.02em;
 }
 @utility type-heading {
   font-family: var(--font-sans);
-  font-weight: 600;
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: -0.012em;
+}
+@utility type-lead {
+  font-family: var(--font-sans);
+  font-weight: 400;
   font-size: 18px;
-  line-height: 26px;
+  line-height: 30px;
 }
 @utility type-body {
   font-family: var(--font-sans);
   font-weight: 400;
   font-size: 16px;
-  line-height: 24px;
+  line-height: 26px;
+  letter-spacing: -0.006em;
 }
 @utility type-body-sm {
   font-family: var(--font-sans);
   font-weight: 400;
   font-size: 14px;
-  line-height: 20px;
+  line-height: 22px;
 }
 @utility type-label {
   font-family: var(--font-sans);
   font-weight: 500;
+  font-size: 13px;
+  line-height: 18px;
+}
+@utility type-button {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 20px;
+}
+@utility type-caption {
+  font-family: var(--font-sans);
+  font-weight: 400;
   font-size: 12px;
   line-height: 16px;
+}
+@utility type-tag {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 14px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 @utility type-mono {
   font-family: var(--font-mono);
   font-weight: 400;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+@utility num-hero {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 56px;
+  line-height: 56px;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+@utility num-lg {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 36px;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
+/* A raised surface: a hairline edge, light from above. */
+@utility card {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow:
+    var(--highlight),
+    var(--sh-xs),
+    0 6px 16px -10px rgba(16, 42, 68, 0.14);
+}
+/* A card that leads somewhere firms its edge and its shadow. It never moves. */
+@utility card-link {
+  transition:
+    border-color var(--dur-hover) var(--ease-basera),
+    box-shadow var(--dur-hover) var(--ease-basera);
+  &:hover {
+    border-color: var(--line-strong);
+    box-shadow: var(--highlight), var(--sh-md);
+  }
+}
+
 @layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
   html {
     background: var(--bg);
     color: var(--text);
+    /* No blank rubber band past the page end. The footer handles the pull. */
+    overscroll-behavior-y: none;
   }
   body {
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 24px;
+    letter-spacing: -0.006em;
     -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
   }
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
+  }
+  .bg-frame :focus-visible {
+    outline-color: var(--focus-on-frame);
+  }
+  body {
+    font-variant-numeric: tabular-nums;
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -212,26 +383,63 @@
   }
 }
 
+/* One language at a time. Text written in both is shown for the picked
+   language only. English until the visitor picks Hindi. */
+:root:not([data-lang="hi"]) [data-l="hi"],
+:root[data-lang="hi"] [data-l="en"] {
+  display: none !important;
+}
+
+/* Fixed text: both languages share one grid cell and the other one is only
+   invisible, so switching language never moves the layout. */
+.t-fixed {
+  display: inline-grid;
+  align-items: center;
+}
+.t-center {
+  justify-items: center;
+  text-align: center;
+}
+.t-fixed > [data-l] {
+  grid-area: 1 / 1;
+}
+:root:not([data-lang="hi"]) .t-fixed > [data-l="hi"],
+:root[data-lang="hi"] .t-fixed > [data-l="en"] {
+  display: block !important;
+  visibility: hidden;
+}
+
+/* Devanagari needs room above and below for its marks, and no negative
+   tracking, or the joined letters break apart. Set on the Hindi text itself,
+   so its room is the same whichever language is showing. */
+[lang="hi"] {
+  font-family: var(--font-plex-deva), var(--font-geist), sans-serif;
+  letter-spacing: 0;
+}
+.type-hero [lang="hi"] {
+  font-size: 0.88em;
+  line-height: 1.24;
+}
+.type-h2 [lang="hi"] {
+  font-size: 0.9em;
+  line-height: 1.3;
+}
+:is(.type-display, .type-title) [lang="hi"] {
+  line-height: 1.3;
+}
+
 /* MapLibre controls restyled with the tokens. */
 .maplibregl-ctrl-group {
   background: var(--surface) !important;
   border: 1px solid var(--line-strong);
-  border-radius: 8px !important;
+  border-radius: 10px !important;
   box-shadow: none !important;
 }
 .maplibregl-ctrl-group button + button {
   border-top: 1px solid var(--line) !important;
 }
 .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
-  filter: var(--map-icon-filter, none);
-}
-:root[data-theme="dark"] {
-  --map-icon-filter: invert(1);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --map-icon-filter: invert(1);
-  }
+  filter: var(--map-icon-filter);
 }
 .maplibregl-ctrl-attrib {
   background: var(--surface) !important;
@@ -239,4 +447,616 @@
 }
 .maplibregl-ctrl-attrib a {
   color: var(--text-2) !important;
+}
+
+/* Nav links: a soft pill on hover, and the current page in full ink. */
+@utility nav-link {
+  transition:
+    background-color var(--dur-hover) var(--ease-basera),
+    color var(--dur-hover) var(--ease-basera);
+  &:hover {
+    background-color: color-mix(in srgb, var(--text) 6%, transparent);
+    color: var(--text);
+  }
+}
+
+/* Theme toggle icon, the Classic toggle from Theme Toggles (MIT). */
+.theme-toggle {
+  --theme-toggle__classic--duration: 0.5s;
+}
+.theme-toggle__classic path {
+  transition-timing-function: cubic-bezier(0, 0, 0.15, 1.25);
+  transform-origin: center;
+  transition-duration: calc(var(--theme-toggle__classic--duration) * 0.8);
+}
+.theme-toggle__classic g path {
+  transition-property: opacity, transform;
+  transition-delay: calc(var(--theme-toggle__classic--duration) * 0.2);
+}
+.theme-toggle__classic :first-child path {
+  transition-property: transform, d;
+}
+.theme-toggle--toggled.theme-toggle .theme-toggle__classic g path {
+  transform: scale(0.5) rotate(45deg);
+  opacity: 0;
+  transition-delay: 0s;
+}
+.theme-toggle--toggled.theme-toggle .theme-toggle__classic :first-child path {
+  d: path("M-12 5h30a1 1 0 0 0 9 13v24h-39Z");
+  transition-delay: calc(var(--theme-toggle__classic--duration) * 0.2);
+}
+@supports not (d: path("")) {
+  .theme-toggle--toggled.theme-toggle .theme-toggle__classic :first-child path {
+    transform: translate3d(-12px, 10px, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle * {
+    transition: none !important;
+  }
+}
+
+/* Skeleton: a sunken bar with a slow sheen, still under reduced motion. */
+.skeleton {
+  background: var(--surface-sunken)
+    linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--text) 4%, transparent),
+      transparent
+    )
+    no-repeat;
+  background-size: 40% 100%;
+  animation: sheen 1.6s linear infinite;
+}
+@keyframes sheen {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+.live-dot {
+  animation: live 2s ease-in-out infinite;
+}
+@keyframes live {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* Inside the night frame every token is the night palette, in both themes. */
+.frame-scope {
+  --bg: #060a10;
+  --surface: #0d1115;
+  --surface-sunken: #050709;
+  --panel: #111a25;
+  --line: #1a2026;
+  --line-strong: #283039;
+  --text: #e9edf0;
+  --text-2: #9ba5ae;
+  --text-3: #75808a;
+  --brand: #8cc0e0;
+  --brand-hover: #a7d0ea;
+  --brand-tint: #0e2233;
+  --on-brand: #0d1318;
+  --primary: #e9edf0;
+  --primary-hover: #ffffff;
+  --on-primary: #0d1318;
+  --on-state: #08111a;
+  --focus: #a7d0ea;
+  --frame: #030507;
+  --on-frame: #f3f7fa;
+  --on-frame-2: #93a0aa;
+  --frame-line: rgba(255, 255, 255, 0.08);
+  --focus-on-frame: #a7d0ea;
+  --glow: #cfe6f5;
+  --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --sh-md:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 24px 48px -24px rgba(0, 0, 0, 0.9);
+  --sh-window: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 80px -40px rgba(0, 0, 0, 0.9);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --sheltered: #5cc2a6;
+  --sheltered-tint: #0e2a25;
+  --waiting: #a9b6f2;
+  --waiting-tint: #1a2142;
+  --escalated: #f2867a;
+  --escalated-tint: #2e1715;
+  --refused: #a3b3be;
+  --refused-tint: #17232b;
+  --map-icon-filter: invert(1);
+  color-scheme: dark;
+  --surface: rgba(255, 255, 255, 0.03);
+  --surface-sunken: rgba(255, 255, 255, 0.04);
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --text: #f3f7fa;
+  --text-2: #a3aeb7;
+  --text-3: #7d8891;
+  color: var(--text);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-tint: var(--brand-tint);
+  --color-on-brand: var(--on-brand);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-on-state: var(--on-state);
+  --color-focus: var(--focus);
+  --color-sheltered: var(--sheltered);
+  --color-sheltered-tint: var(--sheltered-tint);
+  --color-waiting: var(--waiting);
+  --color-waiting-tint: var(--waiting-tint);
+  --color-escalated: var(--escalated);
+  --color-escalated-tint: var(--escalated-tint);
+  --color-refused: var(--refused);
+  --color-refused-tint: var(--refused-tint);
+  --color-frame: var(--frame);
+  --color-on-frame: var(--on-frame);
+  --color-on-frame-2: var(--on-frame-2);
+  --color-frame-line: var(--frame-line);
+  --color-glow: var(--glow);
+}
+
+/* The shelter lights come on once, west to east. */
+@keyframes light-in {
+  from {
+    opacity: 0;
+  }
+}
+.light {
+  animation: light-in 700ms var(--ease-basera) backwards;
+}
+
+/* The replay scrubber: a 4px track and a 16px thumb with a ring. */
+.scrubber {
+  appearance: none;
+  height: 18px;
+  background: transparent;
+}
+.scrubber::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.scrubber::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.scrubber::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.scrubber::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+/* A new row in a live list slides in once. */
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.row-in {
+  animation: row-in 240ms var(--ease-basera) backwards;
+}
+
+/* An endless row. Two equal halves sit side by side, so moving by half the
+   track and half a gap loops without a seam. */
+@keyframes marquee {
+  to {
+    transform: translateX(calc(-50% - 8px));
+  }
+}
+.marquee {
+  animation: marquee 60s linear infinite;
+}
+.marquee-reverse {
+  animation-direction: reverse;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    animation: none;
+  }
+}
+
+/* The home page settles on each section as it scrolls, below the header. */
+html:has(main[data-snap]) {
+  scroll-snap-type: y proximity;
+  scroll-padding-top: 64px;
+}
+
+/* The rest line under a chosen tab, filling once from left to right. */
+@keyframes tab-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.tab-progress {
+  animation: tab-progress linear forwards;
+}
+
+/* Stripes on the medical share of a bar: shown, but kept apart. */
+.bar-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.35) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+/* A faint dot grid behind the hero map, fading out at the edges. */
+.map-dots {
+  background-image: radial-gradient(var(--line-strong) 1px, transparent 1px);
+  background-size: 20px 20px;
+  mask-image: radial-gradient(ellipse at 66% 50%, #000 20%, transparent 75%);
+}
+
+/* The foot of the page: no panel and no border in either theme. A soft
+   glow, falling snow and the name, cut off by the bottom of the page. */
+.footer-night {
+  display: none;
+}
+.footer-flake {
+  color: color-mix(in srgb, var(--brand) 55%, var(--glow));
+}
+.snow-ink {
+  color: color-mix(in srgb, var(--brand) 40%, var(--glow));
+}
+/* Light: deep blue at the top for reading, easing to pale blue below. */
+.footer-mark {
+  background-image: linear-gradient(180deg, #14344f 0%, #1f5078 34%, #4a84b0 66%, #a4c9e2 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  mask-image: linear-gradient(180deg, #000 60%, rgba(0, 0, 0, 0.8) 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .footer-night {
+    display: block;
+  }
+  :root:not([data-theme="light"]) .footer-flake,
+  :root:not([data-theme="light"]) .snow-ink {
+    color: #e6f1f8;
+  }
+  :root:not([data-theme="light"]) .footer-mark {
+    background-image:
+      radial-gradient(60% 80% at 30% 10%, rgba(255, 255, 255, 0.9), transparent 60%),
+      linear-gradient(180deg, #f3f7fa 0%, #cfe6f5 32%, #8cc0e0 58%, #3f7aa6 82%);
+    mask-image: linear-gradient(180deg, #000 55%, rgba(0, 0, 0, 0.6) 100%);
+  }
+}
+:root[data-theme="dark"] .footer-night {
+  display: block;
+}
+:root[data-theme="dark"] .footer-flake,
+:root[data-theme="dark"] .snow-ink {
+  color: #e6f1f8;
+}
+:root[data-theme="dark"] .footer-mark {
+  background-image:
+    radial-gradient(60% 80% at 30% 10%, rgba(255, 255, 255, 0.9), transparent 60%),
+    linear-gradient(180deg, #f3f7fa 0%, #cfe6f5 32%, #8cc0e0 58%, #3f7aa6 82%);
+  mask-image: linear-gradient(180deg, #000 55%, rgba(0, 0, 0, 0.6) 100%);
+}
+
+/* Crystals in the footer band turn very slowly. */
+@keyframes flake-turn {
+  from {
+    transform: rotate(0deg) translateY(0);
+  }
+  50% {
+    transform: rotate(180deg) translateY(6px);
+  }
+  to {
+    transform: rotate(360deg) translateY(0);
+  }
+}
+.flake-turn {
+  animation: flake-turn linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flake-turn {
+    animation: none;
+  }
+}
+
+/* The cold night drawing: a shiver in short bursts, breath that rises and
+   fades, snow that drifts down, a window glow that breathes. */
+@keyframes cold-shiver {
+  0%,
+  60%,
+  100% {
+    transform: translateX(0);
+  }
+  64% {
+    transform: translateX(-1.2px);
+  }
+  68% {
+    transform: translateX(1.2px);
+  }
+  72% {
+    transform: translateX(-1px);
+  }
+  76% {
+    transform: translateX(1px);
+  }
+  80% {
+    transform: translateX(0);
+  }
+}
+.cold-shiver,
+.cold-marks {
+  animation: cold-shiver 2.6s ease-in-out infinite;
+}
+.cold-marks {
+  animation-name: cold-marks;
+}
+@keyframes cold-marks {
+  0%,
+  58%,
+  86%,
+  100% {
+    opacity: 0;
+  }
+  64%,
+  80% {
+    opacity: 1;
+  }
+}
+@keyframes cold-breath {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px) scale(0.8);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -14px) scale(1.15);
+  }
+}
+.cold-breath {
+  transform-box: fill-box;
+  transform-origin: left bottom;
+  animation: cold-breath 3.2s ease-out infinite;
+}
+@keyframes cold-snow {
+  from {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.35;
+  }
+  85% {
+    opacity: 0.35;
+  }
+  to {
+    transform: translateY(140px);
+    opacity: 0;
+  }
+}
+.cold-snow {
+  animation: cold-snow 6s linear infinite;
+}
+@keyframes cold-glow {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+.cold-glow {
+  animation: cold-glow 4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cold-shiver,
+  .cold-marks,
+  .cold-breath,
+  .cold-snow,
+  .cold-glow {
+    animation: none;
+  }
+}
+
+/* Motion in the step drawings. */
+@keyframes vig-snow {
+  from {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+  20%,
+  80% {
+    opacity: 0.45;
+  }
+  to {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+}
+.vig-snow {
+  animation: vig-snow 3.6s linear infinite;
+}
+@keyframes vig-drop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+.vig-drop {
+  animation: vig-drop 2.4s ease-in-out infinite;
+}
+@keyframes vig-drive {
+  from {
+    transform: translateX(-4px);
+  }
+  to {
+    transform: translateX(32px);
+  }
+}
+.vig-drive {
+  animation: vig-drive 3.2s cubic-bezier(0.45, 0, 0.2, 1) infinite alternate;
+}
+@keyframes vig-wave {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+.vig-wave {
+  animation: vig-wave 1.6s ease-in-out infinite;
+}
+@keyframes vig-warm {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.vig-warm {
+  animation: vig-warm 3s ease-in-out infinite;
+}
+@keyframes vig-z {
+  from {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(8px, -10px);
+    opacity: 0;
+  }
+}
+.vig-z {
+  animation: vig-z 2.8s ease-out infinite;
+}
+@keyframes vig-strike {
+  0%,
+  20% {
+    stroke-dashoffset: 1;
+  }
+  45%,
+  85% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 1;
+  }
+}
+.vig-strike {
+  stroke-dasharray: 1;
+  animation: vig-strike 3.4s ease-in-out infinite;
+}
+@keyframes vig-pop {
+  0%,
+  12% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  24% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  30%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.vig-pop {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: vig-pop 5s ease-out infinite both;
+}
+@keyframes vig-shadow {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.7);
+  }
+}
+.vig-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vig-shadow 2.4s ease-in-out infinite;
+}
+@keyframes vig-write {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  18%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+.vig-write {
+  stroke-dasharray: 1;
+  animation: vig-write 5s ease-out infinite both;
+}
+@keyframes vig-rays {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.vig-rays {
+  animation: vig-rays 3.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vig-snow,
+  .vig-drop,
+  .vig-drive,
+  .vig-wave,
+  .vig-warm,
+  .vig-z,
+  .vig-strike {
+    animation: none;
+  }
 }

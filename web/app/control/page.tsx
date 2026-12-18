@@ -1,27 +1,91 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import Link from "next/link";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import useSWR from "swr";
+import { motion, useReducedMotion } from "motion/react";
 import { istTime } from "@/lib/api";
 import { getAuthed, postAuthed } from "@/lib/session";
-import { displayOf, stopLabel, type OfficerNight, type Stop } from "@/lib/night";
+import {
+  displayOf,
+  escalationWords,
+  stopLabel,
+  wordsOf,
+  type Display,
+  type OfficerNight,
+  type Stop,
+} from "@/lib/night";
 import { TopBar } from "@/components/TopBar";
 import { RoleGate } from "@/components/RoleGate";
 import { ColdCheckLine } from "@/components/ColdCheckLine";
-import { RegisterTable } from "@/components/RegisterTable";
 import { MapPanel } from "@/components/MapPanel";
 import { StepTrail } from "@/components/StepTrail";
 import { Countdown } from "@/components/Countdown";
-import { PrimaryButton } from "@/components/Buttons";
+import { PrimaryButton, SecondaryButton, Spinner, buttonClass } from "@/components/Buttons";
 import { DataTag } from "@/components/DataTag";
 import { DemoBanner } from "@/components/DemoBanner";
-import { TallyCard } from "@/components/TallyCard";
-import { StateLabel } from "@/components/StateGlyph";
-import { EmptyState, ErrorState, Skeleton } from "@/components/States";
+import { StateGlyph, StateIcon, StateLabel } from "@/components/StateGlyph";
+import { ErrorState, Skeleton } from "@/components/States";
 import { Toast } from "@/components/Toast";
+import { Arrow } from "@/components/Arrow";
+import { Snowflake } from "@/components/Snowflake";
+import { Icon, IconTile } from "@/components/icons/Icon";
+import { T, W } from "@/components/T";
+import { Vignette } from "@/components/home/Vignettes";
+import { StopRegister } from "@/components/control/StopRegister";
+import { NightTally } from "@/components/control/NightTally";
+import { WatchScene } from "@/components/control/WatchScene";
+import { useLang, type Words } from "@/lib/lang";
+import { stepWordsBoth } from "@/lib/replay";
 
-// Stops share one tag: SIMULATED on a demo night, LIVE otherwise.
+// Stops share one tag: SIMULATED on a simulated night, LIVE otherwise.
 const stopsTag = (d: OfficerNight) => d.stops[0]?.tag ?? (d.run?.demo ? "SIMULATED" : "LIVE");
+
+// A raised panel on the sunken desk: hairline ring, top highlight, soft shadow.
+const PANEL =
+  "rounded-panel bg-surface shadow-[var(--highlight),0_0_0_1px_var(--line),var(--sh-xs),0_4px_12px_-6px_rgba(16,42,68,0.08)]";
+const GRID =
+  "mx-auto grid w-full max-w-[1440px] gap-3 p-3 max-lg:grid-cols-1 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_372px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_400px]";
+const LEFT = "flex min-h-0 min-w-0 flex-col gap-3";
+// The map component asks for 320px. Here the panel sets the height.
+const MAP = `${PANEL} overflow-hidden max-lg:order-last max-lg:h-[300px] lg:min-h-0 lg:flex-[1.1] [&>div]:min-h-0`;
+const REGISTER = `${PANEL} flex min-h-0 flex-col overflow-hidden max-lg:max-h-[420px] lg:flex-1`;
+const SIDE = `${PANEL} flex min-h-0 flex-col overflow-hidden max-lg:order-first`;
+const TILE =
+  "shrink-0 overflow-hidden rounded-tile bg-brand-tint shadow-[var(--highlight),0_0_0_1px_var(--line)]";
+const WELL = "divide-y divide-line rounded-tile border border-line bg-surface-sunken";
+const BODY = "flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-4";
+const FOOT = "flex flex-col gap-3 border-t border-line bg-panel p-4";
+const FILL = "flex min-h-0 flex-1 flex-col";
+const SELECT =
+  "type-body-sm h-9 rounded-control border border-line bg-surface px-2.5 text-text shadow-[var(--highlight),var(--sh-xs)] transition-colors duration-150 hover:border-line-strong";
+
+const SEVERITY: Record<"mild" | "cold" | "severe", Words> = {
+  mild: { en: "Mild", hi: "हल्की" },
+  cold: { en: "Cold", hi: "ठंडी" },
+  severe: { en: "Severe cold", hi: "बहुत ठंडी" },
+};
+
+const TINT: Record<Display, string> = {
+  sheltered: "bg-sheltered-tint",
+  waiting: "bg-waiting-tint",
+  revisit: "bg-waiting-tint",
+  escalated: "bg-escalated-tint",
+  medical: "bg-escalated-tint",
+  refused: "bg-refused-tint",
+  not_started: "bg-surface-sunken",
+};
+const DISPLAYS: Display[] = [
+  "escalated",
+  "medical",
+  "waiting",
+  "revisit",
+  "refused",
+  "sheltered",
+  "not_started",
+];
+
+type Scene = "watch" | "plan" | "tally";
 
 export default function ControlPage() {
   return <RoleGate role="officer">{() => <Control />}</RoleGate>;
@@ -32,16 +96,26 @@ function Control() {
     refreshInterval: 5000,
   });
   const [selected, setSelected] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<Words | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
   const select = useCallback((k: string) => setSelected(k), []);
+  const back = useCallback(() => setSelected(null), []);
 
   if (error && !data) {
     return (
       <Shell>
-        <div className="p-6">
-          <ErrorState>
-            Tonight&apos;s run did not load. Basera tries again every 5 seconds.
+        <div className="mx-auto w-full max-w-[520px] px-4 pt-16">
+          <ErrorState
+            action={
+              <SecondaryButton type="button" size="sm" onClick={() => void mutate()}>
+                <T en="Try now" hi="अभी कोशिश करें" />
+              </SecondaryButton>
+            }
+          >
+            <T
+              en="Tonight's run did not load. Basera tries again every 5 seconds."
+              hi="आज रात का रन लोड नहीं हुआ। बसेरा हर 5 सेकंड में फिर कोशिश करता है।"
+            />
           </ErrorState>
         </div>
       </Shell>
@@ -50,19 +124,39 @@ function Control() {
   if (!data) {
     return (
       <Shell>
-        <div
-          className="grid h-[calc(100vh-56px)] grid-cols-[360px_1fr_400px]"
-          data-testid="loading"
-        >
-          <div className="flex flex-col gap-2 border-r border-line p-3">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-12 w-full" />
-            ))}
+        <div className={GRID} data-testid="loading">
+          <div className={LEFT}>
+            <div className={MAP}>
+              <Skeleton className="h-full rounded-none" />
+            </div>
+            <div className={REGISTER}>
+              <div className="flex items-center justify-between border-b border-line px-4 py-3">
+                <Skeleton className="h-5 w-36" />
+                <Skeleton className="h-8 w-24" />
+              </div>
+              <div className="flex flex-col gap-2 p-4">
+                {[0, 1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-9 w-full" />
+                ))}
+              </div>
+            </div>
           </div>
-          <Skeleton className="h-full rounded-none" />
-          <div className="flex flex-col gap-3 border-l border-line p-4">
-            <Skeleton className="h-8 w-40" />
-            <Skeleton className="h-32 w-full" />
+          <div className={SIDE}>
+            <div className="flex items-center gap-4 border-b border-line p-4">
+              <Skeleton className="h-[72px] w-[128px] shrink-0 rounded-tile" />
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-6 w-full max-w-40" />
+              </div>
+            </div>
+            <div className="flex flex-1 flex-col gap-3 p-4">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+            <div className={FOOT}>
+              <Skeleton className="h-11 w-full" />
+            </div>
           </div>
         </div>
       </Shell>
@@ -70,52 +164,80 @@ function Control() {
   }
 
   const run = data.run;
+  const stopsHead = (
+    <>
+      <h2 className="type-heading truncate">
+        <T en="Tonight's stops" hi="आज रात के स्टॉप" />
+      </h2>
+      {data.stops.length > 0 && (
+        <DataTag
+          tag={stopsTag(data)}
+          align="end"
+          source="People per stop, counted from tonight's reports"
+        />
+      )}
+    </>
+  );
   return (
     <Shell
       night={data.night}
       centre={<ColdCheckLine check={data.coldCheck} compact />}
       demo={run?.demo === true}
     >
-      <div className="grid h-[calc(100vh-56px)] grid-cols-[360px_1fr_400px] max-lg:grid-cols-1 max-lg:h-auto">
-        <aside
-          className="flex min-h-0 flex-col border-r border-line bg-surface"
-          aria-label="Tonight's stops"
-        >
-          <h2 className="type-heading flex items-center justify-between border-b border-line px-3 py-3">
-            Tonight&apos;s stops
-            {data.stops.length > 0 && (
-              <DataTag
-                tag={stopsTag(data)}
-                align="end"
-                source="People per stop, counted from tonight's reports"
+      <h1 className="sr-only">
+        <T en="Control room" hi="कंट्रोल रूम" />
+      </h1>
+      {/* The top bar hides the cold check on small screens, so it sits here. */}
+      <div className="px-3 pt-3 lg:hidden">
+        <ColdCheckLine check={data.coldCheck} />
+      </div>
+      <div className={GRID}>
+        <div className={LEFT}>
+          <section aria-label="Map" className={MAP}>
+            <MapPanel
+              shelters={data.shelters}
+              stops={data.stops}
+              selected={selected}
+              onSelect={select}
+            />
+          </section>
+          <aside className={REGISTER} aria-label="Tonight's stops">
+            {data.stops.length === 0 ? (
+              <>
+                <div className="flex items-center border-b border-line px-4 py-3">{stopsHead}</div>
+                <div className="flex items-center gap-4 p-4 max-sm:flex-col max-sm:items-start">
+                  <div className={`h-[84px] w-[148px] ${TILE}`}>
+                    <Vignette id="report" />
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <p className="type-heading">
+                      <T en="No stops yet" hi="अभी कोई स्टॉप नहीं" />
+                    </p>
+                    <p className="type-body-sm max-w-[34em] text-text-2">
+                      <T
+                        en="Stops appear here once a night run builds its plan from tonight's reports."
+                        hi="रात का रन आज की सूचनाओं से योजना बनाते ही स्टॉप यहाँ दिखेंगे।"
+                      />
+                    </p>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <StopRegister
+                stops={data.stops}
+                selected={selected}
+                onSelect={select}
+                head={stopsHead}
               />
             )}
-          </h2>
-          {data.stops.length === 0 ? (
-            <div className="p-3">
-              <EmptyState>
-                Stops appear here once a night run builds its plan from tonight&apos;s reports.
-              </EmptyState>
-            </div>
-          ) : (
-            <RegisterTable stops={data.stops} selected={selected} onSelect={select} />
-          )}
-        </aside>
-        <section aria-label="Map" className="min-h-[320px]">
-          <MapPanel
-            shelters={data.shelters}
-            stops={data.stops}
-            selected={selected}
-            onSelect={select}
-          />
-        </section>
-        <aside
-          className="flex min-h-0 flex-col gap-4 overflow-auto border-l border-line bg-surface p-4"
-          aria-label="Selected"
-        >
+          </aside>
+        </div>
+        <aside className={SIDE} aria-label="Selected">
           <RightPanel
             data={data}
             selected={selected}
+            onSelect={select}
+            onBack={back}
             onDone={(m) => {
               setToast(m);
               void mutate();
@@ -123,281 +245,687 @@ function Control() {
           />
         </aside>
       </div>
-      <Toast message={toast} state="sheltered" onDone={clearToast} />
+      <Toast message={toast ? <W w={toast} /> : null} state="sheltered" onDone={clearToast} />
     </Shell>
   );
 }
 
+// The page is one screen tall on a desk. On a phone it scrolls as usual.
 function Shell({
   children,
   night,
   centre,
   demo = false,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   night?: string;
-  centre?: React.ReactNode;
+  centre?: ReactNode;
   demo?: boolean;
 }) {
   return (
-    <>
+    <div className="flex min-h-dvh flex-col lg:h-dvh">
       {demo && <DemoBanner />}
-      <TopBar night={night} role="Officer" centre={centre} wide />
-      <main>{children}</main>
+      <TopBar night={night} role={<T fixed en="Officer" hi="अफ़सर" />} centre={centre} wide />
+      <main className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">{children}</main>
+    </div>
+  );
+}
+
+// A small scene beside a two line title, like the steps on the home page.
+function PanelHead({
+  scene,
+  eyebrow,
+  title,
+  tag,
+}: {
+  scene: Scene;
+  eyebrow: ReactNode;
+  title: ReactNode;
+  tag?: ReactNode;
+}) {
+  return (
+    <header className="flex items-center gap-4 border-b border-line p-4">
+      <div className={`h-[72px] w-[128px] ${TILE}`}>
+        {scene === "watch" ? <WatchScene /> : <Vignette id={scene} />}
+      </div>
+      <div className="min-w-0">
+        <p className="type-label text-text-3">{eyebrow}</p>
+        <h2 className="type-title mt-1 text-balance">
+          {title}
+          {tag}
+        </h2>
+      </div>
+    </header>
+  );
+}
+
+// What went wrong with the last action, above the button it belongs to.
+function ActionError({ err }: { err: Words | null }) {
+  if (!err) return null;
+  return (
+    <p role="alert" className="type-body-sm rounded-tile bg-escalated-tint px-3 py-2 text-text">
+      <W w={err} />
+    </p>
+  );
+}
+
+// Why a stop was sent up. Selecting it rings the stop on the map.
+function EscalationRow({ stop, onSelect }: { stop: Stop; onSelect?: (key: string) => void }) {
+  const why = stop.escalatedBecause ? escalationWords(stop.escalatedBecause) : wordsOf("escalated");
+  const inner = (
+    <>
+      <StateIcon state="escalated" size={20} />
+      <span className="flex min-w-0 flex-col">
+        <span className="type-body-sm font-[500]">
+          <T en="Stop" hi="स्टॉप" /> <span className="font-mono">{stopLabel(stop)}</span>
+        </span>
+        <span className="type-caption text-text-2">
+          <W w={why} />
+        </span>
+      </span>
     </>
+  );
+  const cls = "flex w-full items-center gap-3 rounded-tile bg-escalated-tint px-3 py-2.5 text-left";
+  return onSelect ? (
+    <button
+      type="button"
+      className={`${cls} transition-shadow duration-150 hover:shadow-[0_0_0_1px_var(--line-strong)]`}
+      onClick={() => onSelect(stopLabel(stop))}
+    >
+      {inner}
+    </button>
+  ) : (
+    <div className={cls}>{inner}</div>
   );
 }
 
 function RightPanel({
   data,
   selected,
+  onSelect,
+  onBack,
   onDone,
 }: {
   data: OfficerNight;
   selected: string | null;
-  onDone: (msg: string) => void;
+  onSelect: (key: string) => void;
+  onBack: () => void;
+  onDone: (msg: Words) => void;
 }) {
   const run = data.run;
+  const lang = useLang();
+  const reduced = useReducedMotion();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<Words | null>(null);
   const stops = data.stops;
   const pickedStop = useMemo(() => stops.find((s) => stopLabel(s) === selected), [stops, selected]);
   const revisitOf = (s: Stop) =>
     stops.find((x) => x.revisit && x.van === s.van && x.stop === s.stop);
 
-  async function act(fn: () => Promise<unknown>, msg: string) {
+  async function act(fn: () => Promise<unknown>, msg: Words) {
     setBusy(true);
     setErr(null);
     try {
       await fn();
       onDone(msg);
     } catch {
-      setErr("That did not go through. The wait may have ended. The screen updates in 5 seconds.");
+      setErr({
+        en: "That did not go through. The wait may have ended. The screen updates in 5 seconds.",
+        hi: "यह नहीं हुआ। इंतज़ार शायद खत्म हो गया। स्क्रीन 5 सेकंड में अपडेट होगी।",
+      });
     } finally {
       setBusy(false);
     }
   }
 
+  // The content eases in when the night moves on, never on a plain refresh.
+  const phase = (key: string, children: ReactNode) => (
+    <motion.div
+      key={key}
+      className={FILL}
+      initial={reduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </motion.div>
+  );
+
   if (!run || run.planState === "closed") {
-    return (
-      <>
-        {run?.outcome && <TallyCard outcome={run.outcome} tag={run.outcomeTag ?? "LIVE"} />}
-        <StartRun
-          busy={busy}
-          onStart={(body) => act(() => postAuthed("/night/start", body), "Night run started.")}
-        />
-        {err && <ErrorState>{err}</ErrorState>}
-      </>
+    const closed = Boolean(run);
+    return phase(
+      closed ? "closed" : "idle",
+      <StartRun
+        busy={busy}
+        err={err}
+        closed={closed}
+        onStart={(body) =>
+          act(() => postAuthed("/night/start", body), {
+            en: "Night run started.",
+            hi: "रात का रन शुरू हुआ।",
+          })
+        }
+      >
+        {run?.outcome && <NightTally outcome={run.outcome} tag={run.outcomeTag ?? "LIVE"} />}
+        {run?.outcome && run.runId && (
+          <Link
+            href={`/night?date=${data.night}&run=${encodeURIComponent(run.runId)}`}
+            className={`${buttonClass("secondary", "sm")} self-start max-lg:h-11!`}
+          >
+            <T en="Morning view and replay" hi="सुबह का नतीजा और रीप्ले" />
+            <Arrow />
+          </Link>
+        )}
+      </StartRun>,
     );
   }
   if (run.planState === "planning") {
-    return (
-      <div className="flex flex-col gap-3" data-testid="planning">
-        <h2 className="type-heading">Building tonight&apos;s plan</h2>
-        <p className="type-body-sm text-text-2">
-          Grouping reports and asking for drive times. This takes a few seconds.
-        </p>
-        <Skeleton className="h-24 w-full" />
-      </div>
+    return phase(
+      "planning",
+      <div className={FILL} data-testid="planning">
+        <PanelHead
+          scene="plan"
+          eyebrow={<T en="Working on it" hi="काम चल रहा है" />}
+          title={<T en="Building tonight's plan" hi="आज रात की योजना बन रही है" />}
+        />
+        <div className={BODY}>
+          <p className="type-body-sm flex items-start gap-2.5 text-text-2">
+            <span className="mt-[3px] shrink-0 text-brand">
+              <Spinner />
+            </span>
+            <span>
+              <T
+                en="Grouping reports and asking for drive times. This takes a few seconds."
+                hi="सूचनाओं को जोड़ा जा रहा है और गाड़ी का समय पूछा जा रहा है। इसमें कुछ सेकंड लगते हैं।"
+              />
+            </span>
+          </p>
+          <Skeleton className="h-[62px] w-full shrink-0 rounded-tile" />
+          <div className="flex flex-col gap-2">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-11 w-full" />
+            ))}
+          </div>
+        </div>
+      </div>,
     );
   }
   if (run.planState === "awaiting_approval") {
     const people = stops.reduce((n, s) => n + s.people, 0);
     const shelters = new Set(stops.map((s) => s.shelter?.code).filter(Boolean)).size;
-    return (
-      <section className="flex flex-col gap-4" data-testid="plan-card">
-        <h2 className="type-title flex items-center justify-between">
-          Tonight&apos;s plan
-          <DataTag
-            tag={stopsTag(data)}
-            align="end"
-            source="Built by Basera from tonight's reports and free beds"
-          />
-        </h2>
-        <dl className="grid grid-cols-2 gap-3">
-          {[
-            ["Vans", data.vans.length],
-            ["Stops", stops.length],
-            ["Shelters", shelters],
-            ["People", people],
-          ].map(([k, v]) => (
-            <div key={k as string} className="flex flex-col">
-              <dt className="type-label text-text-2">{k}</dt>
-              <dd className="num-lg">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="type-body-sm flex items-center gap-2 text-text-2">
-          Severity used: {run.planSeverity}
-          {run.planSeverityTag && <DataTag tag={run.planSeverityTag} />}
-        </p>
-        <p className="type-label flex items-center justify-between text-text-2">
-          Stop and shelter
-          <span className="flex items-center gap-2">
-            Drive
+    return phase(
+      "approval",
+      <section className={FILL} data-testid="plan-card">
+        <PanelHead
+          scene="plan"
+          eyebrow={<T en="Waiting for you" hi="आपकी मंज़ूरी का इंतज़ार" />}
+          title={<T en="Tonight's plan" hi="आज रात की योजना" />}
+          tag={
             <DataTag
-              tag="ESTIMATE"
+              tag={stopsTag(data)}
               align="end"
-              source="Drive times by car from Amazon Location, worked out when the plan was built"
+              source="Built by Basera from tonight's reports and free beds"
             />
-          </span>
-        </p>
-        <ul className="flex flex-col">
-          {stops.map((s) => (
-            <li
-              key={stopLabel(s)}
-              className="type-body-sm flex justify-between gap-3 border-b border-line py-2 last:border-b-0"
-            >
-              <span className="font-mono">{stopLabel(s)}</span>
-              <span className="min-w-0 flex-1 truncate">
-                {s.shelter?.name ?? "No shelter with beds"}
-              </span>
-              <span className="font-mono text-text-2">
-                {s.shelter ? `${s.shelter.driveMinutes} min` : ""}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {run.awaitDeadline && <Countdown deadline={run.awaitDeadline} label="Escalates in" />}
-        <PrimaryButton
-          type="button"
-          disabled={busy || !run.awaitKey}
-          onClick={() =>
-            act(
-              () => postAuthed("/decisions", { key: run.awaitKey, outcome: "approved" }),
-              "Plan approved.",
-            )
           }
-        >
-          Approve plan
-        </PrimaryButton>
-        {err && <ErrorState>{err}</ErrorState>}
-      </section>
+        />
+        <div className={BODY}>
+          <dl className="grid shrink-0 grid-cols-4 divide-x divide-line rounded-tile border border-line bg-surface-sunken">
+            {(
+              [
+                [{ en: "Vans", hi: "वैन" }, data.vans.length],
+                [{ en: "Stops", hi: "स्टॉप" }, stops.length],
+                [{ en: "Shelters", hi: "आश्रय" }, shelters],
+                [{ en: "People", hi: "लोग" }, people],
+              ] as const
+            ).map(([k, v]) => (
+              <div key={k.en} className="flex flex-col-reverse px-3 py-2.5">
+                <dt className="type-caption text-text-2">
+                  <W w={k} />
+                </dt>
+                <dd className="type-title tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {run.planSeverity && (
+            <p className="type-label inline-flex items-center gap-1.5 self-start rounded-full bg-brand-tint px-2.5 py-1 text-brand">
+              <Snowflake size={14} />
+              <T
+                en={`Cold level used: ${SEVERITY[run.planSeverity].en}`}
+                hi={`मानी गई ठंड: ${SEVERITY[run.planSeverity].hi}`}
+              />
+              {run.planSeverityTag && <DataTag tag={run.planSeverityTag} />}
+            </p>
+          )}
+          <div className="flex flex-col">
+            <p className="type-label sticky top-0 z-10 -mt-4 flex items-center justify-between bg-surface px-2 pt-4 pb-2 text-text-2">
+              <T en="Stop and shelter" hi="स्टॉप और आश्रय" />
+              <span className="flex items-center gap-2">
+                <T en="Drive" hi="गाड़ी" />
+                <DataTag
+                  tag="ESTIMATE"
+                  align="end"
+                  source="Drive times by car from Amazon Location, worked out when the plan was built"
+                />
+              </span>
+            </p>
+            <ul className="flex flex-col">
+              {stops.map((s) => {
+                const key = stopLabel(s);
+                return (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      aria-pressed={selected === key}
+                      onClick={() => onSelect(key)}
+                      className={`flex min-h-11 w-full items-center gap-3 rounded-control px-2 py-2 text-left transition-colors duration-150 ${selected === key ? "bg-surface-sunken" : "hover:bg-panel"}`}
+                    >
+                      <span className="type-mono shrink-0 rounded-tag bg-surface-sunken px-1.5 py-0.5 shadow-[0_0_0_1px_var(--line)]">
+                        {key}
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span
+                          className={`type-body-sm truncate ${s.shelter ? "" : "text-waiting"}`}
+                        >
+                          {s.shelter?.name ?? (
+                            <T en="No shelter with beds" hi="बिस्तर वाला कोई आश्रय नहीं" />
+                          )}
+                        </span>
+                        <span className="type-caption text-text-2">
+                          <T
+                            en={`${s.people} ${s.people === 1 ? "person" : "people"}`}
+                            hi={`${s.people} ${s.people === 1 ? "व्यक्ति" : "लोग"}`}
+                          />
+                        </span>
+                      </span>
+                      {s.shelter && (
+                        <span className="type-mono shrink-0 text-text-2">
+                          {s.shelter.driveMinutes} <T en="min" hi="मिनट" />
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+        <footer className={FOOT}>
+          {run.awaitDeadline && (
+            <span className="self-start rounded-full bg-waiting-tint px-3 py-1">
+              <Countdown
+                deadline={run.awaitDeadline}
+                label={{ en: "Escalates in", hi: "ऊपर भेजने में" }}
+              />
+            </span>
+          )}
+          <ActionError err={err} />
+          <PrimaryButton
+            type="button"
+            className="w-full"
+            disabled={busy || !run.awaitKey}
+            onClick={() =>
+              act(() => postAuthed("/decisions", { key: run.awaitKey, outcome: "approved" }), {
+                en: "Plan approved.",
+                hi: "योजना मंज़ूर हुई।",
+              })
+            }
+          >
+            {busy && <Spinner />}
+            <T en="Approve plan" hi="योजना मंज़ूर करें" />
+          </PrimaryButton>
+        </footer>
+      </section>,
     );
   }
 
   if (!pickedStop) {
-    return (
-      <EmptyState>
-        The plan is approved. Select a stop on the left or on the map to see its steps.
-      </EmptyState>
+    const urgent = stops.filter((s) => displayOf(s.state) === "escalated");
+    const counts = DISPLAYS.map((d) => ({
+      d,
+      n: stops.filter((s) => displayOf(s.state) === d).length,
+    })).filter((c) => c.n > 0);
+    return phase(
+      "overview",
+      <div className={FILL}>
+        <PanelHead
+          scene="watch"
+          eyebrow={<T en="Plan approved" hi="योजना मंज़ूर" />}
+          title={<T en="Night in progress" hi="रात का काम जारी है" />}
+        />
+        <div className={BODY}>
+          <section className="flex flex-col gap-2">
+            <h3 className="type-label text-text-2">
+              <T en="Needs you" hi="आपकी ज़रूरत है" />
+            </h3>
+            {urgent.length === 0 ? (
+              <p className="type-body-sm flex items-center gap-2.5">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-tint text-brand shadow-[var(--highlight),0_0_0_1px_var(--line)]">
+                  <Snowflake size={18} />
+                </span>
+                <T en="Nothing needs you right now." hi="अभी किसी चीज़ को आपकी ज़रूरत नहीं।" />
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {urgent.map((s) => (
+                  <li key={stopLabel(s)}>
+                    <EscalationRow stop={s} onSelect={onSelect} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="flex flex-col gap-2">
+            <h3 className="type-label flex items-center gap-2 text-text-2">
+              <T en="Stops so far" hi="अब तक के स्टॉप" />
+              <DataTag
+                tag={stopsTag(data)}
+                source="People per stop, counted from tonight's reports"
+              />
+            </h3>
+            <ul className="flex flex-wrap gap-2">
+              {counts.map(({ d, n }) => (
+                <li
+                  key={d}
+                  className="type-label inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1"
+                >
+                  <StateGlyph state={d} />
+                  <W w={wordsOf(d)} />
+                  <span className="font-mono tabular-nums">{n}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          {data.vans.length > 0 && (
+            <section className="flex flex-col gap-1">
+              <h3 className="type-label text-text-2">
+                <T en="Vans" hi="वैन" />
+              </h3>
+              <ul className="flex flex-col">
+                {data.vans.map((v) => (
+                  <li
+                    key={v.van}
+                    className="flex items-center gap-3 border-b border-line py-2 last:border-b-0"
+                  >
+                    <IconTile name="van" />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="type-body-sm flex items-baseline gap-2">
+                        <span className="font-[500]">
+                          <T en={`Van ${v.van}`} hi={`वैन ${v.van}`} />
+                        </span>
+                        <span className="text-text-2">
+                          <T
+                            en={`${v.stops} ${v.stops === 1 ? "stop" : "stops"}`}
+                            hi={`${v.stops} स्टॉप`}
+                          />
+                        </span>
+                        <DataTag tag={v.tag} />
+                      </span>
+                      {v.awaitKind === "accept" && v.awaitDeadline && (
+                        <span className="flex flex-wrap items-baseline gap-x-3">
+                          <span className="type-caption text-text-2">
+                            <T en="Waiting for the crew to accept" hi="क्रू के स्वीकार करने का इंतज़ार" />
+                          </span>
+                          <Countdown
+                            deadline={v.awaitDeadline}
+                            label={{ en: "Time left", hi: "बचा समय" }}
+                          />
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <p className="type-body-sm text-text-2">
+            <T
+              en="Pick a stop in the list or on the map to see its steps."
+              hi="कदम देखने के लिए सूची या नक्शे से कोई स्टॉप चुनें।"
+            />
+          </p>
+        </div>
+      </div>,
     );
   }
+
   const d = displayOf(pickedStop.state);
-  return (
-    <section className="flex flex-col gap-4" data-testid="stop-detail">
-      <h2 className="type-title">Stop {stopLabel(pickedStop)}</h2>
-      <StateLabel state={d} />
-      <p className="type-body-sm text-text-2">
-        <DataTag tag={pickedStop.tag} source="Counted from tonight's reports" />{" "}
-        <span className="font-mono">{pickedStop.people}</span>{" "}
-        {pickedStop.people === 1 ? "person" : "people"} near{" "}
-        <span className="font-mono">
-          {pickedStop.lat.toFixed(2)}, {pickedStop.lng.toFixed(2)}
+  const revisit = revisitOf(pickedStop);
+  const one = pickedStop.people === 1;
+  const spot = `${pickedStop.lat.toFixed(2)}, ${pickedStop.lng.toFixed(2)}`;
+  const zone = pickedStop.zone ? `, ${pickedStop.zone}` : "";
+  return phase(
+    `stop-${stopLabel(pickedStop)}`,
+    <section className={FILL} data-testid="stop-detail">
+      <header className="flex items-center gap-3 border-b border-line p-4">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label={lang === "hi" ? "रात पर वापस" : "Back to the night"}
+          className={`${buttonClass("ghost", "sm")} -ml-2 max-lg:size-11!`}
+        >
+          <Icon name="chevron-left" size={16} />
+        </button>
+        <h2 className="type-title">
+          <T en="Stop" hi="स्टॉप" /> {stopLabel(pickedStop)}
+        </h2>
+        <span className={`ml-auto rounded-full px-2.5 py-1 ${TINT[d]}`}>
+          <StateLabel state={d} />
         </span>
-        , {pickedStop.zone}. Van {pickedStop.van}, {pickedStop.crew}.
-      </p>
-      <p className="type-body-sm">
-        Going to {pickedStop.shelter?.name ?? "no shelter"}{" "}
-        {pickedStop.shelter && (
-          <>
-            <span className="font-mono text-text-2">{pickedStop.shelter.driveMinutes} min</span>{" "}
-            <DataTag tag="ESTIMATE" source="Drive time by car from Amazon Location" />
-          </>
-        )}
-      </p>
-      <StepTrail stop={pickedStop} revisit={revisitOf(pickedStop)} />
-      <h3 className="type-label text-text-2">History</h3>
-      <ol className="flex flex-col">
-        {[
-          ...(pickedStop.history ?? []),
-          ...(revisitOf(pickedStop)?.history ?? []).map((h) => ({
-            ...h,
-            step: `revisit ${h.step}`,
-          })),
-        ].map((h, i) => (
-          <li key={i} className="type-body-sm flex gap-3 border-b border-line py-2 last:border-b-0">
-            <span className="font-mono text-text-2">{istTime(h.at)}</span>
-            <span>{h.step}</span>
+      </header>
+      <div className={BODY}>
+        {d === "escalated" && <EscalationRow stop={pickedStop} />}
+        <ul className={`shrink-0 ${WELL}`}>
+          <li className="type-body-sm flex items-start gap-3 px-3 py-2.5">
+            <Icon name="people" size={16} className="mt-[3px] shrink-0 text-text-2" />
+            <span>
+              <DataTag tag={pickedStop.tag} source="Counted from tonight's reports" />{" "}
+              <span className="font-mono">{pickedStop.people}</span>{" "}
+              <T
+                en={`${one ? "person" : "people"} near ${spot}${zone}`}
+                hi={`${one ? "व्यक्ति" : "लोग"}, ${spot} के पास${zone}`}
+              />
+            </span>
           </li>
-        ))}
-      </ol>
-    </section>
+          <li className="type-body-sm flex items-start gap-3 px-3 py-2.5">
+            <Icon name="shelter" size={16} className="mt-[3px] shrink-0 text-text-2" />
+            <span className="min-w-0 flex-1">
+              <T en="Going to" hi="जा रहे हैं:" />{" "}
+              {pickedStop.shelter?.name ?? <T en="no shelter" hi="कोई आश्रय नहीं" />}
+            </span>
+            {pickedStop.shelter && (
+              <span className="shrink-0 font-mono text-text-2">
+                {pickedStop.shelter.driveMinutes} <T en="min" hi="मिनट" />{" "}
+                <DataTag tag="ESTIMATE" source="Drive time by car from Amazon Location" />
+              </span>
+            )}
+          </li>
+          <li className="type-body-sm flex items-start gap-3 px-3 py-2.5">
+            <Icon name="van" size={16} className="mt-[3px] shrink-0 text-text-2" />
+            <span>
+              <T en={`Van ${pickedStop.van}`} hi={`वैन ${pickedStop.van}`} />
+            </span>
+          </li>
+        </ul>
+        <section className="flex flex-col gap-3">
+          <h3 className="type-label text-text-2">
+            <T en="Steps" hi="कदम" />
+          </h3>
+          <StepTrail stop={pickedStop} revisit={revisit} vertical />
+        </section>
+        <section className="flex flex-col gap-1">
+          <h3 className="type-label text-text-2">
+            <T en="History" hi="इतिहास" />
+          </h3>
+          <ol className="flex flex-col">
+            {[
+              ...(pickedStop.history ?? []),
+              ...(revisit?.history ?? []).map((h) => ({ ...h, revisit: true })),
+            ].map((h, i) => {
+              const w = stepWordsBoth({
+                step: h.step,
+                reason: h.refusalReason ?? null,
+                revisit: "revisit" in h,
+              });
+              return (
+                <li
+                  key={i}
+                  className="type-body-sm flex gap-3 border-b border-line py-2 last:border-b-0"
+                >
+                  <span className="w-12 shrink-0 font-mono text-text-2">{istTime(h.at)}</span>
+                  <span>
+                    {"revisit" in h && <T en="Revisit: " hi="दोबारा: " />}
+                    <W w={w} />
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      </div>
+    </section>,
   );
 }
 
-function StartRun({ busy, onStart }: { busy: boolean; onStart: (b: object) => void }) {
+// A real checkbox drawn as a switch. The label around it is the target.
+function Switch({ checked, onChange }: { checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden="true"
+        className="relative order-last h-6 w-10 shrink-0 rounded-full bg-line-strong transition-colors duration-150 peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-surface after:shadow-xs after:transition-transform after:duration-150 peer-checked:after:translate-x-4"
+      />
+    </>
+  );
+}
+
+const FIELD =
+  "type-body-sm relative flex min-h-12 cursor-pointer items-center justify-between gap-3 px-3 py-2";
+
+function StartRun({
+  busy,
+  err,
+  closed,
+  onStart,
+  children,
+}: {
+  busy: boolean;
+  err: Words | null;
+  closed: boolean;
+  onStart: (b: object) => void;
+  children?: ReactNode;
+}) {
+  const lang = useLang();
+  const hi = lang === "hi";
   const [demo, setDemo] = useState(true);
   const [severity, setSeverity] = useState<"" | "mild" | "cold" | "severe">("");
   const [vans, setVans] = useState(2);
   const [plant, setPlant] = useState(false);
+  const title = <T en="Start tonight's run" hi="आज रात का रन शुरू करें" />;
   return (
-    <section className="flex flex-col gap-4" data-testid="start-run">
-      <h2 className="type-heading">Start tonight&apos;s run</h2>
-      <p className="type-body-sm text-text-2">
-        Builds a plan from tonight&apos;s reports. The night runs from 22:00 to 04:00 whatever the
-        cold check says.
-      </p>
-      <label className="type-body-sm flex min-h-11 items-center gap-2">
-        <input
-          type="checkbox"
-          checked={demo}
-          onChange={(e) => setDemo(e.target.checked)}
-          className="size-5 accent-[var(--text)]"
+    <section className={FILL} data-testid="start-run">
+      {closed ? (
+        <PanelHead
+          scene="tally"
+          eyebrow={<T en="Night closed" hi="रात पूरी हुई" />}
+          title={<T en="This run is closed" hi="यह रन पूरा हुआ" />}
         />
-        Demo night, waits shortened to seconds
-      </label>
-      {demo && (
-        <label className="type-body-sm flex flex-col gap-1">
-          Severity for this demo
-          <select
-            value={severity}
-            onChange={(e) => setSeverity(e.target.value as typeof severity)}
-            className="min-h-11 rounded-control border border-line-strong bg-surface px-2 text-text"
-          >
-            <option value="">Tonight&apos;s cold check</option>
-            <option value="mild">Mild, SIMULATED</option>
-            <option value="cold">Cold, SIMULATED</option>
-            <option value="severe">Severe, SIMULATED</option>
-          </select>
-        </label>
+      ) : (
+        <PanelHead
+          scene="watch"
+          eyebrow={<T en="Before the night" hi="रात से पहले" />}
+          title={title}
+        />
       )}
-      {demo && (
-        <label className="type-body-sm flex min-h-11 items-center gap-2">
-          <input
-            type="checkbox"
-            checked={plant}
-            onChange={(e) => setPlant(e.target.checked)}
-            className="size-5 accent-[var(--text)]"
-          />
-          Plant a wrong count in the briefing, to show the check
-        </label>
-      )}
-      <label className="type-body-sm flex flex-col gap-1">
-        Vans out tonight
-        <select
-          value={vans}
-          onChange={(e) => setVans(Number(e.target.value))}
-          className="min-h-11 rounded-control border border-line-strong bg-surface px-2 text-text"
+      <div className={BODY}>
+        {children}
+        {closed && <hr className="shrink-0 border-line" />}
+        <div className="flex flex-col gap-1">
+          {closed && <h3 className="type-heading">{title}</h3>}
+          <p className="type-body-sm text-text-2">
+            <T en="Builds a plan from tonight's reports." hi="आज रात की सूचनाओं से योजना बनाता है।" />
+          </p>
+        </div>
+        <div className={`shrink-0 ${WELL}`}>
+          <label className={FIELD}>
+            <Switch checked={demo} onChange={setDemo} />
+            <span>
+              <T en="Simulated night, waits shortened to seconds" hi="सिम्युलेटेड रात, इंतज़ार सेकंडों में" />
+            </span>
+          </label>
+          {demo && (
+            <label className={`${FIELD} row-in`}>
+              <span>
+                <T en="Severity for this simulated night" hi="इस सिम्युलेटेड रात के लिए ठंड" />
+              </span>
+              <select
+                value={severity}
+                onChange={(e) => setSeverity(e.target.value as typeof severity)}
+                className={`${SELECT} w-[176px] shrink-0`}
+              >
+                <option value="">{hi ? "आज रात की ठंड की जाँच" : "Tonight's cold check"}</option>
+                <option value="mild">{hi ? "हल्की, SIMULATED" : "Mild, SIMULATED"}</option>
+                <option value="cold">{hi ? "ठंडी, SIMULATED" : "Cold, SIMULATED"}</option>
+                <option value="severe">{hi ? "बहुत ठंडी, SIMULATED" : "Severe, SIMULATED"}</option>
+              </select>
+            </label>
+          )}
+          {demo && (
+            <label className={`${FIELD} row-in`}>
+              <Switch checked={plant} onChange={setPlant} />
+              <span>
+                <T
+                  en="Plant a wrong count in the briefing, to show the check"
+                  hi="जाँच दिखाने के लिए ब्रीफ़िंग में गलत संख्या डालें"
+                />
+              </span>
+            </label>
+          )}
+          <label className={FIELD}>
+            <span>
+              <T en="Vans out tonight" hi="आज रात कितनी वैन" />
+            </span>
+            <select
+              value={vans}
+              onChange={(e) => setVans(Number(e.target.value))}
+              className={`${SELECT} w-[72px] shrink-0`}
+            >
+              <option value={1}>1</option>
+              <option value={2}>2</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <footer className={FOOT}>
+        <ActionError err={err} />
+        <PrimaryButton
+          type="button"
+          className="w-full"
+          disabled={busy}
+          onClick={() =>
+            onStart({
+              demo,
+              vans,
+              ...(demo && severity ? { severity } : {}),
+              ...(demo && plant ? { plantWrongCount: true } : {}),
+            })
+          }
         >
-          <option value={1}>1</option>
-          <option value={2}>2</option>
-        </select>
-      </label>
-      <PrimaryButton
-        type="button"
-        disabled={busy}
-        onClick={() =>
-          onStart({
-            demo,
-            vans,
-            ...(demo && severity ? { severity } : {}),
-            ...(demo && plant ? { plantWrongCount: true } : {}),
-          })
-        }
-      >
-        Start night run
-      </PrimaryButton>
+          {busy && <Spinner />}
+          <T en="Start night run" hi="रात का रन शुरू करें" />
+        </PrimaryButton>
+        <p className="type-caption text-center text-text-2">
+          <T
+            en="The night runs from 22:00 to 04:00 whatever the cold check says."
+            hi="ठंड की जाँच कुछ भी कहे, रात 10 बजे से सुबह 4 बजे तक काम चलता है।"
+          />
+        </p>
+      </footer>
     </section>
   );
 }

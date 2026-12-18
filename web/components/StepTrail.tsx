@@ -1,5 +1,7 @@
 import { istTime } from "@/lib/api";
-import { reasonWord, type HistoryEntry, type Stop } from "@/lib/night";
+import { escalationWords, reasonWords, type HistoryEntry, type Stop } from "@/lib/night";
+import type { Words } from "@/lib/lang";
+import { T, W } from "./T";
 import { StateGlyph } from "./StateGlyph";
 import { Countdown } from "./Countdown";
 
@@ -7,10 +9,10 @@ type Kind =
   "done" | "current" | "sheltered" | "refused" | "medical" | "escalated" | "revisit" | "todo";
 
 interface Step {
-  name: string;
+  name: Words;
   kind: Kind;
   at?: string;
-  note?: string;
+  note?: Words;
 }
 
 const timeOf = (h: HistoryEntry[] | undefined, step: string) =>
@@ -28,27 +30,31 @@ export function stepsOf(stop: Stop, revisit?: Stop): Step[] {
   const kindAt = (i: number): Kind =>
     i <= reached ? "done" : i === reached + 1 && waiting ? "current" : "todo";
   const steps: Step[] = [
-    { name: "Approved", kind: kindAt(0), at: timeOf(h, "approved") },
-    { name: "Accepted", kind: kindAt(1), at: timeOf(h, "accepted") },
-    { name: "Picked up", kind: kindAt(2), at: timeOf(h, "picked up") },
+    { name: { en: "Approved", hi: "मंज़ूर" }, kind: kindAt(0), at: timeOf(h, "approved") },
+    { name: { en: "Accepted", hi: "स्वीकार" }, kind: kindAt(1), at: timeOf(h, "accepted") },
+    { name: { en: "Picked up", hi: "गाड़ी में बैठाया" }, kind: kindAt(2), at: timeOf(h, "picked up") },
     {
-      name: "Sheltered",
+      name: { en: "Sheltered", hi: "आश्रय में" },
       kind: s === "sheltered" ? "sheltered" : kindAt(3),
       at: timeOf(h, "bed given"),
     },
   ];
   if (s === "planned") steps[0]!.kind = "current";
 
-  const ended = (kind: Kind, note?: string): Step[] => [
+  const ended = (kind: Kind, note?: Words): Step[] => [
     { ...steps[0]!, kind: "done" },
     { ...steps[1]!, kind, note, at: steps[1]!.at },
   ];
-  if (s === "medical") return ended("medical", "Medical handoff");
+  if (s === "medical") return ended("medical", { en: "Medical handoff", hi: "मेडिकल मदद" });
   if (s === "refused" || s === "revisit_queued") {
-    const out = ended("refused", `Refused, ${reasonWord(stop.refusalReason).toLowerCase()}`);
+    const r = reasonWords(stop.refusalReason);
+    const out = ended("refused", {
+      en: `Refused, ${r.en.toLowerCase()}`,
+      hi: `मना किया, ${r.hi}`,
+    });
     if (s === "revisit_queued") {
       out.push({
-        name: "Revisit",
+        name: { en: "Revisit", hi: "दोबारा" },
         kind:
           revisit && revisit.state !== "accepted"
             ? revisit.state === "sheltered"
@@ -56,7 +62,7 @@ export function stepsOf(stop: Stop, revisit?: Stop): Step[] {
               : "done"
             : "revisit",
         at: timeOf(h, "revisit queued"),
-        note: revisit ? reasonWord(revisit.refusalReason) || undefined : undefined,
+        note: revisit?.refusalReason ? reasonWords(revisit.refusalReason) : undefined,
       });
     }
     return out;
@@ -68,7 +74,11 @@ export function stepsOf(stop: Stop, revisit?: Stop): Step[] {
     );
     return steps.map((x, j) =>
       j === i
-        ? { ...x, kind: "escalated", note: stop.escalatedBecause }
+        ? {
+            ...x,
+            kind: "escalated",
+            note: stop.escalatedBecause ? escalationWords(stop.escalatedBecause) : undefined,
+          }
         : j > i
           ? { ...x, kind: "todo" }
           : x,
@@ -109,11 +119,11 @@ export function StepTrail({
 }) {
   const steps = stepsOf(stop, revisit);
   const deadline = stop.awaitDeadline;
-  const countdownLabel =
+  const countdownLabel: Words | null =
     stop.awaitKind === "confirm"
-      ? "Reroutes in"
+      ? { en: "Reroutes in", hi: "आगे भेजने में" }
       : stop.awaitKind === "atstop"
-        ? "Escalates in"
+        ? { en: "Escalates in", hi: "ऊपर भेजने में" }
         : null;
   return (
     <ol
@@ -123,11 +133,11 @@ export function StepTrail({
     >
       {steps.map((st, i) => (
         <li
-          key={st.name}
+          key={st.name.en}
           className={
             vertical ? "relative flex gap-3 pb-4 last:pb-0" : "relative flex flex-col gap-2 pr-2"
           }
-          data-step={st.name}
+          data-step={st.name.en}
           data-kind={st.kind}
         >
           {i < steps.length - 1 && (
@@ -144,11 +154,17 @@ export function StepTrail({
             <Square kind={st.kind} />
           </span>
           <span className="flex flex-col">
-            <span className="type-body-sm font-[500]">{st.name}</span>
-            <span className="type-mono text-text-2">
-              {st.at ? istTime(st.at) : st.kind === "current" ? "now" : ""}
+            <span className="type-body-sm font-[500]">
+              <W w={st.name} />
             </span>
-            {st.note && <span className="type-body-sm text-text-2">{st.note}</span>}
+            <span className="type-mono text-text-2">
+              {st.at ? istTime(st.at) : st.kind === "current" ? <T en="now" hi="अभी" /> : ""}
+            </span>
+            {st.note && (
+              <span className="type-body-sm text-text-2">
+                <W w={st.note} />
+              </span>
+            )}
             {st.kind === "current" && deadline && countdownLabel && (
               <Countdown deadline={deadline} label={countdownLabel} />
             )}

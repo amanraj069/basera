@@ -68,7 +68,7 @@ test("one night through officer, crew and caretaker", async ({ browser }, info) 
   // The officer starts a demo run and approves the plan.
   await signIn(officer, "Officer");
   await expect(officer.getByTestId("start-run")).toBeVisible();
-  await officer.getByLabel("Severity for this demo").selectOption("mild");
+  await officer.getByLabel("Severity for this simulated night").selectOption("mild");
   await officer.getByLabel("Vans out tonight").selectOption("1");
   await officer.getByRole("button", { name: "Start night run" }).click();
   await expect(officer.getByTestId("plan-card")).toBeVisible({ timeout: 60_000 });
@@ -165,13 +165,21 @@ test("one night through officer, crew and caretaker", async ({ browser }, info) 
   await axe(officer);
   await shot(officer, "control-closed", theme);
 
+  // The closed night opens its replay and morning view.
+  await officer.getByRole("link", { name: "Morning view and replay" }).click();
+  await expect(officer.getByTestId("step-log").getByText("Medical handoff").first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(officer.getByTestId("step-log").getByText("Refused, family").first()).toBeVisible();
+  await expect(officer.getByTestId("hotspot-table")).toContainText("Family");
+
   await desk.close();
   await phone.close();
 });
 
-test("role screens send other roles to Try a role", async ({ page }, info) => {
+test("role screens offer every team screen to anyone signed out", async ({ page }, info) => {
   await page.goto("/control");
-  await expect(page.getByRole("link", { name: "Try a role" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Try a role" })).toBeVisible();
   await page.goto("/about");
   await axe(page);
   await shot(page, "about", info.project.name);

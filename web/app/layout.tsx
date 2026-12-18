@@ -1,39 +1,24 @@
 import type { Metadata } from "next";
-import {
-  IBM_Plex_Mono,
-  IBM_Plex_Sans,
-  IBM_Plex_Sans_Devanagari,
-  Schibsted_Grotesk,
-} from "next/font/google";
+import { Geist, Geist_Mono, IBM_Plex_Sans_Devanagari } from "next/font/google";
+import { langScript } from "@/lib/lang-script";
+import { AnchorCenter } from "@/components/AnchorCenter";
 import "./globals.css";
 
-const schibsted = Schibsted_Grotesk({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-schibsted",
-});
-const plexSans = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-plex-sans",
-});
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 const plexDeva = IBM_Plex_Sans_Devanagari({
-  subsets: ["devanagari"],
-  weight: ["400", "500", "600"],
+  subsets: ["devanagari", "latin"],
+  weight: ["300", "400", "500", "600"],
   variable: "--font-plex-deva",
 });
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-plex-mono",
-});
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
-  title: "basera",
-  description: "Free shelter beds in Delhi tonight, and a way to report someone sleeping outside.",
+  title: "Basera, a free shelter bed on Delhi winter nights",
+  description:
+    "Basera plans the night for Delhi's winter rescue vans. A passerby shares a pin, code finds the nearest shelter with room, and nobody counts as sheltered until a caretaker confirms the bed.",
 };
 
-// Applies a saved theme before paint so the page never flashes.
+// Applies a saved theme and language before paint so the page never flashes.
 const themeScript = `try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -41,12 +26,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${schibsted.variable} ${plexSans.variable} ${plexDeva.variable} ${plexMono.variable}`}
+      className={`${geist.variable} ${plexDeva.variable} ${geistMono.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript + langScript }} />
       </head>
-      <body className="min-h-screen bg-bg text-text">{children}</body>
+      <body className="min-h-screen bg-bg text-text">
+        <AnchorCenter />
+        {children}
+      </body>
     </html>
   );
 }

@@ -1,29 +1,41 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { useSession, type Role, type Session } from "@/lib/session";
-import { EmptyState, Skeleton } from "./States";
+import { Skeleton } from "./States";
+import { T } from "./T";
+import { SiteHeader } from "./SiteHeader";
+import { CONTAINER } from "./Page";
+import { SignInPanel } from "./SignIn";
 
-// Shows the screen only to the role it is for.
+const ROLE_WORDS: Record<Role, { en: string; hi: string }> = {
+  officer: { en: "the night officer", hi: "रात के अफ़सर" },
+  crew: { en: "a van crew", hi: "वैन क्रू" },
+  caretaker: { en: "a shelter caretaker", hi: "आश्रय देखभालकर्ता" },
+};
+
+// Shows the screen only to the role it is for. Anyone else gets every
+// team screen one click away, never a dead end.
 export function RoleGate({ role, children }: { role: Role; children: (s: Session) => ReactNode }) {
   const { session, ready } = useSession();
-  if (!ready) return <Skeleton className="h-40 w-full" />;
-  if (!session || session.role !== role) {
-    return (
-      <EmptyState
-        action={
-          <Link
-            href="/about#try"
-            className="type-body-sm self-start rounded-control text-text underline underline-offset-4"
-          >
-            Try a role
-          </Link>
-        }
-      >
-        This screen is for the {role}. Sign in as the {role} from Try a role.
-      </EmptyState>
-    );
-  }
-  return <>{children(session)}</>;
+  if (ready && session?.role === role) return <>{children(session)}</>;
+  return (
+    <>
+      <SiteHeader />
+      {ready ? (
+        <SignInPanel
+          note={
+            <T
+              en={`This screen is for ${ROLE_WORDS[role].en}. Pick a role to open it with a ready made account. No sign up.`}
+              hi={`यह स्क्रीन ${ROLE_WORDS[role].hi} के लिए है। तैयार खाते से खोलने के लिए कोई भूमिका चुनें। साइन अप नहीं।`}
+            />
+          }
+        />
+      ) : (
+        <main className={`${CONTAINER} py-10`}>
+          <Skeleton className="h-[560px] w-full rounded-[24px]" />
+        </main>
+      )}
+    </>
+  );
 }
