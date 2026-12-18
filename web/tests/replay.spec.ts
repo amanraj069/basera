@@ -81,11 +81,55 @@ test("the replay shows every step with its time and tag, then the morning view",
 
   // Scrubbing back to the start shows the night before anything happened.
   await page.getByTestId("scrubber").fill("0");
-  await expect(page.getByTestId("current-step")).toHaveText("Before the first step");
+  await expect(page.getByTestId("current-step")).toHaveText("Before the first step", {
+    useInnerText: true,
+  });
   await expect(page.getByText("Stops appear once the plan is built.")).toBeVisible();
   await page.getByRole("button", { name: "Next step" }).click();
   await expect(page.getByTestId("current-step")).toContainText("Planned");
   await expect(page.getByTestId("register-row").first()).toBeVisible();
+});
+
+test("the home page plays the newest saved night, in English or Hindi", async ({ page }, info) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Find the free bed before the cold finds them.",
+    { useInnerText: true },
+  );
+  // The playback ends on the saved outcome: a medical handoff never counts as sheltered.
+  const tally = page.getByTestId("replay-card-tally");
+  await expect(tally).toContainText(
+    "2 people inside. Medical handoff 3, not counted as sheltered.",
+    {
+      timeout: 60_000,
+    },
+  );
+  await expect(page.locator('[data-testid="replay-card-row"][data-state="escalated"]')).toHaveCount(
+    1,
+  );
+  await expect(page.getByTestId("replay-card")).toContainText("SIMULATED");
+  await axe(page);
+  await page.screenshot({ path: `tests/screens/home-${info.project.name}.png`, fullPage: true });
+
+  // One language at a time: Hindi replaces the English, it never sits beside it.
+  await page.getByTestId("lang-toggle").getByRole("button", { name: "हिंदी" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "खाली बिस्तर ढूँढिए, ठंड के पहुँचने से पहले।",
+    { useInnerText: true },
+  );
+  await expect(page.getByText("Find the free bed", { exact: false })).toBeHidden();
+  await expect(tally).toHaveText("2 लोग अंदर। मेडिकल मदद 3, आश्रय में नहीं गिने गए।", {
+    useInnerText: true,
+  });
+  await axe(page);
+  await page.screenshot({ path: `tests/screens/home-hi-${info.project.name}.png`, fullPage: true });
+
+  // The pick is remembered on the next page.
+  await page.goto("/tonight");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("आज रात के खाली बिस्तर", {
+    useInnerText: true,
+  });
 });
 
 test("a night with no saved run says so", async ({ page }) => {

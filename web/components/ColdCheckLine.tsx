@@ -1,6 +1,7 @@
 import type { ColdCheck } from "@/lib/api";
 import { istTime } from "@/lib/api";
 import { DataTag } from "./DataTag";
+import { T } from "./T";
 
 const COPY = {
   mild: {
@@ -28,13 +29,19 @@ export function ColdCheckLine({
   if (!check) {
     return (
       <p className="type-body-sm text-text-2" data-testid="cold-check">
-        The cold check runs at 18:00. The night runs from 22:00 either way.
+        <T
+          en="The cold check runs at 18:00. The night runs from 22:00 either way."
+          hi="ठंड की जाँच शाम 6 बजे होती है। रात 10 बजे से काम हर हाल में चलता है।"
+        />
       </p>
     );
   }
   const copy = COPY[check.severity];
   const warn = check.severity !== "mild";
-  const source = `${check.source}, read ${istTime(check.readAt)} IST. Normal ${check.normalC ?? "unknown"}°C from ${check.normalSource}.`;
+  const source = {
+    en: `${check.source}, read ${istTime(check.readAt)} IST. Normal ${check.normalC ?? "unknown"}°C from ${check.normalSource}.`,
+    hi: `${check.source}, ${istTime(check.readAt)} IST पर पढ़ा। सामान्य ${check.normalC ?? "अज्ञात"}°C, ${check.normalSource} से।`,
+  };
   if (compact) {
     return (
       <span
@@ -42,23 +49,49 @@ export function ColdCheckLine({
         data-testid="cold-check"
       >
         <span className="truncate">
-          Safdarjung tonight <span className="font-mono">{check.minC.toFixed(1)}°C</span>. {copy.en}
+          <T
+            en={
+              <>
+                Safdarjung tonight <span className="font-mono">{check.minC.toFixed(1)}°C</span>.{" "}
+                {copy.en}
+              </>
+            }
+            hi={
+              <>
+                सफ़दरजंग आज रात <span className="font-mono">{check.minC.toFixed(1)}°C</span>।{" "}
+                {copy.hi}
+              </>
+            }
+          />
         </span>
         <DataTag tag="LIVE" source={source} />
       </span>
     );
   }
   return (
-    <div className="flex flex-col gap-1" data-testid="cold-check" data-severity={check.severity}>
-      <p lang="hi" className={warn ? "text-waiting" : "text-text"}>
-        सफ़दरजंग आज रात <span className="font-mono">{check.minC.toFixed(1)}°C</span>। {copy.hi}
-      </p>
-      <p className="type-body-sm flex flex-wrap items-center gap-2 text-text-2">
-        <span>
-          Safdarjung tonight <span className="font-mono">{check.minC.toFixed(1)}°C</span>. {copy.en}
-        </span>
-        <DataTag tag="LIVE" source={source} />
-      </p>
+    <div
+      className={`flex flex-wrap items-center gap-2 rounded-panel px-4 py-3 ${
+        warn ? "bg-waiting-tint text-waiting" : "bg-panel text-text"
+      }`}
+      data-testid="cold-check"
+      data-severity={check.severity}
+    >
+      <span>
+        <T
+          en={
+            <>
+              Safdarjung tonight <span className="font-mono">{check.minC.toFixed(1)}°C</span>.{" "}
+              {copy.en}
+            </>
+          }
+          hi={
+            <>
+              सफ़दरजंग आज रात <span className="font-mono">{check.minC.toFixed(1)}°C</span>। {copy.hi}
+            </>
+          }
+        />
+      </span>
+      <DataTag tag="LIVE" source={source} />
     </div>
   );
 }

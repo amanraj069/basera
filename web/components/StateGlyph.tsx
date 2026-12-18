@@ -1,4 +1,5 @@
-import { WORDS, type Display } from "@/lib/night";
+import { wordsOf, type Display } from "@/lib/night";
+import { W } from "./T";
 
 const COLOUR: Record<Display, string> = {
   sheltered: "var(--sheltered)",
@@ -61,7 +62,9 @@ export function StateLabel({ state, extra }: { state: Display; extra?: string })
   return (
     <span className="type-body-sm inline-flex items-center gap-2 font-[500]" data-state={state}>
       <StateGlyph state={state} />
-      <span>{WORDS[state]}</span>
+      <span>
+        <W w={wordsOf(state)} />
+      </span>
       {extra && <span className="font-mono font-[400] text-text-2">{extra}</span>}
     </span>
   );

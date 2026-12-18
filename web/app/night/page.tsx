@@ -6,7 +6,9 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { getJson, istTime, shortDate } from "@/lib/api";
 import { displayOf, type ShelterMarker } from "@/lib/night";
-import { stepWords, stopsAt, type Replay, type SavedReplay } from "@/lib/replay";
+import { stepWords, stepWordsBoth, stopsAt, type Replay, type SavedReplay } from "@/lib/replay";
+import { T, W } from "@/components/T";
+import { useLang } from "@/lib/lang";
 import { TopBar } from "@/components/TopBar";
 import { ColdCheckLine } from "@/components/ColdCheckLine";
 import { DemoBanner } from "@/components/DemoBanner";
@@ -50,7 +52,12 @@ function Night() {
       return (
         <Shell>
           <Pad>
-            <ErrorState>Saved nights did not load. Refresh to try again.</ErrorState>
+            <ErrorState>
+              <T
+                en="Saved nights did not load. Refresh to try again."
+                hi="सेव की गई रातें लोड नहीं हुईं। फिर से कोशिश करने के लिए पेज रीफ़्रेश करें।"
+              />
+            </ErrorState>
           </Pad>
         </Shell>
       );
@@ -59,7 +66,10 @@ function Night() {
       <Shell>
         <Pad>
           <EmptyState>
-            No saved nights yet. A night is saved here when it closes at 04:00.
+            <T
+              en="No saved nights yet. A night is saved here when it closes at 04:00."
+              hi="अभी कोई रात सेव नहीं हुई। रात सुबह 4 बजे खत्म होने पर यहाँ सेव होती है।"
+            />
           </EmptyState>
         </Pad>
       </Shell>
@@ -70,12 +80,23 @@ function Night() {
       <Shell night={date}>
         <Pad>
           <ErrorState>
-            {(error as { status?: number }).status === 404
-              ? `No night run was saved for ${shortDate(date)}.`
-              : "The replay did not load. Refresh to try again."}
+            {(error as { status?: number }).status === 404 ? (
+              <T
+                en={`No night run was saved for ${shortDate(date)}.`}
+                hi={`${shortDate(date)} के लिए कोई रात का रन सेव नहीं हुआ।`}
+              />
+            ) : (
+              <T
+                en="The replay did not load. Refresh to try again."
+                hi="रीप्ले लोड नहीं हुआ। फिर से कोशिश करने के लिए पेज रीफ़्रेश करें।"
+              />
+            )}
           </ErrorState>
-          <Link href="/night" className="type-body-sm underline underline-offset-4">
-            Open the newest saved night
+          <Link
+            href="/night"
+            className="type-body-sm self-start rounded-control font-[500] text-brand hover:underline"
+          >
+            <T en="Open the newest saved night" hi="सबसे नई सेव रात खोलें" />
           </Link>
         </Pad>
       </Shell>
@@ -100,7 +121,7 @@ function Shell({
   return (
     <>
       {demo && <DemoBanner />}
-      <TopBar night={night} role="Replay" centre={centre} wide />
+      <TopBar night={night} role={<T en="Replay" hi="रीप्ले" />} centre={centre} wide />
       <main>{children}</main>
     </>
   );
@@ -141,6 +162,7 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
   const last = events.at(-1)?.at;
   const span = first && last ? Date.parse(last) - Date.parse(first) || 1 : 1;
   const ended = replay.outcome !== null;
+  const lang = useLang();
 
   return (
     <Shell
@@ -154,7 +176,7 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
       >
         <div className="flex flex-wrap items-center gap-3">
           <h1 id="replay-label" className="type-heading">
-            Night replay, {shortDate(replay.night)}
+            <T en="Night replay," hi="रात का रीप्ले," /> {shortDate(replay.night)}
           </h1>
           <DataTag
             tag={replay.tag}
@@ -165,11 +187,22 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
             }
           />
           {replay.severity && (
-            <span className="type-body-sm text-text-2">Severity {replay.severity}</span>
+            <span className="type-body-sm text-text-2">
+              <T
+                en={`Severity ${replay.severity}`}
+                hi={`ठंड: ${
+                  replay.severity === "severe"
+                    ? "बहुत ठंडी"
+                    : replay.severity === "cold"
+                      ? "ठंडी"
+                      : "हल्की"
+                }`}
+              />
+            </span>
           )}
           {runs.length > 1 && (
             <label className="type-body-sm ml-auto flex items-center gap-2 text-text-2">
-              Run
+              <T en="Run" hi="रन" />
               <select
                 value={replay.runId}
                 onChange={(e) =>
@@ -190,7 +223,12 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
         </div>
 
         {events.length === 0 ? (
-          <EmptyState>This run has no steps yet. They appear here as the night goes on.</EmptyState>
+          <EmptyState>
+            <T
+              en="This run has no steps yet. They appear here as the night goes on."
+              hi="इस रन में अभी कोई कदम नहीं है। रात आगे बढ़ने पर वे यहाँ दिखेंगे।"
+            />
+          </EmptyState>
         ) : (
           <>
             <div className="relative h-4" aria-hidden="true">
@@ -208,11 +246,15 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
               max={events.length}
               value={shown}
               onChange={(e) => setShown(Number(e.target.value))}
-              aria-label="Replay position, in steps"
+              aria-label={lang === "hi" ? "रीप्ले की जगह, कदमों में" : "Replay position, in steps"}
               aria-valuetext={
-                current ? `${istTime(current.at)}, ${stepWords(current)}` : "Before the first step"
+                current
+                  ? `${istTime(current.at)}, ${stepWordsBoth(current)[lang]}`
+                  : lang === "hi"
+                    ? "पहले कदम से पहले"
+                    : "Before the first step"
               }
-              className="w-full accent-[var(--text)]"
+              className="w-full accent-[var(--brand)]"
               data-testid="scrubber"
             />
             <div className="flex flex-wrap items-center gap-3">
@@ -222,14 +264,14 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
                 onClick={() => setShown((n) => Math.max(0, n - 1))}
                 disabled={shown === 0}
               >
-                Previous step
+                <T en="Previous step" hi="पिछला कदम" />
               </SecondaryButton>
               <SecondaryButton
                 type="button"
                 onClick={() => setShown((n) => Math.min(events.length, n + 1))}
                 disabled={shown === events.length}
               >
-                Next step
+                <T en="Next step" hi="अगला कदम" />
               </SecondaryButton>
               <p
                 className="type-body-sm flex min-w-0 flex-1 items-center gap-2"
@@ -241,12 +283,16 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
                     <StateGlyph state={current.state ? displayOf(current.state) : "not_started"} />
                     <span className="font-mono">{istTime(current.at)}</span>
                     <span className="truncate">
-                      Van {current.van}, stop {current.van}.{current.stop}
-                      {current.revisit ? " revisit" : ""}: {stepWords(current)}
+                      <T
+                        en={`Van ${current.van}, stop ${current.van}.${current.stop}${current.revisit ? " revisit" : ""}: ${stepWords(current)}`}
+                        hi={`वैन ${current.van}, स्टॉप ${current.van}.${current.stop}${current.revisit ? " दोबारा" : ""}: ${stepWordsBoth(current).hi}`}
+                      />
                     </span>
                   </>
                 ) : (
-                  <span className="text-text-2">Before the first step</span>
+                  <span className="text-text-2">
+                    <T en="Before the first step" hi="पहले कदम से पहले" />
+                  </span>
                 )}
               </p>
               <span className="type-mono text-text-2">{last ? istTime(last) : ""}</span>
@@ -258,12 +304,16 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
       <div className="grid h-[560px] grid-cols-[360px_1fr_400px] max-lg:h-auto max-lg:grid-cols-1">
         <aside
           className="flex min-h-0 flex-col border-r border-line bg-surface"
-          aria-label="Stops at this point"
+          aria-label={lang === "hi" ? "इस समय के स्टॉप" : "Stops at this point"}
         >
-          <h2 className="type-heading border-b border-line px-3 py-3">Stops at this point</h2>
+          <h2 className="type-heading border-b border-line px-3 py-3">
+            <T en="Stops at this point" hi="इस समय के स्टॉप" />
+          </h2>
           {stops.length === 0 ? (
             <div className="p-3">
-              <EmptyState>Stops appear once the plan is built.</EmptyState>
+              <EmptyState>
+                <T en="Stops appear once the plan is built." hi="योजना बनते ही स्टॉप दिखेंगे।" />
+              </EmptyState>
             </div>
           ) : (
             <RegisterTable stops={stops} selected={selected} onSelect={select} />
@@ -279,12 +329,12 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
         </section>
         <aside
           className="flex min-h-0 flex-col border-l border-line bg-surface"
-          aria-label="Steps so far"
+          aria-label={lang === "hi" ? "अब तक के कदम" : "Steps so far"}
         >
           <h2 className="type-heading flex items-center justify-between border-b border-line px-4 py-3">
-            Steps so far
+            <T en="Steps so far" hi="अब तक के कदम" />
             <span className="type-mono text-text-2">
-              {shown} of {events.length}
+              {shown} / {events.length}
             </span>
           </h2>
           <ol className="min-h-0 overflow-auto px-4" data-testid="step-log">
@@ -304,7 +354,7 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
                     <span className="font-mono">
                       {e.van}.{e.stop}
                     </span>
-                    {e.revisit ? " revisit" : ""} {stepWords(e)}
+                    {e.revisit && <T en=" revisit" hi=" दोबारा" />} <W w={stepWordsBoth(e)} />
                   </span>
                   <DataTag tag={e.tag} align="end" />
                 </li>
@@ -319,15 +369,23 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
         data-testid="morning-view"
       >
         <h2 id="morning-label" className="type-title">
-          Morning view
+          <T en="Morning view" hi="सुबह का नतीजा" />
         </h2>
         {!ended ? (
-          <EmptyState>The morning view appears when the night closes at 04:00.</EmptyState>
+          <EmptyState>
+            <T
+              en="The morning view appears when the night closes at 04:00."
+              hi="सुबह का नतीजा रात सुबह 4 बजे खत्म होने पर दिखता है।"
+            />
+          </EmptyState>
         ) : (
           <>
             {replay.hotspots.length === 0 ? (
               <EmptyState>
-                Nobody refused a bed this night, so there are no refusal hotspots.
+                <T
+                  en="Nobody refused a bed this night, so there are no refusal hotspots."
+                  hi="इस रात किसी ने बिस्तर से मना नहीं किया, इसलिए मना करने वाले इलाके नहीं हैं।"
+                />
               </EmptyState>
             ) : (
               <HotspotTable hotspots={replay.hotspots} />

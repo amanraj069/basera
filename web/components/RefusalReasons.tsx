@@ -1,9 +1,11 @@
 "use client";
 
 import { REASONS } from "@/lib/night";
+import { useLang } from "@/lib/lang";
 import { Sheet } from "./Sheet";
+import { T } from "./T";
 
-// Five rows, one tap each. Hindi first. No free text.
+// Five rows, one tap each. No free text.
 export function RefusalReasons({
   open,
   onClose,
@@ -15,13 +17,15 @@ export function RefusalReasons({
   onPick: (reason: (typeof REASONS)[number]["id"]) => void;
   busy: boolean;
 }) {
+  const lang = useLang();
   return (
-    <Sheet open={open} onClose={onClose} label="Why did they refuse">
-      <h2 className="flex flex-col">
-        <span lang="hi" className="type-heading">
-          मना क्यों किया?
-        </span>
-        <span className="type-body-sm text-text-2">Why did they refuse?</span>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      label={lang === "hi" ? "मना क्यों किया" : "Why did they refuse"}
+    >
+      <h2 className="type-heading">
+        <T en="Why did they refuse?" hi="मना क्यों किया?" />
       </h2>
       <ul className="flex flex-col" data-testid="refusal-reasons">
         {REASONS.map((r) => (
@@ -30,12 +34,9 @@ export function RefusalReasons({
               type="button"
               disabled={busy}
               onClick={() => onPick(r.id)}
-              className="flex min-h-[72px] w-full flex-col items-start justify-center rounded-control px-2 text-left hover:bg-surface-sunken disabled:opacity-60"
+              className="type-heading flex min-h-[72px] w-full items-center rounded-control px-2 text-left hover:bg-surface-sunken disabled:opacity-60"
             >
-              <span lang="hi" className="type-heading">
-                {r.hi}
-              </span>
-              <span className="type-body-sm text-text-2">{r.en}</span>
+              <T en={r.en} hi={r.hi} />
             </button>
           </li>
         ))}
@@ -45,7 +46,7 @@ export function RefusalReasons({
         onClick={onClose}
         className="type-body-sm min-h-11 self-start rounded-control text-text-2 underline underline-offset-4"
       >
-        Back
+        <T en="Back" hi="वापस" />
       </button>
     </Sheet>
   );

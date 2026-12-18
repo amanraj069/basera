@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { SpeakerHigh, Pause } from "@phosphor-icons/react";
 import { getJson } from "@/lib/api";
-import { SecondaryButton, TwoLine } from "./Buttons";
+import { SecondaryButton } from "./Buttons";
+import { T } from "./T";
 
 type State = "idle" | "loading" | "playing" | "paused" | "error";
 
@@ -43,16 +44,13 @@ export function ListenButton({ origin }: { origin: string }) {
         className="self-start"
       >
         <Icon size={20} aria-hidden="true" className="text-text-2" />
-        <TwoLine
-          hi={state === "playing" ? "रोकें" : "हिंदी में सुनें"}
-          en={
-            state === "loading"
-              ? "Loading audio"
-              : state === "playing"
-                ? "Pause"
-                : "Listen in Hindi"
-          }
-        />
+        {state === "loading" ? (
+          <T en="Loading audio" hi="आवाज़ लोड हो रही है" />
+        ) : state === "playing" ? (
+          <T en="Pause" hi="रोकें" />
+        ) : (
+          <T en="Listen in Hindi" hi="हिंदी में सुनें" />
+        )}
       </SecondaryButton>
       <audio
         ref={audio}
@@ -64,7 +62,10 @@ export function ListenButton({ origin }: { origin: string }) {
       />
       {state === "error" && (
         <p role="alert" className="type-body-sm text-text-2">
-          Audio did not load. The numbers on this page are the same ones it reads.
+          <T
+            en="Audio did not load. The numbers on this page are the same ones it reads."
+            hi="आवाज़ लोड नहीं हुई। इस पेज की संख्याएँ वही हैं जो यह पढ़ता है।"
+          />
         </p>
       )}
     </div>

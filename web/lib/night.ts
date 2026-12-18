@@ -1,6 +1,7 @@
 // Types and words for the night screens.
 
 import type { ColdCheck, Tag } from "./api";
+import type { Words } from "./lang";
 
 export type StopState =
   | "planned"
@@ -160,6 +161,30 @@ export const WORDS: Record<Display, string> = {
   not_started: "Not started",
 };
 
+export const WORDS_HI: Record<Display, string> = {
+  sheltered: "आश्रय में",
+  waiting: "इंतज़ार",
+  escalated: "ऊपर भेजा गया",
+  refused: "मना किया, कंबल दिया",
+  medical: "मेडिकल मदद",
+  revisit: "फिर जाना है",
+  not_started: "शुरू नहीं हुआ",
+};
+
+export const wordsOf = (d: Display): Words => ({ en: WORDS[d], hi: WORDS_HI[d] });
+
+// Why a stop was escalated, as the workflow records it.
+const ESCALATION_HI: Record<string, string> = {
+  "crew did not answer in time": "क्रू ने समय पर जवाब नहीं दिया",
+  "no crew accepted the run": "किसी क्रू ने रन स्वीकार नहीं किया",
+  "no shelter confirmed the bed": "किसी आश्रय ने बिस्तर पक्का नहीं किया",
+};
+
+export const escalationWords = (why: string): Words => ({
+  en: why.charAt(0).toUpperCase() + why.slice(1),
+  hi: ESCALATION_HI[why] ?? why,
+});
+
 export const REASONS = [
   { id: "theft_fear", hi: "चोरी का डर", en: "Theft fear" },
   { id: "family", hi: "परिवार", en: "Family" },
@@ -170,19 +195,28 @@ export const REASONS = [
 
 export const reasonWord = (id?: string | null) => REASONS.find((r) => r.id === id)?.en ?? id ?? "";
 
+export const reasonWords = (id?: string | null): Words => {
+  const r = REASONS.find((x) => x.id === id);
+  return r ? { en: r.en, hi: r.hi } : { en: id ?? "", hi: id ?? "" };
+};
+
 // The step a stop has reached, for tables.
 export function stepOf(s: Stop): string {
+  return stepWordsOf(s).en;
+}
+
+export function stepWordsOf(s: Pick<Stop, "state">): Words {
   switch (s.state) {
     case "planned":
-      return "Planned";
+      return { en: "Planned", hi: "योजना में" };
     case "approved":
-      return "Approved";
+      return { en: "Approved", hi: "मंज़ूर" };
     case "accepted":
-      return "Accepted";
+      return { en: "Accepted", hi: "स्वीकार" };
     case "picked_up":
-      return "Picked up";
+      return { en: "Picked up", hi: "गाड़ी में बैठाया" };
     default:
-      return WORDS[displayOf(s.state)];
+      return wordsOf(displayOf(s.state));
   }
 }
 

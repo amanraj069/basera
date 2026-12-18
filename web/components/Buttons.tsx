@@ -3,8 +3,9 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 const base =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 py-2 text-left type-body font-[500] transition-colors duration-[120ms] ease-basera disabled:cursor-not-allowed disabled:opacity-60";
-const primary = `${base} bg-ember text-on-ember hover:bg-ember-hover`;
-const secondary = `${base} border border-line-strong bg-surface text-text hover:bg-surface-sunken`;
+const primary = `${base} bg-brand text-on-brand hover:bg-brand-hover`;
+const secondary = `${base} bg-panel text-text hover:bg-surface-sunken`;
+const strong = `${base} bg-text text-bg hover:bg-text/85`;
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode };
 
@@ -13,9 +14,17 @@ export function PrimaryButton({ className = "", ...props }: Props) {
   return <button className={`${primary} ${className}`} {...props} />;
 }
 
-export function PrimaryLink({ href, children }: { href: string; children: ReactNode }) {
+export function PrimaryLink({
+  href,
+  children,
+  className = "",
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <Link href={href} className={primary}>
+    <Link href={href} className={`${primary} ${className}`}>
       {children}
     </Link>
   );
@@ -25,12 +34,35 @@ export function SecondaryButton({ className = "", ...props }: Props) {
   return <button className={`${secondary} ${className}`} {...props} />;
 }
 
-// Hindi line above the English one, as on every public button.
-export function TwoLine({ hi, en }: { hi: string; en: string }) {
+export function SecondaryLink({
+  href,
+  children,
+  className = "",
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <span className="flex flex-col">
-      <span lang="hi">{hi}</span>
-      <span className="type-body-sm opacity-90">{en}</span>
-    </span>
+    <Link href={href} className={`${secondary} ${className}`}>
+      {children}
+    </Link>
+  );
+}
+
+// The dark button for the second most important action, such as the replay.
+export function StrongLink({
+  href,
+  children,
+  className = "",
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <Link href={href} className={`${strong} ${className}`}>
+      {children}
+    </Link>
   );
 }

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 // What will appear here and when.
 export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="type-body-sm flex flex-col gap-3 rounded-panel border border-line bg-surface p-4 text-text-2">
+    <div className="type-body-sm flex flex-col gap-3 rounded-panel bg-panel p-5 text-text-2">
       <p>{children}</p>
       {action}
     </div>
@@ -15,7 +15,7 @@ export function ErrorState({ children }: { children: ReactNode }) {
   return (
     <div
       role="alert"
-      className="type-body-sm flex items-start gap-2 rounded-panel border border-line bg-surface p-4 text-text"
+      className="type-body-sm flex items-start gap-3 rounded-panel bg-escalated-tint p-5 text-text"
     >
       <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" className="mt-1.5 shrink-0">
         <path d="M4 0 8 8H0z" fill="var(--escalated)" />

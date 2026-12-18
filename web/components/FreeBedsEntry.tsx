@@ -5,6 +5,8 @@ import { Minus, Plus } from "@phosphor-icons/react";
 import { DataTag } from "./DataTag";
 import { BigPrimary } from "./DecisionButtons";
 import type { Tag } from "@/lib/api";
+import { useLang } from "@/lib/lang";
+import { T } from "./T";
 
 // Caretaker at 22:00: tonight's free beds, starting from the estimate.
 export function FreeBedsEntry({
@@ -20,29 +22,27 @@ export function FreeBedsEntry({
   busy: boolean;
   onSave: (n: number) => void;
 }) {
+  const lang = useLang();
   const [n, setN] = useState(start);
   const max = capacity ?? 2000;
   const step = (d: number) => setN((v) => Math.min(max, Math.max(0, v + d)));
   return (
     <section className="flex flex-col gap-6" data-testid="free-beds-entry">
-      <h2 className="flex flex-col">
-        <span lang="hi" className="type-heading">
-          आज रात के खाली बिस्तर
-        </span>
-        <span className="type-body-sm text-text-2">Tonight&apos;s free beds</span>
+      <h2 className="type-title">
+        <T en="Tonight's free beds" hi="आज रात के खाली बिस्तर" />
       </h2>
       <div className="flex items-center gap-4">
         <button
           type="button"
-          aria-label="One bed fewer"
+          aria-label={lang === "hi" ? "एक बिस्तर कम" : "One bed fewer"}
           onClick={() => step(-1)}
           disabled={n <= 0}
-          className="flex size-[72px] items-center justify-center rounded-control border border-line-strong bg-surface hover:bg-surface-sunken disabled:opacity-60"
+          className="flex size-[72px] items-center justify-center rounded-control bg-panel hover:bg-surface-sunken disabled:opacity-60"
         >
           <Minus size={20} aria-hidden="true" />
         </button>
         <label className="sr-only" htmlFor="free-beds">
-          Tonight&apos;s free beds
+          <T en="Tonight's free beds" hi="आज रात के खाली बिस्तर" />
         </label>
         <input
           id="free-beds"
@@ -56,23 +56,24 @@ export function FreeBedsEntry({
         />
         <button
           type="button"
-          aria-label="One bed more"
+          aria-label={lang === "hi" ? "एक बिस्तर और" : "One bed more"}
           onClick={() => step(1)}
           disabled={n >= max}
-          className="flex size-[72px] items-center justify-center rounded-control border border-line-strong bg-surface hover:bg-surface-sunken disabled:opacity-60"
+          className="flex size-[72px] items-center justify-center rounded-control bg-panel hover:bg-surface-sunken disabled:opacity-60"
         >
           <Plus size={20} aria-hidden="true" />
         </button>
       </div>
       <p className="type-body-sm flex flex-wrap items-center gap-2 text-text-2">
-        Starts at the estimate of <span className="font-mono">{start}</span>
+        <T en="Starts at the estimate of" hi="अनुमान से शुरू:" />{" "}
+        <span className="font-mono">{start}</span>
         <DataTag
           tag={startTag}
           source="Capacity minus the last night reported on the Delhi shelter board public occupancy page"
         />
         {capacity !== null && (
           <span className="flex items-center gap-2">
-            Capacity <span className="font-mono">{capacity}</span>
+            <T en="Capacity" hi="क्षमता" /> <span className="font-mono">{capacity}</span>
             <DataTag
               tag="REAL"
               align="end"

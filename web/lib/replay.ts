@@ -1,5 +1,13 @@
 import type { ColdCheck, Tag } from "./api";
-import { reasonWord, type Outcome, type ShelterMarker, type Stop, type StopState } from "./night";
+import {
+  reasonWord,
+  reasonWords,
+  type Outcome,
+  type ShelterMarker,
+  type Stop,
+  type StopState,
+} from "./night";
+import type { Words } from "./lang";
 
 export interface ReplayStop {
   van: number;
@@ -89,6 +97,28 @@ export function stepWords(e: Pick<ReplayEvent, "step" | "reason" | "revisit">): 
     default:
       return e.step;
   }
+}
+
+const STEP_HI: Record<string, string> = {
+  planned: "योजना बनी",
+  approved: "योजना मंज़ूर",
+  accepted: "रन स्वीकार",
+  "picked up": "गाड़ी में बैठाया",
+  rerouted: "अगले आश्रय भेजा",
+  "not arrived": "आश्रय नहीं पहुँचे",
+  "bed given": "बिस्तर दिया, आश्रय में",
+  "medical handoff": "मेडिकल मदद",
+  escalated: "ऊपर भेजा गया",
+};
+
+// The same words in both languages.
+export function stepWordsBoth(e: Pick<ReplayEvent, "step" | "reason" | "revisit">): Words {
+  const en = stepWords(e);
+  if (e.step === "refused")
+    return { en, hi: `मना किया, ${reasonWords(e.reason).hi || "कोई वजह नहीं"}` };
+  if (e.step === "revisit queued")
+    return { en, hi: e.revisit ? "दोबारा का स्टॉप जुड़ा" : "दोबारा जाना तय" };
+  return { en, hi: STEP_HI[e.step] ?? e.step };
 }
 
 // Each stop as it stood at one moment of the night. Stops not yet planned

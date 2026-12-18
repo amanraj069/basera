@@ -14,6 +14,8 @@ import { DataTag } from "@/components/DataTag";
 import { StateLabel } from "@/components/StateGlyph";
 import { DemoBanner } from "@/components/DemoBanner";
 import { EmptyState, ErrorState, Skeleton } from "@/components/States";
+import { T, W } from "@/components/T";
+import type { Words } from "@/lib/lang";
 
 export default function ShelterPage() {
   return <RoleGate role="caretaker">{() => <Shelter />}</RoleGate>;
@@ -24,7 +26,7 @@ function Shelter() {
     refreshInterval: 5000,
   });
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<Words | null>(null);
 
   async function run(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -33,7 +35,10 @@ function Shelter() {
       await fn();
       await mutate();
     } catch {
-      setErr("That did not go through. The screen updates in 5 seconds, then try again.");
+      setErr({
+        en: "That did not go through. The screen updates in 5 seconds, then try again.",
+        hi: "यह नहीं हुआ। स्क्रीन 5 सेकंड में अपडेट होगी, फिर कोशिश करें।",
+      });
     } finally {
       setBusy(false);
     }
@@ -42,7 +47,12 @@ function Shelter() {
   const body = (() => {
     if (error && !data)
       return (
-        <ErrorState>Your shelter did not load. Basera tries again every 5 seconds.</ErrorState>
+        <ErrorState>
+          <T
+            en="Your shelter did not load. Basera tries again every 5 seconds."
+            hi="आपका आश्रय लोड नहीं हुआ। बसेरा हर 5 सेकंड में फिर कोशिश करता है।"
+          />
+        </ErrorState>
       );
     if (!data)
       return (
@@ -53,7 +63,14 @@ function Shelter() {
         </div>
       );
     if (!data.shelter)
-      return <EmptyState>This account does not look after a shelter yet.</EmptyState>;
+      return (
+        <EmptyState>
+          <T
+            en="This account does not look after a shelter yet."
+            hi="यह खाता अभी किसी आश्रय की देखभाल नहीं करता।"
+          />
+        </EmptyState>
+      );
 
     const beds = data.beds;
     const live = beds?.tag === "LIVE";
@@ -76,11 +93,8 @@ function Shelter() {
         ) : (
           <>
             <section className="flex flex-col gap-1" aria-labelledby="beds-label">
-              <h2 id="beds-label" className="flex flex-col">
-                <span lang="hi" className="type-heading">
-                  आज रात के खाली बिस्तर
-                </span>
-                <span className="type-body-sm text-text-2">Tonight&apos;s free beds</span>
+              <h2 id="beds-label" className="type-heading">
+                <T en="Tonight's free beds" hi="आज रात के खाली बिस्तर" />
               </h2>
               <p className="flex items-center gap-3">
                 <span className="num-lg" data-testid="shelter-free-beds">
@@ -88,34 +102,53 @@ function Shelter() {
                 </span>
                 <DataTag
                   tag="LIVE"
-                  source={`Set at this shelter at ${beds?.setAt ? istTime(beds.setAt) : ""} IST, one less for each bed given`}
+                  source={{
+                    en: `Set at this shelter at ${beds?.setAt ? istTime(beds.setAt) : ""} IST, one less for each bed given`,
+                    hi: `इस आश्रय पर ${beds?.setAt ? istTime(beds.setAt) : ""} IST पर दर्ज, हर दिए गए बिस्तर पर एक कम`,
+                  }}
                 />
               </p>
             </section>
 
             {waiting.length === 0 ? (
               <EmptyState>
-                Nobody is on the way yet. When a van picks someone up for this shelter, they show
-                here with a countdown.
+                <T
+                  en="Nobody is on the way yet. When a van picks someone up for this shelter, they show here with a countdown."
+                  hi="अभी कोई रास्ते में नहीं है। जब कोई वैन इस आश्रय के लिए किसी को बैठाएगी, तो वे यहाँ उल्टी गिनती के साथ दिखेंगे।"
+                />
               </EmptyState>
             ) : (
               waiting.map((a) => (
                 <section
                   key={stopLabel(a)}
-                  className="flex flex-col gap-4 rounded-panel border border-line bg-surface p-4"
+                  className="flex flex-col gap-4 rounded-panel bg-panel p-5"
                   data-testid="arrival"
                 >
-                  <p className="flex flex-col">
-                    <span lang="hi">
-                      रास्ते में: वैन {a.van} में <span className="font-mono">{a.people}</span> लोग
+                  <p className="type-heading flex flex-wrap items-center gap-2">
+                    <span>
+                      <T
+                        en={
+                          <>
+                            On the way: <span className="font-mono">{a.people}</span>{" "}
+                            {a.people === 1 ? "person" : "people"} in Van {a.van}
+                          </>
+                        }
+                        hi={
+                          <>
+                            रास्ते में: वैन {a.van} में <span className="font-mono">{a.people}</span>{" "}
+                            {a.people === 1 ? "व्यक्ति" : "लोग"}
+                          </>
+                        }
+                      />
                     </span>
-                    <span className="type-body-sm text-text-2">
-                      On the way: <span className="font-mono">{a.people}</span>{" "}
-                      {a.people === 1 ? "person" : "people"} in Van {a.van}{" "}
-                      <DataTag tag={a.tag} source="Counted by the crew at the stop" />
-                    </span>
+                    <DataTag tag={a.tag} source="Counted by the crew at the stop" />
                   </p>
-                  {a.awaitDeadline && <Countdown deadline={a.awaitDeadline} label="Reroutes in" />}
+                  {a.awaitDeadline && (
+                    <Countdown
+                      deadline={a.awaitDeadline}
+                      label={{ en: "Reroutes in", hi: "आगे भेजने में" }}
+                    />
+                  )}
                   <CaretakerDecisions
                     bedGiven={{
                       disabled: busy,
@@ -138,7 +171,9 @@ function Shelter() {
 
             {given.length > 0 && (
               <section className="flex flex-col gap-2">
-                <h2 className="type-label text-text-2">Beds given tonight</h2>
+                <h2 className="type-label text-text-2">
+                  <T en="Beds given tonight" hi="आज रात दिए गए बिस्तर" />
+                </h2>
                 <ul>
                   {given.map((g) => (
                     <li
@@ -147,8 +182,20 @@ function Shelter() {
                     >
                       <StateLabel state="sheltered" />
                       <span className="type-body-sm text-text-2">
-                        Van {g.van}, <span className="font-mono">{g.people}</span>{" "}
-                        {g.people === 1 ? "person" : "people"}{" "}
+                        <T
+                          en={
+                            <>
+                              Van {g.van}, <span className="font-mono">{g.people}</span>{" "}
+                              {g.people === 1 ? "person" : "people"}
+                            </>
+                          }
+                          hi={
+                            <>
+                              वैन {g.van}, <span className="font-mono">{g.people}</span>{" "}
+                              {g.people === 1 ? "व्यक्ति" : "लोग"}
+                            </>
+                          }
+                        />{" "}
                         <DataTag
                           tag={g.tag}
                           align="end"
@@ -170,10 +217,14 @@ function Shelter() {
   return (
     <>
       {demo && <DemoBanner />}
-      <TopBar night={data?.night} role="Caretaker" />
+      <TopBar night={data?.night} role={<T en="Caretaker" hi="देखभालकर्ता" />} />
       <main className="mx-auto flex max-w-[560px] flex-col gap-6 px-4 pt-8 pb-20">
         {body}
-        {err && <ErrorState>{err}</ErrorState>}
+        {err && (
+          <ErrorState>
+            <W w={err} />
+          </ErrorState>
+        )}
       </main>
     </>
   );

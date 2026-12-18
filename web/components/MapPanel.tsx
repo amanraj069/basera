@@ -5,6 +5,7 @@ import { Map as MapLibre, Marker, NavigationControl, setWorkerUrl } from "maplib
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { ShelterMarker, Stop } from "@/lib/night";
 import { DataTag } from "./DataTag";
+import { T } from "./T";
 
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
 
@@ -23,7 +24,7 @@ export interface Cluster {
 }
 
 // Shelters as 24px squares with free beds, stops as 16px circles with the
-// head count at the rounded spot. The selected item gets an ember ring.
+// head count at the rounded spot. The selected item gets a brand ring.
 export function MapPanel({
   shelters,
   stops,
@@ -62,7 +63,7 @@ export function MapPanel({
     if (!m) return;
     markers.current.forEach((mk) => mk.remove());
     markers.current = [];
-    const ring = (on: boolean) => (on ? "0 0 0 2px var(--ember)" : "none");
+    const ring = (on: boolean) => (on ? "0 0 0 2px var(--brand)" : "none");
 
     // Only shelters that take reports and have beds tonight, to keep the map readable.
     const shown = shelters.filter(
@@ -101,8 +102,8 @@ export function MapPanel({
       data-testid="map-panel"
     >
       <div ref={box} className="h-full w-full" />
-      <p className="type-body-sm absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-control border border-line bg-surface px-2 py-1 text-text-2">
-        Squares are free beds, circles are people
+      <p className="type-body-sm absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-control bg-surface px-2.5 py-1.5 text-text-2 shadow-float">
+        <T en="Squares are free beds, circles are people" hi="चौकोर खाली बिस्तर हैं, गोले लोग हैं" />
         <DataTag
           tag={shelters.some((x) => x.freeBedsTag === "LIVE") ? "LIVE" : "ESTIMATE"}
           source="Free beds are ESTIMATE unless a caretaker set tonight's number, which is LIVE. Each square's label names its tag. People are counted from tonight's reports."

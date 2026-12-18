@@ -1,18 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { T } from "./T";
 
 const big =
-  "flex min-h-[72px] w-full flex-col items-start justify-center rounded-control px-4 text-left transition-colors duration-[120ms] ease-basera disabled:cursor-not-allowed disabled:opacity-60";
+  "flex min-h-[72px] w-full items-center justify-start rounded-control px-4 text-left transition-colors duration-[120ms] ease-basera disabled:cursor-not-allowed disabled:opacity-60";
 
 function Lines({ hi, en }: { hi: string; en: string }) {
   return (
-    <>
-      <span lang="hi" className="type-heading">
-        {hi}
-      </span>
-      <span className="type-body-sm">{en}</span>
-    </>
+    <span className="text-[19px] leading-[26px] font-[600]">
+      <T en={en} hi={hi} />
+    </span>
   );
 }
 
@@ -32,21 +30,21 @@ export function CrewDecisions({
     <div className="flex flex-col gap-3" data-testid="crew-decisions">
       <button
         type="button"
-        className={`${big} bg-ember text-on-ember hover:bg-ember-hover`}
+        className={`${big} bg-brand text-on-brand hover:bg-brand-hover`}
         {...pickedUp}
       >
         <Lines hi="गाड़ी में बैठाया" en="Picked up" />
       </button>
       <button
         type="button"
-        className={`${big} border border-line-strong bg-surface text-text hover:bg-surface-sunken`}
+        className={`${big} bg-panel text-text hover:bg-surface-sunken`}
         {...refused}
       >
         <Lines hi="मना किया, कंबल दिया" en="Refused, blanket given" />
       </button>
       <button
         type="button"
-        className={`${big} border border-line-strong bg-surface text-escalated hover:bg-surface-sunken`}
+        className={`${big} bg-escalated-tint text-escalated hover:opacity-90`}
         {...doctor}
       >
         <Lines hi="डॉक्टर चाहिए" en="Needs a doctor" />
@@ -61,18 +59,17 @@ export function CaretakerDecisions({ bedGiven, notArrived }: { bedGiven: Btn; no
     <div className="flex flex-col gap-3" data-testid="caretaker-decisions">
       <button
         type="button"
-        className={`${big} bg-sheltered text-on-ember hover:opacity-90`}
+        className={`${big} bg-sheltered text-on-state hover:opacity-90`}
         {...bedGiven}
       >
         <Lines hi="बिस्तर दिया" en="Bed given" />
       </button>
       <button
         type="button"
-        className="flex min-h-11 flex-col items-start rounded-control px-1 text-left text-text-2 underline underline-offset-4 hover:text-text disabled:opacity-60"
+        className="flex min-h-11 items-center self-start rounded-control px-1 text-left text-text-2 underline underline-offset-4 hover:text-text disabled:opacity-60"
         {...notArrived}
       >
-        <span lang="hi">नहीं पहुँचे</span>
-        <span className="type-body-sm">Not arrived</span>
+        <T en="Not arrived" hi="नहीं पहुँचे" />
       </button>
     </div>
   );
@@ -84,7 +81,7 @@ export function BigPrimary({
   ...b
 }: Btn & { hi: string; en: string; children?: ReactNode }) {
   return (
-    <button type="button" className={`${big} bg-ember text-on-ember hover:bg-ember-hover`} {...b}>
+    <button type="button" className={`${big} bg-brand text-on-brand hover:bg-brand-hover`} {...b}>
       <Lines hi={hi} en={en} />
     </button>
   );

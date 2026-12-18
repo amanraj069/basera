@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { Display } from "@/lib/night";
 import { StateGlyph } from "./StateGlyph";
 
@@ -10,7 +10,7 @@ export function Toast({
   state,
   onDone,
 }: {
-  message: string | null;
+  message: ReactNode | null;
   state: Display;
   onDone: () => void;
 }) {

@@ -20,7 +20,7 @@ async function noAxeViolations(page: Page) {
 }
 
 test("tonight shows free beds, the cold check and plays Hindi audio", async ({ page }, info) => {
-  await page.goto("/");
+  await page.goto("/tonight");
   await expect(page.getByTestId("free-beds-total")).toHaveText(/^\d+$/);
   await expect(page.getByTestId("cold-check")).toContainText("Safdarjung tonight");
   await expect(page.getByTestId("shelter-row")).toHaveCount(5);
@@ -38,7 +38,7 @@ test("tonight shows free beds, the cold check and plays Hindi audio", async ({ p
 });
 
 test("a report with a landmark note is counted on tonight", async ({ page }, info) => {
-  await page.goto("/");
+  await page.goto("/tonight");
   const before = await reportedPeople(page);
 
   await page.getByRole("link", { name: /Report someone outside/ }).click();
