@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
-import { NightBand } from "./NightBand";
 
 // One column width for every page, so each edge lines up with the logo.
 export const CONTAINER = "mx-auto w-full max-w-[1200px] px-6 max-sm:px-4";
 // The wider shell for the working screens: replay, control room, crew, shelter.
 export const SHELL = "mx-auto w-full max-w-[1440px] px-6 max-sm:px-4";
 
-// The same night band at the top of every content page. Pass T with fixed
+// The same plain head at the top of every content page. Pass T with fixed
 // so the band keeps its size when the language changes.
 export function PageHead({
   title,
@@ -18,17 +17,15 @@ export function PageHead({
   aside?: ReactNode;
 }) {
   return (
-    <NightBand>
-      <div
-        className={`${CONTAINER} flex flex-wrap items-end justify-between gap-x-12 gap-y-6 pt-20 pb-16 max-sm:pt-12 max-sm:pb-10`}
-      >
-        <div className="max-w-[760px]">
-          <h1 className="type-h2 font-[300] tracking-[-0.03em]">{title}</h1>
-          {lead && <p className="type-lead mt-5 max-w-[34em] text-text-2">{lead}</p>}
-        </div>
-        {aside}
+    <header
+      className={`${CONTAINER} flex flex-wrap items-end justify-between gap-x-12 gap-y-6 pt-12 pb-2 max-sm:pt-8`}
+    >
+      <div className="max-w-[760px]">
+        <h1 className="type-h2 font-[300] tracking-[-0.03em]">{title}</h1>
+        {lead && <p className="type-lead mt-4 max-w-[34em] text-text-2">{lead}</p>}
       </div>
-    </NightBand>
+      {aside}
+    </header>
   );
 }
 

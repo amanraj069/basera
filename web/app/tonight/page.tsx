@@ -13,9 +13,10 @@ import { PrimaryLink } from "@/components/Buttons";
 import { DataTag } from "@/components/DataTag";
 import { ErrorState, Skeleton } from "@/components/States";
 import { CONTAINER } from "@/components/Page";
-import { CompactHead, GLASS, PANEL } from "@/components/public/Head";
+import { CompactHead, PANEL } from "@/components/public/Head";
 import { ColdPill } from "@/components/public/ColdPill";
 import { SceneTile } from "@/components/public/Scenes";
+import { Snowflake } from "@/components/Snowflake";
 
 const ORIGIN = "kashmere-gate";
 
@@ -29,7 +30,7 @@ export default function TonightPage() {
     <>
       <SiteHeader />
       <main>
-        {/* The band holds what changes tonight: the cold check and the total. */}
+        {/* The head holds the cold check. The total sits on the shelter panel. */}
         <CompactHead
           title={<T en="Free beds tonight" hi="आज रात के खाली बिस्तर" />}
           lead={
@@ -38,39 +39,17 @@ export default function TonightPage() {
               hi="कश्मीरी गेट के सबसे पास के रैन बसेरों में खाली बिस्तर, हर 5 सेकंड में फिर से जाँचे गए।"
             />
           }
-          below={
+          aside={
             failed ? undefined : data ? (
               <ColdPill check={data.coldCheck} />
             ) : (
               <Skeleton className="h-9 w-80 max-w-full rounded-full" />
             )
           }
-          aside={
-            failed ? undefined : !data ? (
-              <div
-                aria-hidden="true"
-                className={`${GLASS} flex w-[368px] shrink-0 flex-col gap-3 p-5 max-lg:w-full`}
-              >
-                <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-14 w-28" />
-                <Skeleton className="h-4 w-full" />
-              </div>
-            ) : data.shelters.length > 0 ? (
-              <FreeBedsHero
-                total={data.freeBedsNear.total}
-                tag={data.freeBedsNear.tag}
-                shelters={data.freeBedsNear.shelters}
-                originName={data.origin.name}
-                originNameHi={data.origin.nameHi}
-              >
-                <ListenButton origin={data.origin.id} />
-              </FreeBedsHero>
-            ) : undefined
-          }
         />
         <div className={CONTAINER}>
-          <div className="mt-6 grid grid-cols-[minmax(0,1fr)_368px] items-start gap-6 max-lg:grid-cols-1">
-            <div className="min-w-0">
+          <div className="mt-7 grid grid-cols-[minmax(0,1fr)_368px] items-stretch gap-6 pb-20 max-lg:grid-cols-1">
+            <div className="flex min-w-0 flex-col">
               {failed ? (
                 <ErrorState>
                   <T
@@ -86,7 +65,7 @@ export default function TonightPage() {
                 <ShelterList data={data} />
               )}
             </div>
-            <aside className="lg:sticky lg:top-24">
+            <aside className="flex flex-col">
               <ReportSection data={data} />
             </aside>
           </div>
@@ -100,7 +79,7 @@ export default function TonightPage() {
 // The list's own shape while the first numbers load.
 function Loading() {
   return (
-    <div className={`${PANEL} overflow-hidden`} data-testid="loading">
+    <div className={`${PANEL} flex-1 overflow-hidden`} data-testid="loading">
       <div className="flex h-11 items-center justify-between gap-4 border-b border-line px-5 max-sm:px-4">
         <Skeleton className="h-4 w-56" />
         <Skeleton className="h-4 w-24 max-sm:hidden" />
@@ -122,7 +101,9 @@ function Loading() {
 // Before 22:00 no caretaker has set a number. Say when the list fills in.
 function Empty({ data }: { data: Tonight }) {
   return (
-    <div className={`${PANEL} flex flex-col items-center gap-5 px-6 py-10 text-center`}>
+    <div
+      className={`${PANEL} flex flex-1 flex-col items-center justify-center gap-5 px-6 py-10 text-center`}
+    >
       <SceneTile id="beds" className="aspect-[16/9] w-[240px]" />
       <p className="type-body-sm max-w-[34em] text-text-2">
         <T
@@ -136,40 +117,61 @@ function Empty({ data }: { data: Tonight }) {
 
 function ShelterList({ data }: { data: Tonight }) {
   return (
-    <section aria-labelledby="shelters-label" className={`${PANEL} overflow-hidden`}>
-      <div className="flex min-h-11 items-center gap-4 border-b border-line px-5 py-2 max-sm:px-4">
-        <span className="live-dot size-1.5 shrink-0 rounded-full bg-sheltered" aria-hidden="true" />
-        <h2 id="shelters-label" className="type-label min-w-0 flex-1 text-text-2">
-          <T
-            en={`Nearest by drive time from ${data.origin.name}`}
-            hi={`${data.origin.nameHi} से गाड़ी के समय के हिसाब से सबसे पास`}
+    <div className={`${PANEL} flex flex-1 flex-col overflow-hidden`}>
+      <FreeBedsHero
+        total={data.freeBedsNear.total}
+        tag={data.freeBedsNear.tag}
+        shelters={data.freeBedsNear.shelters}
+        originName={data.origin.name}
+        originNameHi={data.origin.nameHi}
+      >
+        <ListenButton origin={data.origin.id} />
+      </FreeBedsHero>
+      <section aria-labelledby="shelters-label" className="flex flex-1 flex-col">
+        <div className="flex min-h-11 items-center gap-4 border-b border-line px-5 py-2 max-sm:px-4">
+          <span
+            className="live-dot size-1.5 shrink-0 rounded-full bg-sheltered"
+            aria-hidden="true"
           />
-        </h2>
-        <span className="type-caption w-[72px] shrink-0 text-right text-text-3 max-sm:hidden">
-          <T en="Drive" hi="गाड़ी से" />
-        </span>
-        <span className="type-caption w-[64px] shrink-0 text-right text-text-3 max-sm:hidden">
-          <T en="Free beds" hi="खाली बिस्तर" />
-        </span>
-        <DataTag
-          tag="ESTIMATE"
-          align="end"
-          source="Drive times by car from Amazon Location, worked out once tonight"
-        />
-      </div>
-      <ul>
-        {data.shelters.map((s, i) => (
-          <ShelterRow key={s.code} s={s} i={i} />
-        ))}
-      </ul>
-    </section>
+          <h2 id="shelters-label" className="type-label min-w-0 flex-1 text-text-2">
+            <T
+              en={`Nearest by drive time from ${data.origin.name}`}
+              hi={`${data.origin.nameHi} से गाड़ी के समय के हिसाब से सबसे पास`}
+            />
+          </h2>
+          <span className="type-caption w-[72px] shrink-0 text-right text-text-3 max-sm:hidden">
+            <T en="Drive" hi="गाड़ी से" />
+          </span>
+          <span className="type-caption w-[64px] shrink-0 text-right text-text-3 max-sm:hidden">
+            <T en="Free beds" hi="खाली बिस्तर" />
+          </span>
+          <DataTag
+            tag="ESTIMATE"
+            align="end"
+            source="Drive times by car from Amazon Location, worked out once tonight"
+          />
+        </div>
+        <ul>
+          {data.shelters.map((s, i) => (
+            <ShelterRow key={s.code} s={s} i={i} />
+          ))}
+        </ul>
+        <p className="type-caption mt-auto flex items-center gap-2 border-t border-line px-6 py-3.5 text-text-3 max-sm:px-4">
+          <Snowflake size={14} />
+          <T
+            en="Caretakers set each count at 22:00. A bed is counted only when a caretaker confirms it."
+            hi="देखभालकर्ता रात 10 बजे हर संख्या दर्ज करते हैं। बिस्तर तभी गिना जाता है जब देखभालकर्ता पुष्टि करे।"
+          />
+        </p>
+      </section>
+    </div>
   );
 }
 
 function ReportSection({ data }: { data?: Tonight }) {
   const r = data?.reportsTonight;
   return (
-    <section aria-labelledby="report-label" className={`${PANEL} flex flex-col p-4`}>
+    <section aria-labelledby="report-label" className={`${PANEL} flex flex-1 flex-col p-4`}>
       <SceneTile id="report" className="aspect-[16/9] w-full" />
       <h2 id="report-label" className="type-heading mt-4">
         <T en="See someone sleeping outside in the cold?" hi="ठंड में किसी को बाहर सोते देखा?" />
@@ -208,7 +210,8 @@ function ReportSection({ data }: { data?: Tonight }) {
           <DataTag tag="LIVE" source="Reports filed on this page tonight" />
         </p>
       )}
-      <PrimaryLink href="/report" className="mt-4 w-full">
+      <div className="min-h-4 flex-1" />
+      <PrimaryLink href="/report" className="w-full">
         <T en="Report someone outside" hi="बाहर सो रहे व्यक्ति की सूचना दें" />
         <Arrow />
       </PrimaryLink>

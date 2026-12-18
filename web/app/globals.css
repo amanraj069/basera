@@ -345,6 +345,8 @@
   html {
     background: var(--bg);
     color: var(--text);
+    /* No blank rubber band past the page end. The footer handles the pull. */
+    overscroll-behavior-y: none;
   }
   body {
     font-family: var(--font-sans);

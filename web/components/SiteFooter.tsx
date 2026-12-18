@@ -1,3 +1,4 @@
+import { FooterMark } from "./FooterMark";
 import Link from "next/link";
 import { T } from "./T";
 import { CONTAINER } from "./Page";
@@ -141,11 +142,7 @@ export function SiteFooter() {
               <Snowflake size={f.s} />
             </span>
           ))}
-          <div className="relative pb-[clamp(28px,4vw,56px)] text-[clamp(88px,19vw,280px)]">
-            <p className="footer-mark pt-[clamp(48px,7vw,96px)] text-center font-display leading-[0.8] font-[600] tracking-[-0.065em]">
-              basera
-            </p>
-          </div>
+          <FooterMark />
           <Snow count={45} themed />
         </div>
       </div>

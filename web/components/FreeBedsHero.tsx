@@ -3,10 +3,9 @@ import type { Tag } from "@/lib/api";
 import { DataTag } from "./DataTag";
 import { T } from "./T";
 import { Count } from "./Count";
-import { GLASS } from "./public/Head";
 
-// Tonight's total on the night band, with the listen button at the end of
-// the row.
+// Tonight's total at the top of the shelter panel, with the listen button
+// at the end of the row.
 
 export function FreeBedsHero({
   total,
@@ -36,30 +35,32 @@ export function FreeBedsHero({
   return (
     <section
       aria-labelledby="free-beds-label"
-      className={`${GLASS} w-[368px] shrink-0 p-5 max-lg:w-full`}
+      className="flex items-center justify-between gap-6 border-b border-line bg-surface-sunken/60 px-6 py-5 max-sm:flex-col max-sm:items-stretch max-sm:px-4"
     >
-      <h2 id="free-beds-label" className="type-label text-text-2">
-        <T en="Free beds near you tonight" hi="आज रात आपके पास खाली बिस्तर" />
-      </h2>
-      <div className="mt-1 flex items-end justify-between gap-4">
-        <span className="flex items-end gap-3">
-          <span className="num-hero" data-testid="free-beds-total">
-            {total === null ? total : <Count to={total} />}
+      <div className="min-w-0">
+        <h2 id="free-beds-label" className="type-label text-text-2">
+          <T en="Free beds near you tonight" hi="आज रात आपके पास खाली बिस्तर" />
+        </h2>
+        <div className="mt-1 flex items-end gap-4">
+          <span className="flex items-end gap-3">
+            <span className="num-hero" data-testid="free-beds-total">
+              {total === null ? total : <Count to={total} />}
+            </span>
+            <DataTag
+              tag={tag}
+              source={
+                tag === "LIVE"
+                  ? "Free beds set by each shelter's caretaker tonight"
+                  : "Worked out from the Delhi shelter board public occupancy pages"
+              }
+            />
           </span>
-          <DataTag
-            tag={tag}
-            source={
-              tag === "LIVE"
-                ? "Free beds set by each shelter's caretaker tonight"
-                : "Worked out from the Delhi shelter board public occupancy pages"
-            }
-          />
-        </span>
-        {children}
+          <p className="type-caption max-w-[30em] pb-2 text-text-2">
+            <T en={how.en} hi={how.hi} />
+          </p>
+        </div>
       </div>
-      <p className="type-caption mt-3 text-text-2">
-        <T en={how.en} hi={how.hi} />
-      </p>
+      {children}
     </section>
   );
 }

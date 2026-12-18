@@ -11,7 +11,6 @@ import { PrimaryButton, SecondaryButton, Spinner, buttonClass } from "@/componen
 import { T, W } from "@/components/T";
 import { useLang, type Words } from "@/lib/lang";
 import { CONTAINER } from "@/components/Page";
-import { NightBand } from "@/components/NightBand";
 import { Skeleton } from "@/components/States";
 import { MAP_CHIP, MAP_HEIGHT, MapLoadingChip } from "@/components/report/MapChips";
 import { ReportNotes } from "@/components/report/ReportNotes";
@@ -115,27 +114,25 @@ export default function ReportPage() {
     <>
       <SiteHeader />
       <main>
-        <NightBand>
-          <div
-            className={`${CONTAINER} flex flex-wrap items-center justify-between gap-x-10 gap-y-4 pt-8 pb-7 max-sm:pt-7 max-sm:pb-6`}
-          >
-            <div>
-              <h1 className="type-h2 font-[300] tracking-[-0.03em]">
-                <T en="Report someone outside" hi="बाहर सो रहे व्यक्ति की सूचना दें" />
-              </h1>
-              <p className="type-body mt-2 max-w-[38em] text-text-2">
-                <T
-                  en="If someone looks unwell, call 112 first. This report goes into tonight's plan."
-                  hi="अगर कोई बीमार लगे, तो पहले 112 पर कॉल करें। यह सूचना आज रात की योजना में जाती है।"
-                />
-              </p>
-            </div>
-            <a href="tel:112" className={buttonClass("frame-secondary", "sm")}>
-              <Icon name="medical" size={16} />
-              <T fixed en="Call 112" hi="112 पर कॉल करें" />
-            </a>
+        <header
+          className={`${CONTAINER} flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pt-10 max-sm:pt-7`}
+        >
+          <div>
+            <h1 className="type-h2 font-[300] tracking-[-0.03em]">
+              <T en="Report someone outside" hi="बाहर सो रहे व्यक्ति की सूचना दें" />
+            </h1>
+            <p className="type-body mt-2 max-w-[38em] text-text-2">
+              <T
+                en="If someone looks unwell, call 112 first. This report goes into tonight's plan."
+                hi="अगर कोई बीमार लगे, तो पहले 112 पर कॉल करें। यह सूचना आज रात की योजना में जाती है।"
+              />
+            </p>
           </div>
-        </NightBand>
+          <a href="tel:112" className={buttonClass("secondary", "sm")}>
+            <Icon name="medical" size={16} />
+            <T fixed en="Call 112" hi="112 पर कॉल करें" />
+          </a>
+        </header>
         <div className={`${CONTAINER} pb-16`}>
           <div className="mt-5 grid grid-cols-[minmax(0,1fr)_380px] items-stretch gap-5 max-lg:grid-cols-1">
             <div className="min-w-0">

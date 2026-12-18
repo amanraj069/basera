@@ -21,9 +21,9 @@ const COPY = {
 };
 
 const PILL =
-  "type-body-sm inline-flex max-w-full items-center gap-2.5 rounded-full bg-white/[0.04] py-1.5 pr-4 pl-2.5 text-text shadow-[0_0_0_1px_var(--frame-line)] max-sm:items-start max-sm:rounded-panel max-sm:py-2";
+  "type-body-sm inline-flex max-w-full items-center gap-2.5 rounded-full bg-surface py-1.5 pr-4 pl-2.5 text-text-2 shadow-[var(--highlight),0_0_0_1px_var(--line),var(--sh-xs)] max-sm:items-start max-sm:rounded-panel max-sm:py-2";
 
-// Tonight's reading as one pill on the night band. It sets how hard the
+// Tonight's reading as one pill in the page head. It sets how hard the
 // night is and never closes it.
 export function ColdPill({ check }: { check: ColdCheck | null }) {
   if (!check) {
