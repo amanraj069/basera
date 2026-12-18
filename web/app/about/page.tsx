@@ -106,7 +106,7 @@ export default function AboutPage() {
   return (
     <>
       <SiteHeader />
-      <main className={CONTAINER}>
+      <main>
         <PageHead
           eyebrow={<T en="About" hi="परिचय" />}
           title={<T en="How Basera works" hi="बसेरा कैसे काम करता है" />}
@@ -117,102 +117,103 @@ export default function AboutPage() {
             />
           }
         />
+        <div className={CONTAINER}>
+          <SideSection
+            id="why"
+            labelId="why-label"
+            title={<T en="Why Basera exists" hi="बसेरा क्यों है" />}
+          >
+            <p className="type-lead max-w-[34em] text-text-2">
+              <T
+                en="Delhi has 382 night shelters and more than 20,000 beds, yet people still sleep outside on the coldest nights. The beds exist. What is missing is a fast, honest way to get one person to one free bed before the cold does."
+                hi="दिल्ली में 382 रैन बसेरे और 20,000 से ज़्यादा बिस्तर हैं, फिर भी सबसे ठंडी रातों में लोग बाहर सोते हैं। बिस्तर मौजूद हैं। कमी है एक तेज़ और सच्चे तरीके की, जो ठंड से पहले एक इंसान को एक खाली बिस्तर तक पहुँचाए।"
+              />
+            </p>
+          </SideSection>
 
-        <SideSection
-          id="why"
-          labelId="why-label"
-          title={<T en="Why Basera exists" hi="बसेरा क्यों है" />}
-        >
-          <p className="type-lead max-w-[34em] text-text-2">
-            <T
-              en="Delhi has 382 night shelters and more than 20,000 beds, yet people still sleep outside on the coldest nights. The beds exist. What is missing is a fast, honest way to get one person to one free bed before the cold does."
-              hi="दिल्ली में 382 रैन बसेरे और 20,000 से ज़्यादा बिस्तर हैं, फिर भी सबसे ठंडी रातों में लोग बाहर सोते हैं। बिस्तर मौजूद हैं। कमी है एक तेज़ और सच्चे तरीके की, जो ठंड से पहले एक इंसान को एक खाली बिस्तर तक पहुँचाए।"
-            />
-          </p>
-        </SideSection>
-
-        <SideSection
-          id="night"
-          labelId="night-label"
-          title={<T en="How a night runs" hi="एक रात कैसे चलती है" />}
-          sub={<T en="From 22:00 to 04:00, every night." hi="रात 10 बजे से सुबह 4 बजे तक, हर रात।" />}
-        >
-          <ol className="card flex flex-col overflow-hidden">
-            {STEPS.map((s) => (
-              <li
-                key={s.at}
-                className="grid grid-cols-[64px_1fr] gap-4 border-b border-line px-5 py-4 last:border-b-0"
-              >
-                <span className="type-mono pt-0.5 text-text-3">{s.at}</span>
-                <span className="flex flex-col gap-3">
-                  <span className="type-body">
-                    <T en={s.en} hi={s.hi} />
+          <SideSection
+            id="night"
+            labelId="night-label"
+            title={<T en="How a night runs" hi="एक रात कैसे चलती है" />}
+            sub={<T en="From 22:00 to 04:00, every night." hi="रात 10 बजे से सुबह 4 बजे तक, हर रात।" />}
+          >
+            <ol className="card flex flex-col overflow-hidden">
+              {STEPS.map((s) => (
+                <li
+                  key={s.at}
+                  className="grid grid-cols-[64px_1fr] gap-4 border-b border-line px-5 py-4 last:border-b-0"
+                >
+                  <span className="type-mono pt-0.5 text-text-3">{s.at}</span>
+                  <span className="flex flex-col gap-3">
+                    <span className="type-body">
+                      <T en={s.en} hi={s.hi} />
+                    </span>
+                    {s.services.length > 0 && <ServiceChips ids={s.services} />}
                   </span>
-                  {s.services.length > 0 && <ServiceChips ids={s.services} />}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </SideSection>
+                </li>
+              ))}
+            </ol>
+          </SideSection>
 
-        <SideSection
-          id="try"
-          labelId="try-label"
-          title={<T en="Try every role" hi="हर भूमिका आज़माएँ" />}
-          sub={
-            <T
-              en="Each screen opens with a ready made account. Nothing to type."
-              hi="हर स्क्रीन एक तैयार खाते से खुलती है। कुछ टाइप नहीं करना।"
-            />
-          }
-        >
-          <RoleGrid />
-        </SideSection>
+          <SideSection
+            id="try"
+            labelId="try-label"
+            title={<T en="Try every role" hi="हर भूमिका आज़माएँ" />}
+            sub={
+              <T
+                en="Each screen opens with a ready made account. Nothing to type."
+                hi="हर स्क्रीन एक तैयार खाते से खुलती है। कुछ टाइप नहीं करना।"
+              />
+            }
+          >
+            <RoleGrid />
+          </SideSection>
 
-        <SideSection
-          id="data"
-          labelId="data-label"
-          title={<T en="Where the numbers come from" hi="आँकड़े कहाँ से आते हैं" />}
-          sub={
-            <T
-              en="Code decides every number. Each one comes from one of these five sources."
-              hi="हर संख्या कोड तय करता है। हर संख्या इन पाँच में से एक स्रोत से आती है।"
-            />
-          }
-        >
-          <dl className="card flex flex-col px-5">
-            {DATA.map((d) => (
-              <div
-                key={d.tag}
-                className="grid grid-cols-[180px_1fr] gap-4 border-b border-line py-4 last:border-b-0 max-sm:grid-cols-1 max-sm:gap-2"
-              >
-                <dt className="type-heading flex items-center gap-2.5">
-                  <Icon name={d.icon} size={20} className="text-text-2" />
-                  <W w={d.name} />
-                </dt>
-                <dd className="type-body text-text-2">
-                  <T en={d.en} hi={d.hi} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </SideSection>
+          <SideSection
+            id="data"
+            labelId="data-label"
+            title={<T en="Where the numbers come from" hi="आँकड़े कहाँ से आते हैं" />}
+            sub={
+              <T
+                en="Code decides every number. Each one comes from one of these five sources."
+                hi="हर संख्या कोड तय करता है। हर संख्या इन पाँच में से एक स्रोत से आती है।"
+              />
+            }
+          >
+            <dl className="card flex flex-col px-5">
+              {DATA.map((d) => (
+                <div
+                  key={d.tag}
+                  className="grid grid-cols-[180px_1fr] gap-4 border-b border-line py-4 last:border-b-0 max-sm:grid-cols-1 max-sm:gap-2"
+                >
+                  <dt className="type-heading flex items-center gap-2.5">
+                    <Icon name={d.icon} size={20} className="text-text-2" />
+                    <W w={d.name} />
+                  </dt>
+                  <dd className="type-body text-text-2">
+                    <T en={d.en} hi={d.hi} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </SideSection>
 
-        <SideSection
-          labelId="limits-label"
-          title={<T en="Limits, said plainly" hi="सीमाएँ, साफ़ शब्दों में" />}
-        >
-          <ul className="card flex flex-col gap-3 p-5">
-            {LIMITS.map((l) => (
-              <li key={l.en} className="type-body flex gap-3">
-                <Icon name="info" size={20} className="mt-[3px] text-text-3" />
-                <span>
-                  <T en={l.en} hi={l.hi} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </SideSection>
+          <SideSection
+            labelId="limits-label"
+            title={<T en="Limits, said plainly" hi="सीमाएँ, साफ़ शब्दों में" />}
+          >
+            <ul className="card flex flex-col gap-3 p-5">
+              {LIMITS.map((l) => (
+                <li key={l.en} className="type-body flex gap-3">
+                  <Icon name="info" size={20} className="mt-[3px] text-text-3" />
+                  <span>
+                    <T en={l.en} hi={l.hi} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </SideSection>
+        </div>
       </main>
       <SiteFooter />
     </>

@@ -45,11 +45,11 @@
   --font-mono: var(--font-geist-mono), monospace;
 
   --radius-tag: 4px;
-  --radius-control: 8px;
+  --radius-control: 10px;
   --radius-tile: 10px;
-  --radius-panel: 12px;
-  --radius-window: 16px;
-  --radius-sheet: 16px;
+  --radius-panel: 14px;
+  --radius-window: 20px;
+  --radius-sheet: 20px;
   --radius-band: 20px;
 
   --shadow-xs: var(--sh-xs);

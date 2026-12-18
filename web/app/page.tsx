@@ -8,7 +8,7 @@ import { buttonClass } from "@/components/Buttons";
 import { CONTAINER, SectionHead } from "@/components/Page";
 import { Hero } from "@/components/home/Hero";
 import { HowItWorks } from "@/components/home/HowItWorks";
-import { ServicesGrid } from "@/components/home/Services";
+import { ServiceGrid } from "@/components/home/Services";
 
 const REPO = "https://github.com/amanraj069/basera/blob/main/infra/lib/night-definition.ts";
 
@@ -20,6 +20,29 @@ export default function Home() {
       <SiteHeader />
       <main>
         <Hero />
+        <section id="aws" aria-labelledby="aws-title" className="mt-20 scroll-mt-24 max-sm:mt-14">
+          <Reveal
+            className={`${CONTAINER} flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center`}
+          >
+            <h2 id="aws-title" className="type-body-sm text-text-3">
+              <T
+                en="One night is one Step Functions run, on AWS in ap-south-1"
+                hi="हर रात एक Step Functions रन है, AWS पर ap-south-1 में"
+              />
+            </h2>
+            <a
+              href={REPO}
+              className="group type-label inline-flex items-center gap-1.5 rounded-control text-brand hover:text-brand-hover"
+            >
+              <T fixed en="Read the state machine" hi="स्टेट मशीन पढ़ें" />
+              <Arrow />
+            </a>
+          </Reveal>
+          <div className={`${CONTAINER} mt-6`}>
+            <ServiceGrid />
+          </div>
+        </section>
+
         <section
           id="how"
           aria-labelledby="how-title"
@@ -42,43 +65,6 @@ export default function Home() {
           </Reveal>
           <div className="mt-12">
             <HowItWorks />
-          </div>
-        </section>
-
-        <section
-          id="aws"
-          aria-labelledby="aws-title"
-          className={`${CONTAINER} mt-[var(--space-section)] scroll-mt-24`}
-        >
-          <Reveal>
-            <SectionHead
-              id="aws-title"
-              eyebrow={<T en="Under the hood" hi="अंदर क्या चलता है" />}
-              title={
-                <T en="One night is one Step Functions run." hi="हर रात एक ही वर्कफ़्लो में चलती है।" />
-              }
-              lead={
-                <T
-                  en="Code plans, Step Functions waits, people confirm. Every wait has a timeout and every timeout has a next step."
-                  hi="कोड योजना बनाता है, वर्कफ़्लो इंतज़ार करता है, लोग पुष्टि करते हैं। हर इंतज़ार की समय सीमा है और हर समय सीमा के बाद अगला कदम।"
-                />
-              }
-            />
-          </Reveal>
-          <div className="mt-12">
-            <ServicesGrid />
-          </div>
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-            <p className="font-mono text-[12px] leading-4 text-text-3">
-              ap-south-1 · AWS CDK · cdk-nag clean · steps run as Step Functions activities
-            </p>
-            <a
-              href={REPO}
-              className="group type-label inline-flex items-center gap-1.5 rounded-control text-brand hover:text-brand-hover"
-            >
-              <T fixed en="Read the state machine" hi="स्टेट मशीन पढ़ें" />
-              <Arrow />
-            </a>
           </div>
         </section>
 

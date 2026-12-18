@@ -8,7 +8,6 @@ export interface Service {
   short: string;
   colour: string;
   role: Words;
-  proof: string;
 }
 
 export const SERVICES: Service[] = [
@@ -17,79 +16,56 @@ export const SERVICES: Service[] = [
     name: "AWS Step Functions",
     short: "Step Functions",
     colour: "#E7157B",
-    role: {
-      en: "One night is one run. Every wait has a timeout.",
-      hi: "हर रात एक रन है। हर इंतज़ार की समय सीमा है।",
-    },
-    proof: "Standard · Map over vans and stops · activities",
+    role: { en: "Runs each night, step by step", hi: "हर रात को कदम दर कदम चलाता है" },
   },
   {
     id: "location",
     name: "Amazon Location",
     short: "Location",
     colour: "#DD344C",
-    role: { en: "Nearest free bed by drive time.", hi: "गाड़ी के समय से सबसे पास का खाली बिस्तर।" },
-    proof: "Route calculator · ap-south-1",
+    role: { en: "Finds the nearest free bed", hi: "सबसे पास का खाली बिस्तर ढूँढता है" },
   },
   {
     id: "bedrock",
     name: "Amazon Bedrock",
     short: "Bedrock",
     colour: "#01A88D",
-    role: {
-      en: "Writes the Hindi briefing. Code checks every number.",
-      hi: "हिंदी ब्रीफ़िंग लिखता है। कोड हर संख्या जाँचता है।",
-    },
-    proof: "Nova Micro · Guardrail on",
+    role: { en: "Writes the crew briefing", hi: "क्रू की ब्रीफ़िंग लिखता है" },
   },
   {
     id: "polly",
     name: "Amazon Polly",
     short: "Polly",
     colour: "#01A88D",
-    role: { en: "Reads the briefing aloud in Hindi.", hi: "ब्रीफ़िंग हिंदी में पढ़कर सुनाता है।" },
-    proof: "Kajal · neural",
+    role: { en: "Reads the briefing aloud", hi: "ब्रीफ़िंग पढ़कर सुनाता है" },
   },
   {
     id: "dynamodb",
     name: "Amazon DynamoDB",
     short: "DynamoDB",
     colour: "#C925D1",
-    role: {
-      en: "Reports delete themselves after 48 hours.",
-      hi: "सूचनाएँ 48 घंटे बाद अपने आप मिट जाती हैं।",
-    },
-    proof: "TTL 48 h",
+    role: { en: "Holds reports for 48 hours", hi: "सूचनाएँ 48 घंटे रखता है" },
   },
   {
     id: "s3",
     name: "Amazon S3",
     short: "S3",
     colour: "#7AA116",
-    role: {
-      en: "Keeps the harvested shelters and every saved night.",
-      hi: "हार्वेस्ट किए आश्रय और हर सेव की गई रात रखता है।",
-    },
-    proof: "Harvest · replays",
+    role: { en: "Stores shelters and replays", hi: "आश्रय और रीप्ले सहेजता है" },
   },
   {
     id: "cloudwatch",
     name: "Amazon CloudWatch",
     short: "CloudWatch",
     colour: "#E7157B",
-    role: { en: "Alarms when a night run fails.", hi: "रात का रन फ़ेल होने पर अलार्म।" },
-    proof: "Dashboard · alarms",
+    role: { en: "Watches every night run", hi: "हर रात के रन पर नज़र रखता है" },
   },
   {
     id: "sns",
     name: "Amazon SNS",
     short: "SNS",
     colour: "#E7157B",
-    role: {
-      en: "Emails the officer when nobody answers.",
-      hi: "कोई जवाब न दे तो अफ़सर को ईमेल करता है।",
-    },
-    proof: "Escalation email",
+    role: { en: "Alerts the officer", hi: "अधिकारी को सूचना भेजता है" },
   },
 ];
 

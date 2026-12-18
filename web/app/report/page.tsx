@@ -87,7 +87,7 @@ export default function ReportPage() {
   return (
     <>
       <SiteHeader />
-      <main className={CONTAINER}>
+      <main>
         <PageHead
           eyebrow={<T en="Passerby" hi="राहगीर" />}
           title={<T en="Report someone outside" hi="बाहर सो रहे व्यक्ति की सूचना दें" />}
@@ -98,170 +98,176 @@ export default function ReportPage() {
             />
           }
         />
-        <div className="mt-10 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-6 max-lg:grid-cols-1">
-          <div className="min-w-0">
-            {status === "sent" ? (
-              <section className="flex flex-col gap-4" data-testid="report-sent" aria-live="polite">
-                <p className="card p-5">
-                  <T
-                    en="Sent. Tonight's crew sees it once the night plan is approved."
-                    hi="भेज दिया। रात की योजना मंज़ूर होते ही आज की क्रू इसे देखेगी।"
-                  />
-                </p>
-                <Link
-                  href="/tonight"
-                  className="type-body-sm self-start rounded-control font-[500] text-brand hover:underline"
+        <div className={CONTAINER}>
+          <div className="mt-12 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-6 max-lg:grid-cols-1">
+            <div className="min-w-0">
+              {status === "sent" ? (
+                <section
+                  className="flex flex-col gap-4"
+                  data-testid="report-sent"
+                  aria-live="polite"
                 >
-                  <T en="Back to tonight" hi="आज रात पर वापस" />
-                </Link>
-              </section>
-            ) : (
-              <form
-                className="card flex flex-col gap-6 p-6 max-sm:p-4"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void send();
-                }}
-              >
-                <div className="flex flex-col gap-2">
-                  <p className="type-body-sm text-text-2">
+                  <p className="card p-5">
                     <T
-                      en="Move the map until the pin sits where the person is."
-                      hi="नक्शा तब तक खिसकाइए जब तक पिन उस व्यक्ति की जगह पर न आ जाए।"
+                      en="Sent. Tonight's crew sees it once the night plan is approved."
+                      hi="भेज दिया। रात की योजना मंज़ूर होते ही आज की क्रू इसे देखेगी।"
                     />
                   </p>
-                  {mapStatus === "error" ? (
-                    <ErrorState>
+                  <Link
+                    href="/tonight"
+                    className="type-body-sm self-start rounded-control font-[500] text-brand hover:underline"
+                  >
+                    <T en="Back to tonight" hi="आज रात पर वापस" />
+                  </Link>
+                </section>
+              ) : (
+                <form
+                  className="card flex flex-col gap-6 p-6 max-sm:p-4"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void send();
+                  }}
+                >
+                  <div className="flex flex-col gap-2">
+                    <p className="type-body-sm text-text-2">
                       <T
-                        en="The map did not load. A report needs the spot on the map, so try again in a minute."
-                        hi="नक्शा लोड नहीं हुआ। सूचना के लिए नक्शे पर जगह चाहिए, इसलिए एक मिनट बाद फिर कोशिश करें।"
-                      />
-                    </ErrorState>
-                  ) : (
-                    <ReportMap
-                      start={KASHMERE_GATE}
-                      onMove={setCentre}
-                      onStatus={setMapStatus}
-                      flyTo={flyTo}
-                    />
-                  )}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={useMyLocation}
-                      className="type-body-sm inline-flex min-h-11 items-center gap-2 rounded-control text-text-2 hover:text-text"
-                    >
-                      <Icon name="locate" size={20} />
-                      <T en="Use my location" hi="मेरी जगह लें" />
-                    </button>
-                    <span className="type-body-sm text-text-2" data-testid="pin-rounded">
-                      <T en="Shown to the public as" hi="सबको ऐसे दिखेगा:" />{" "}
-                      <span className="font-mono">
-                        {centre.lat.toFixed(2)}, {centre.lng.toFixed(2)}
-                      </span>
-                    </span>
-                  </div>
-                  {locError && (
-                    <p role="alert" className="type-body-sm text-text-2">
-                      <T
-                        en="Location was not shared. Move the map by hand instead."
-                        hi="जगह साझा नहीं हुई। नक्शा हाथ से खिसकाइए।"
+                        en="Move the map until the pin sits where the person is."
+                        hi="नक्शा तब तक खिसकाइए जब तक पिन उस व्यक्ति की जगह पर न आ जाए।"
                       />
                     </p>
-                  )}
-                </div>
-
-                <fieldset className="flex flex-col gap-2">
-                  <legend className="type-heading pb-2">
-                    <T en="People" hi="लोग" />
-                  </legend>
-                  <div className="flex items-center gap-4">
-                    <SecondaryButton
-                      type="button"
-                      aria-label={lang === "hi" ? "एक व्यक्ति कम" : "One fewer person"}
-                      onClick={() => setPeople((p) => Math.max(1, p - 1))}
-                      disabled={people <= 1}
-                      className="w-11 px-0"
-                    >
-                      <Icon name="minus" size={20} />
-                    </SecondaryButton>
-                    <output
-                      className="num-lg min-w-12 text-center"
-                      aria-live="polite"
-                      data-testid="people"
-                    >
-                      {people}
-                    </output>
-                    <SecondaryButton
-                      type="button"
-                      aria-label={lang === "hi" ? "एक व्यक्ति और" : "One more person"}
-                      onClick={() => setPeople((p) => Math.min(10, p + 1))}
-                      disabled={people >= 10}
-                      className="w-11 px-0"
-                    >
-                      <Icon name="plus" size={20} />
-                    </SecondaryButton>
-                  </div>
-                </fieldset>
-
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="landmark" className="type-heading">
-                    <T en="Landmark" hi="निशानी" />
-                  </label>
-                  <input
-                    id="landmark"
-                    name="landmark"
-                    type="text"
-                    maxLength={NOTE_MAX}
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder={
-                      lang === "hi"
-                        ? "गेट 2 के पास फ़्लाईओवर के खंभे के नीचे"
-                        : "under the flyover pillar near gate 2"
-                    }
-                    aria-describedby="landmark-help"
-                    className="type-body min-h-12 rounded-control border border-line-strong bg-surface px-3.5 text-text placeholder:text-text-2"
-                  />
-                  <p id="landmark-help" className="type-body-sm flex justify-between text-text-2">
-                    <span>
-                      <T en="Where to look. No names." hi="कहाँ देखना है। कोई नाम नहीं।" />
-                    </span>
-                    <span className="font-mono">
-                      {note.length}/{NOTE_MAX}
-                    </span>
-                  </p>
-                </div>
-
-                {error && (
-                  <ErrorState>
-                    <W w={error} />
-                  </ErrorState>
-                )}
-
-                <div className="flex flex-col gap-3">
-                  <PrimaryButton
-                    type="submit"
-                    disabled={status === "sending" || mapStatus !== "ready"}
-                    className="self-start"
-                  >
-                    {status === "sending" ? (
-                      <T en="Sending" hi="भेज रहे हैं" />
+                    {mapStatus === "error" ? (
+                      <ErrorState>
+                        <T
+                          en="The map did not load. A report needs the spot on the map, so try again in a minute."
+                          hi="नक्शा लोड नहीं हुआ। सूचना के लिए नक्शे पर जगह चाहिए, इसलिए एक मिनट बाद फिर कोशिश करें।"
+                        />
+                      </ErrorState>
                     ) : (
-                      <T en="Send report" hi="सूचना भेजें" />
+                      <ReportMap
+                        start={KASHMERE_GATE}
+                        onMove={setCentre}
+                        onStatus={setMapStatus}
+                        flyTo={flyTo}
+                      />
                     )}
-                  </PrimaryButton>
-                  <p className="type-body-sm text-text-2">
-                    <T
-                      en="Only the crew sent to this spot sees the exact pin. It is deleted after 48 hours."
-                      hi="सही पिन सिर्फ़ इस जगह भेजी गई क्रू देखती है। 48 घंटे बाद यह मिट जाता है।"
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={useMyLocation}
+                        className="type-body-sm inline-flex min-h-11 items-center gap-2 rounded-control text-text-2 hover:text-text"
+                      >
+                        <Icon name="locate" size={20} />
+                        <T en="Use my location" hi="मेरी जगह लें" />
+                      </button>
+                      <span className="type-body-sm text-text-2" data-testid="pin-rounded">
+                        <T en="Shown to the public as" hi="सबको ऐसे दिखेगा:" />{" "}
+                        <span className="font-mono">
+                          {centre.lat.toFixed(2)}, {centre.lng.toFixed(2)}
+                        </span>
+                      </span>
+                    </div>
+                    {locError && (
+                      <p role="alert" className="type-body-sm text-text-2">
+                        <T
+                          en="Location was not shared. Move the map by hand instead."
+                          hi="जगह साझा नहीं हुई। नक्शा हाथ से खिसकाइए।"
+                        />
+                      </p>
+                    )}
+                  </div>
+
+                  <fieldset className="flex flex-col gap-2">
+                    <legend className="type-heading pb-2">
+                      <T en="People" hi="लोग" />
+                    </legend>
+                    <div className="flex items-center gap-4">
+                      <SecondaryButton
+                        type="button"
+                        aria-label={lang === "hi" ? "एक व्यक्ति कम" : "One fewer person"}
+                        onClick={() => setPeople((p) => Math.max(1, p - 1))}
+                        disabled={people <= 1}
+                        className="w-11 px-0"
+                      >
+                        <Icon name="minus" size={20} />
+                      </SecondaryButton>
+                      <output
+                        className="num-lg min-w-12 text-center"
+                        aria-live="polite"
+                        data-testid="people"
+                      >
+                        {people}
+                      </output>
+                      <SecondaryButton
+                        type="button"
+                        aria-label={lang === "hi" ? "एक व्यक्ति और" : "One more person"}
+                        onClick={() => setPeople((p) => Math.min(10, p + 1))}
+                        disabled={people >= 10}
+                        className="w-11 px-0"
+                      >
+                        <Icon name="plus" size={20} />
+                      </SecondaryButton>
+                    </div>
+                  </fieldset>
+
+                  <div className="flex flex-col gap-2">
+                    <label htmlFor="landmark" className="type-heading">
+                      <T en="Landmark" hi="निशानी" />
+                    </label>
+                    <input
+                      id="landmark"
+                      name="landmark"
+                      type="text"
+                      maxLength={NOTE_MAX}
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      placeholder={
+                        lang === "hi"
+                          ? "गेट 2 के पास फ़्लाईओवर के खंभे के नीचे"
+                          : "under the flyover pillar near gate 2"
+                      }
+                      aria-describedby="landmark-help"
+                      className="type-body min-h-12 rounded-control border border-line-strong bg-surface px-3.5 text-text placeholder:text-text-2"
                     />
-                  </p>
-                </div>
-              </form>
-            )}
+                    <p id="landmark-help" className="type-body-sm flex justify-between text-text-2">
+                      <span>
+                        <T en="Where to look. No names." hi="कहाँ देखना है। कोई नाम नहीं।" />
+                      </span>
+                      <span className="font-mono">
+                        {note.length}/{NOTE_MAX}
+                      </span>
+                    </p>
+                  </div>
+
+                  {error && (
+                    <ErrorState>
+                      <W w={error} />
+                    </ErrorState>
+                  )}
+
+                  <div className="flex flex-col gap-3">
+                    <PrimaryButton
+                      type="submit"
+                      disabled={status === "sending" || mapStatus !== "ready"}
+                      className="self-start"
+                    >
+                      {status === "sending" ? (
+                        <T en="Sending" hi="भेज रहे हैं" />
+                      ) : (
+                        <T en="Send report" hi="सूचना भेजें" />
+                      )}
+                    </PrimaryButton>
+                    <p className="type-body-sm text-text-2">
+                      <T
+                        en="Only the crew sent to this spot sees the exact pin. It is deleted after 48 hours."
+                        hi="सही पिन सिर्फ़ इस जगह भेजी गई क्रू देखती है। 48 घंटे बाद यह मिट जाता है।"
+                      />
+                    </p>
+                  </div>
+                </form>
+              )}
+            </div>
+            <ReportNotes />
           </div>
-          <ReportNotes />
         </div>
       </main>
       <SiteFooter />

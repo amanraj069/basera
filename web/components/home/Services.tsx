@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { W } from "../T";
-import { SERVICES, serviceById, type Service } from "./service-data";
+import { serviceById, type Service } from "./service-data";
 
 const tint = (s: Service) => ({ ["--svc" as string]: s.colour }) as CSSProperties;
 
@@ -43,59 +43,57 @@ export function ServiceChips({ ids }: { ids: string[] }) {
   );
 }
 
-// The AWS grid on the home page. Each card lights up in its service's colour.
-export function ServicesGrid() {
+// One service: its logo, its name and what it does here. A soft surface
+// with no hard edge, lit in the service's colour when hovered.
+function ServiceCard({ s, i }: { s: Service; i: number }) {
   const still = useReducedMotion();
   return (
-    <ul className="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:gap-3">
-      {SERVICES.map((s, i) => (
-        <motion.li
-          key={s.id}
-          initial={still ? false : { opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{
-            duration: 0.5,
-            delay: (i % 4) * 0.06 + Math.floor(i / 4) * 0.1,
-            ease: [0.22, 1, 0.36, 1],
-          }}
-          style={tint(s)}
-          className="group card relative flex flex-col gap-4 overflow-hidden p-6 max-sm:gap-3 max-sm:p-4 transition-[border-color,box-shadow] duration-200 ease-basera hover:border-[color-mix(in_srgb,var(--svc)_40%,transparent)] hover:shadow-[var(--highlight),0_16px_40px_-20px_color-mix(in_srgb,var(--svc)_45%,transparent)]"
-        >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full bg-[var(--svc)] opacity-0 blur-[48px] transition-opacity duration-300 group-hover:opacity-[0.14]"
-          />
-          <ServiceLogo s={s} />
-          <span className="flex flex-col gap-1">
-            <span className="type-heading">{s.name}</span>
-            <span className="type-body-sm text-text-2">
-              <W w={s.role} />
-            </span>
-          </span>
-          <span className="mt-auto font-mono text-[11px] leading-[14px] text-text-3">
-            {s.proof}
-          </span>
-        </motion.li>
-      ))}
-    </ul>
+    <motion.li
+      initial={still ? false : { opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{
+        duration: 0.5,
+        delay: (i % 4) * 0.06 + Math.floor(i / 4) * 0.12,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      style={tint(s)}
+      className="group relative flex min-w-0 items-center gap-3.5 overflow-hidden rounded-panel bg-surface px-4 py-3.5 shadow-[0_0_0_1px_color-mix(in_srgb,var(--line)_70%,transparent),0_1px_2px_rgba(13,19,24,0.04)] transition-shadow duration-200 ease-basera hover:shadow-[0_0_0_1px_color-mix(in_srgb,var(--svc)_40%,transparent),0_12px_32px_-16px_color-mix(in_srgb,var(--svc)_50%,transparent)]"
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-10 -left-10 size-28 rounded-full bg-[var(--svc)] opacity-0 blur-[40px] transition-opacity duration-300 group-hover:opacity-[0.14]"
+      />
+      <ServiceLogo s={s} />
+      <span className="flex min-w-0 flex-col">
+        <span className="type-label">{s.name}</span>
+        <span className="type-body-sm text-text-2">
+          <W w={s.role} />
+        </span>
+      </span>
+    </motion.li>
   );
 }
 
-// A quiet row of the services under the product. Each logo takes its colour
-// when hovered, and its name brightens.
-export function LogoStrip() {
+// Every AWS service the night runs on, all eight in view: two rows of four
+// on a wide screen, then two columns, then one on a phone.
+// The order keeps services of the same colour apart, in four columns and in two.
+const GRID_ORDER = [
+  "step-functions",
+  "bedrock",
+  "s3",
+  "cloudwatch",
+  "polly",
+  "location",
+  "sns",
+  "dynamodb",
+];
+
+export function ServiceGrid() {
   return (
-    <ul className="flex flex-wrap items-center justify-center gap-x-2 gap-y-3">
-      {SERVICES.map((s) => (
-        <li key={s.id} style={tint(s)}>
-          <span className="group flex h-11 items-center gap-2.5 rounded-full border border-transparent px-3.5 transition-[border-color,background-color] duration-200 ease-basera hover:border-[color-mix(in_srgb,var(--svc)_35%,transparent)] hover:bg-[color-mix(in_srgb,var(--svc)_7%,transparent)]">
-            <ServiceLogo s={s} size={20} />
-            <span className="type-body-sm text-text-2 transition-colors duration-200 group-hover:text-text">
-              {s.short}
-            </span>
-          </span>
-        </li>
+    <ul className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-sm:grid-cols-1">
+      {GRID_ORDER.map(serviceById).map((s, i) => (
+        <ServiceCard key={s.id} s={s} i={i} />
       ))}
     </ul>
   );

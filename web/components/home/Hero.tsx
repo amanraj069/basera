@@ -20,7 +20,6 @@ import { T } from "../T";
 import { StarField } from "./Space";
 import { ReplayCard } from "./ReplayCard";
 import { ShelterMap } from "./ShelterMap";
-import { LogoStrip } from "./Services";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -33,7 +32,7 @@ function Headline() {
   return (
     <h1
       id="hero-title"
-      className="type-hero mx-auto max-w-[15ch] text-[clamp(44px,6.4vw,84px)] text-on-frame"
+      className="type-hero mx-auto max-w-[15ch] text-[clamp(40px,min(6vw,8.4svh),80px)] text-on-frame"
     >
       <span className="t-fixed w-full">
         {(["en", "hi"] as const).map((l) => (
@@ -151,9 +150,9 @@ function TiltIn({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const still = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start 30%"] });
-  const rotateX = useTransform(scrollYProgress, [0, 1], [18, 0]);
-  const scale = useTransform(scrollYProgress, [0, 1], [0.92, 1]);
-  const y = useTransform(scrollYProgress, [0, 1], [48, 0]);
+  const rotateX = useTransform(scrollYProgress, [0, 1], [16, 0]);
+  const scale = useTransform(scrollYProgress, [0, 1], [0.94, 1]);
+  const y = useTransform(scrollYProgress, [0, 1], [16, 0]);
   if (still) return <div ref={ref}>{children}</div>;
   return (
     <div ref={ref} className="[perspective:1800px]">
@@ -168,11 +167,11 @@ export function Hero() {
   return (
     <>
       <NightSky>
-        <div className="mx-auto flex max-w-[1000px] flex-col items-center px-6 pt-20 pb-[280px] text-center max-sm:px-4 max-sm:pt-14 max-sm:pb-[200px]">
+        <div className="mx-auto flex max-w-[1000px] flex-col items-center px-6 pt-[clamp(40px,7svh,80px)] pb-[216px] text-center max-sm:px-4 max-sm:pt-10 max-sm:pb-[160px]">
           <Rise i={-3}>
             <Link
               href="/#how"
-              className="group type-body-sm mb-9 inline-flex items-center gap-2 rounded-full border border-frame-line bg-white/[0.04] py-1 pr-3 pl-1 text-on-frame-2 transition-colors duration-200 hover:border-white/25 hover:text-on-frame"
+              className="group type-body-sm mb-[clamp(20px,3.6svh,36px)] inline-flex items-center gap-2 rounded-full border border-frame-line bg-white/[0.04] py-1 pr-3 pl-1 text-on-frame-2 transition-colors duration-200 hover:border-white/25 hover:text-on-frame"
             >
               <span className="rounded-full bg-[rgba(140,192,224,0.16)] px-2 py-0.5 font-[500] text-[#bfe0f5]">
                 22:00 <T en="to" hi="से" /> 04:00
@@ -183,14 +182,14 @@ export function Hero() {
           </Rise>
           <Headline />
           <Rise i={0}>
-            <p className="type-lead mx-auto mt-7 max-w-[34em] text-on-frame-2">
+            <p className="type-lead mx-auto mt-[clamp(16px,2.6svh,28px)] max-w-[36em] text-on-frame-2">
               <T
                 en="A passerby shares where someone sleeps. Basera sends the nearest van to the nearest free bed, and counts them sheltered only when the caretaker confirms."
                 hi="कोई राहगीर बताता है कि कोई कहाँ सो रहा है। बसेरा सबसे पास की वैन को सबसे पास के खाली बिस्तर तक भेजता है, और आश्रय में तभी गिनता है जब देखभालकर्ता पुष्टि करे।"
               />
             </p>
           </Rise>
-          <Rise i={1} className="mt-9 flex flex-wrap justify-center gap-3">
+          <Rise i={1} className="mt-[clamp(20px,3.6svh,36px)] flex flex-wrap justify-center gap-3">
             <Link
               href="/report"
               className={`${buttonClass("frame-primary", "lg")} hover:shadow-[0_0_0_4px_rgba(191,224,245,0.16),0_10px_30px_-8px_rgba(140,192,224,0.5)]`}
@@ -202,16 +201,16 @@ export function Hero() {
               <T en="Watch a night replay" hi="एक रात का रीप्ले देखें" />
             </Link>
           </Rise>
-          <Rise i={2} className="mt-10 flex justify-center">
+          <Rise i={2} className="mt-[clamp(20px,3.6svh,36px)] flex justify-center">
             <RoleLinks center />
           </Rise>
         </div>
       </NightSky>
 
       {/* The latest saved night, rising out of the hero. */}
-      <div className={`${CONTAINER} relative z-10 -mt-[200px] max-sm:-mt-[140px]`}>
+      <div className={`${CONTAINER} relative z-10 -mt-[200px] max-sm:-mt-[150px]`}>
         <TiltIn>
-          <div className="card overflow-hidden shadow-[var(--highlight),0_50px_100px_-40px_rgba(4,8,11,0.6)]">
+          <div className="card overflow-hidden rounded-window shadow-[var(--highlight),0_50px_100px_-40px_rgba(4,8,11,0.6)]">
             <div className="flex h-11 items-center gap-2.5 border-b border-line bg-panel px-4">
               <span className="flex gap-1.5" aria-hidden="true">
                 <span className="size-2.5 rounded-full bg-line-strong" />
@@ -255,12 +254,6 @@ export function Hero() {
             </div>
           </div>
         </TiltIn>
-        <div className="mt-16 flex flex-col items-center gap-6">
-          <p className="type-body-sm text-text-3">
-            <T en="Runs on AWS, in ap-south-1" hi="AWS पर चलता है, ap-south-1 में" />
-          </p>
-          <LogoStrip />
-        </div>
       </div>
     </>
   );

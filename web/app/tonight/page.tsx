@@ -24,7 +24,7 @@ export default function TonightPage() {
   return (
     <>
       <SiteHeader />
-      <main className={CONTAINER}>
+      <main>
         <PageHead
           eyebrow={<T en="Near Kashmere Gate" hi="कश्मीरी गेट के पास" />}
           title={<T en="Free beds tonight" hi="आज रात के खाली बिस्तर" />}
@@ -35,24 +35,26 @@ export default function TonightPage() {
             />
           }
         />
-        <div className="mt-10 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-6 max-lg:grid-cols-1">
-          <div className="flex min-w-0 flex-col gap-6">
-            {error && !data ? (
-              <ErrorState>
-                <T
-                  en="Tonight's numbers did not load. Basera tries again every 5 seconds. You can still report someone outside."
-                  hi="आज रात की संख्याएँ लोड नहीं हुईं। बसेरा हर 5 सेकंड में फिर कोशिश करता है। आप फिर भी बाहर सो रहे व्यक्ति की सूचना दे सकते हैं।"
-                />
-              </ErrorState>
-            ) : !data ? (
-              <Loading />
-            ) : (
-              <Full data={data} />
-            )}
+        <div className={CONTAINER}>
+          <div className="mt-12 grid grid-cols-[minmax(0,1fr)_380px] items-start gap-6 max-lg:grid-cols-1">
+            <div className="flex min-w-0 flex-col gap-6">
+              {error && !data ? (
+                <ErrorState>
+                  <T
+                    en="Tonight's numbers did not load. Basera tries again every 5 seconds. You can still report someone outside."
+                    hi="आज रात की संख्याएँ लोड नहीं हुईं। बसेरा हर 5 सेकंड में फिर कोशिश करता है। आप फिर भी बाहर सो रहे व्यक्ति की सूचना दे सकते हैं।"
+                  />
+                </ErrorState>
+              ) : !data ? (
+                <Loading />
+              ) : (
+                <Full data={data} />
+              )}
+            </div>
+            <aside className="lg:sticky lg:top-24">
+              <ReportSection data={data} />
+            </aside>
           </div>
-          <aside className="lg:sticky lg:top-24">
-            <ReportSection data={data} />
-          </aside>
         </div>
       </main>
       <SiteFooter />
