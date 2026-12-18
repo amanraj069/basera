@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, IBM_Plex_Sans_Devanagari } from "next/font/google";
 import { langScript } from "@/lib/lang-script";
 import { AnchorCenter } from "@/components/AnchorCenter";
+import { NavProgress } from "@/components/NavProgress";
 import "./globals.css";
 import "./phone.css";
+import "./nav.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 const plexDeva = IBM_Plex_Sans_Devanagari({
@@ -34,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen bg-bg text-text">
         <AnchorCenter />
+        <NavProgress />
         {children}
       </body>
     </html>
