@@ -6,6 +6,7 @@ import { SHELL } from "../Page";
 import { TopBar } from "../TopBar";
 import { T } from "../T";
 import { roleOf } from "./role";
+import { RoleGate } from "../RoleGate";
 import { PANEL } from "../field/Screen";
 
 const SHORT = {
@@ -26,7 +27,7 @@ export function DashPage({
   children: ReactNode;
 }) {
   const role = roleOf(usePathname());
-  return (
+  const page = (
     <>
       <TopBar role={role ? <T fixed en={SHORT[role].en} hi={SHORT[role].hi} /> : undefined} />
       <main
@@ -40,6 +41,9 @@ export function DashPage({
       </main>
     </>
   );
+  // Opened in a fresh tab or from another role, the page signs in with the
+  // ready made account for its role first, like the live screens do.
+  return role ? <RoleGate role={role}>{() => page}</RoleGate> : page;
 }
 
 // A row of headline numbers. Each carries its data tag for screen readers.

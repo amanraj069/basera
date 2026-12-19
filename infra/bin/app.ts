@@ -20,7 +20,11 @@ new DataStack(app, "BaseraData", { env });
 const auth = new AuthStack(app, "BaseraAuth", { env });
 new ApiStack(app, "BaseraApi", { env, userPool: auth.userPool, webClient: auth.webClient });
 new WebStack(app, "BaseraWeb", { env });
-new MapsStack(app, "BaseraMaps", { env, referers: ["http://localhost:3000/*"] });
+// The map key only works from these pages. WEB_ORIGIN is the hosted site,
+// set in .env once the distribution exists.
+const referers = new Set(["http://localhost:3000/*"]);
+if (process.env.WEB_ORIGIN) referers.add(`${process.env.WEB_ORIGIN.replace(/\/+$/, "")}/*`);
+new MapsStack(app, "BaseraMaps", { env, referers: [...referers] });
 new WorkflowStack(app, "BaseraWorkflow", { env, alertEmail: process.env.ALERT_EMAIL });
 new OpsStack(app, "BaseraOps", { env });
 

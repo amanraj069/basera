@@ -17,7 +17,7 @@ export function AskCard() {
   });
   const [draft, setDraft] = useState<Partial<Record<Item, number>>>({});
   const [busy, setBusy] = useState<Item | null>(null);
-  const [note, setNote] = useState<"moved" | "failed" | null>(null);
+  const [note, setNote] = useState<"saved" | "moved" | "failed" | null>(null);
   useEffect(() => {
     if (!note) return;
     const id = setTimeout(() => setNote(null), 6000);
@@ -31,7 +31,7 @@ export function AskCard() {
       const out = await postAuthed<AskView>("/blankets/ask", { item, asked });
       await mutate(out, { revalidate: false });
       setDraft((d) => ({ ...d, [item]: undefined }));
-      if ((out.moved ?? 0) > 0) setNote("moved");
+      setNote((out.moved ?? 0) > 0 ? "moved" : "saved");
     } catch {
       setNote("failed");
     } finally {
@@ -132,6 +132,8 @@ export function AskCard() {
               en="Saved. A bundle that was on the way has been sent to another shelter."
               hi="सेव हुआ। जो बंडल रास्ते में था, वह दूसरे रैन बसेरे भेज दिया गया।"
             />
+          ) : note === "saved" ? (
+            <T en="Saved. Volunteers see this now." hi="सेव हुआ। स्वयंसेवक अब इसे देख रहे हैं।" />
           ) : (
             <T
               en="That did not save. Check your connection and try again."

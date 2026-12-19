@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Map as MapLibre, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { ShelterMarker, Stop } from "@/lib/night";
@@ -42,6 +42,8 @@ export function MapPanel({
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
   const markers = useRef<Marker[]>([]);
+  // No map key, or the map style did not load. Say so, never a blank box.
+  const [failed, setFailed] = useState(!KEY);
 
   useEffect(() => {
     if (!box.current || map.current || !KEY) return;
@@ -54,6 +56,10 @@ export function MapPanel({
     });
     m.addControl(new NavigationControl({ showCompass: false }), "top-right");
     m.on("idle", () => box.current?.setAttribute("data-idle", "true"));
+    m.on("error", () => {
+      if (!m.loaded()) setFailed(true);
+    });
+    m.on("load", () => setFailed(false));
     map.current = m;
     return () => {
       m.remove();
@@ -109,6 +115,18 @@ export function MapPanel({
       data-testid="map-panel"
     >
       <div ref={box} className="h-full w-full" />
+      {failed && (
+        <p
+          role="status"
+          data-testid="map-failed"
+          className="type-body-sm absolute inset-0 z-10 grid place-items-center bg-surface-sunken px-6 text-center text-text-2"
+        >
+          <T
+            en="The map did not load. Every stop is still in the list."
+            hi="नक्शा लोड नहीं हुआ। हर स्टॉप सूची में अब भी है।"
+          />
+        </p>
+      )}
       <p className="type-body-sm absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-control bg-surface px-2.5 py-1.5 text-text-2 shadow-md">
         <T en="Squares are free beds, circles are people" hi="चौकोर खाली बिस्तर हैं, गोले लोग हैं" />
         <DataTag

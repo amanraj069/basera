@@ -113,7 +113,7 @@ export function RoleLinks({ center = false }: { center?: boolean }) {
             type="button"
             disabled={busy !== null}
             onClick={() => void open(r.user, r.to)}
-            className="group type-body-sm inline-flex h-9 items-center gap-2 rounded-full border border-frame-line bg-white/[0.03] pr-3.5 pl-3 text-on-frame transition-[background-color,border-color,transform] max-sm:px-3 duration-150 hover:border-white/25 hover:bg-white/[0.07] active:scale-[0.97] disabled:opacity-50"
+            className="group type-body-sm inline-flex h-9 items-center gap-2 rounded-full border border-frame-line pr-3.5 pl-3 text-on-frame transition-[background-color,border-color,transform] max-sm:px-3 duration-150 hover:border-white/25 hover:bg-white/[0.07] active:scale-[0.97] disabled:opacity-50"
           >
             {busy === r.user ? (
               <Spinner />

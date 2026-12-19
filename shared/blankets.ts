@@ -32,6 +32,8 @@ export interface Bundle {
   dropName?: string;
   dropChanged?: boolean;
   claimedAt?: string;
+  // The night of the ask this bundle was claimed for.
+  claimNight?: string;
   holdUntil?: string;
   deliveredNight?: string;
   deliveredAt?: string;

@@ -13,12 +13,12 @@ import { StepTrail } from "@/components/StepTrail";
 import { StateIcon, StateLabel } from "@/components/StateGlyph";
 import { BigPrimary, CrewDecisions } from "@/components/DecisionButtons";
 import { RefusalReasons } from "@/components/RefusalReasons";
-import { MedicalHandoff } from "@/components/MedicalHandoff";
+import { MedicalHandoff, type MedicalStatus } from "@/components/MedicalHandoff";
 import { DataTag } from "@/components/DataTag";
 import { BriefingCard } from "@/components/BriefingCard";
 import { Countdown } from "@/components/Countdown";
 import { DemoBanner } from "@/components/DemoBanner";
-import { ErrorState, Skeleton } from "@/components/States";
+import { ErrorState, Skeleton, StaleNote } from "@/components/States";
 import { Spinner } from "@/components/Buttons";
 import { Icon } from "@/components/icons/Icon";
 import { Scene } from "@/components/field/Scenes";
@@ -71,7 +71,9 @@ function Crew() {
   const [pending, setPending] = useState<Pending | null>(null);
   const [err, setErr] = useState<Words | null>(null);
   const [reasonsFor, setReasonsFor] = useState<Stop | null>(null);
-  const [medical, setMedical] = useState(false);
+  // The sheet opens at once so Call 112 is never held up by the network.
+  // It says the handoff is logged only after the save went through.
+  const [medical, setMedical] = useState<MedicalStatus | null>(null);
   const [toast, setToast] = useState<{ msg: Words; state: "waiting" | "sheltered" } | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
 
@@ -171,8 +173,10 @@ function Crew() {
           doctor={{
             disabled: busy,
             onClick: () => {
-              setMedical(true);
-              void decide(current.awaitKey!, "medical");
+              setMedical("saving");
+              void decide(current.awaitKey!, "medical").then((ok) =>
+                setMedical((m) => (m ? (ok ? "logged" : "failed") : m)),
+              );
             },
           }}
         />
@@ -393,6 +397,7 @@ function Crew() {
       <main className={`${SHELL} flex min-h-[calc(100dvh-56px)] flex-col gap-6 pt-6 ${room}`}>
         {body}
       </main>
+      <StaleNote show={Boolean(error && data)} />
       <RefusalReasons
         open={reasonsFor !== null}
         busy={busy}
@@ -414,7 +419,7 @@ function Crew() {
           }
         }}
       />
-      <MedicalHandoff open={medical} onClose={() => setMedical(false)} />
+      <MedicalHandoff status={medical} onClose={() => setMedical(null)} />
       <FieldToast
         message={toast ? <W w={toast.msg} /> : null}
         state={toast?.state ?? "waiting"}

@@ -17,7 +17,7 @@ export function LangToggle({ onInk = false }: { onInk?: boolean }) {
     <div
       role="group"
       aria-label="Language"
-      className={`type-label inline-grid h-8 w-[76px] grid-cols-2 rounded-control p-0.5 ${onInk ? "bg-white/[0.06]" : "bg-surface-sunken"}`}
+      className={`type-label inline-grid h-8 w-[76px] grid-cols-2 rounded-control p-0.5 ${onInk ? "bg-on-frame/[0.06]" : "bg-surface-sunken"}`}
       data-testid="lang-toggle"
     >
       {OPTIONS.map((o) => {

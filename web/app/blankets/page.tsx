@@ -9,7 +9,7 @@ import { T } from "@/components/T";
 import { Arrow } from "@/components/Arrow";
 import { PrimaryLink, SecondaryLink } from "@/components/Buttons";
 import { DataTag } from "@/components/DataTag";
-import { ErrorState, Skeleton } from "@/components/States";
+import { ErrorState, Skeleton, StaleNote } from "@/components/States";
 import { CONTAINER } from "@/components/Page";
 import { Icon } from "@/components/icons/Icon";
 import { NeedBar, PANEL, StockBanner } from "@/components/blankets/Parts";
@@ -26,6 +26,7 @@ export default function BlanketsPage() {
     <>
       {simulated && <StockBanner />}
       <SiteHeader />
+      <StaleNote show={Boolean(error && data)} />
       <main>
         {/* Two columns from just under the header. Left: what to do and what
             shelters need. Right: the leaderboard and where to leave a donation. */}
@@ -302,13 +303,8 @@ function HonoursBoard({ data }: { data: Board }) {
               key={c.number}
               className={`medal-row flex items-center gap-3.5 px-5 py-3 max-sm:px-4 ${MEDAL[i] ?? ""}`}
             >
-              {i < 3 ? (
-                <Medal place={(i + 1) as 1 | 2 | 3} className="h-11 w-auto shrink-0" />
-              ) : (
-                <span className="type-label grid w-9 shrink-0 place-items-center text-text-3 tabular-nums">
-                  {i + 1}
-                </span>
-              )}
+              {/* Only the top three are listed, so every row wears a medal. */}
+              <Medal place={(i + 1) as 1 | 2 | 3} className="h-11 w-auto shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="type-body truncate font-[500]">
                   <T

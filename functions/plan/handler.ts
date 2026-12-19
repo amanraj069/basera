@@ -234,9 +234,11 @@ export async function buildPlan(deps: PlanDeps, input: PlanInput) {
       ExpressionAttributeValues: { ":pk": `NIGHT#${night}`, ":r": "REPORT#" },
     }),
   );
-  // Reports already in an earlier plan tonight are not planned again.
+  // Reports already in an earlier plan tonight are not planned again. A
+  // retry of this same run plans its own reports again, so a first try
+  // that stopped half way never leaves a report marked with no stop.
   const reports: ReportIn[] = (reportItems.Items ?? [])
-    .filter((r) => !r.plannedIn)
+    .filter((r) => !r.plannedIn || r.plannedIn === input.runId)
     .map((r) => ({
       id: r.id as string,
       lat: r.exactLat as number,

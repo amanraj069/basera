@@ -12,7 +12,7 @@ const COLOUR: Record<Display, string> = {
   not_started: "var(--text-3)",
 };
 
-// 8px glyphs from DESIGN.md section 6. Colour is never the only signal.
+// 8px glyphs, one per state. Colour is never the only signal.
 export function StateGlyph({ state, size = 8 }: { state: Display; size?: number }) {
   const c = COLOUR[state];
   const common = { width: size, height: size, viewBox: "0 0 8 8", "aria-hidden": true as const };

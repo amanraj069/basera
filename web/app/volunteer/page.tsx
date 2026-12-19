@@ -10,7 +10,7 @@ import { TopBar } from "@/components/TopBar";
 import { RoleGate } from "@/components/RoleGate";
 import { T, W } from "@/components/T";
 import { Button, Spinner } from "@/components/Buttons";
-import { ErrorState, Skeleton } from "@/components/States";
+import { ErrorState, Skeleton, StaleNote } from "@/components/States";
 import { SHELL } from "@/components/Page";
 import { BigCountdown, FieldToast } from "@/components/field/Screen";
 import { WarmGift } from "@/components/home/WarmGift";
@@ -241,6 +241,7 @@ function Volunteer() {
           {body}
         </div>
       </main>
+      <StaleNote show={Boolean(error && data)} />
       <FieldToast
         message={toast ? <W w={toast} /> : null}
         state={good ? "sheltered" : "waiting"}

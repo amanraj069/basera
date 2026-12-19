@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTag } from "@/components/DataTag";
 import type { ReactNode } from "react";
 import { CONTAINER } from "@/components/Page";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -118,8 +119,15 @@ export default function AboutPage() {
               </h2>
               <p className="type-body mt-2 max-w-[38em] text-text-2">
                 <T
-                  en="Delhi has 382 night shelters and more than 20,000 beds, yet people still sleep outside on the coldest nights. The beds exist. What is missing is a fast, honest way to get one person to one free bed before the cold does."
-                  hi="दिल्ली में 382 रैन बसेरे और 20,000 से ज़्यादा बिस्तर हैं, फिर भी सबसे ठंडी रातों में लोग बाहर सोते हैं। बिस्तर मौजूद हैं। कमी है एक तेज़ और सच्चे तरीके की, जो ठंड से पहले एक इंसान को एक खाली बिस्तर तक पहुँचाए।"
+                  en="Delhi has 382 night shelters and 20,940 beds, yet people still sleep outside on the coldest nights. The beds exist. What is missing is a fast, honest way to get one person to one free bed before the cold does."
+                  hi="दिल्ली में 382 रैन बसेरे और 20,940 बिस्तर हैं, फिर भी सबसे ठंडी रातों में लोग बाहर सोते हैं। बिस्तर मौजूद हैं। कमी है एक तेज़ और सच्चे तरीके की, जो ठंड से पहले एक इंसान को एक खाली बिस्तर तक पहुँचाए।"
+                />
+                <DataTag
+                  tag="REAL"
+                  source={{
+                    en: "Counted from the public shelter board pages saved on 17 December 2026.",
+                    hi: "17 दिसंबर 2026 को सहेजे गए सार्वजनिक रैन बसेरा बोर्ड के पन्नों से गिना गया।",
+                  }}
                 />
               </p>
             </div>

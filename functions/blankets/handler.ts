@@ -135,10 +135,11 @@ export async function board(deps: Deps, night: string, stock = true) {
     night,
     // Who carried the most, and where the most was given. No real names.
     honours: {
-      carriers: board.carriers.slice(0, 10).map((c) => ({
-        // The account id stays on the server. A ready made account shows
-        // its made up demo name, anyone else only a number.
-        number: Number(c.id.replace(/\D/g, "")) || 0,
+      carriers: board.carriers.slice(0, 10).map((c, i) => ({
+        // The account id stays on the server and cannot be rebuilt from
+        // this. A ready made account shows its made up demo name, anyone
+        // else only their place on the board.
+        number: i + 1,
         name: DEMO_VOLUNTEER_NAMES[c.id] ?? null,
         bundles: c.bundles,
         items: c.items,

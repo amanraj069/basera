@@ -245,7 +245,8 @@ export function History({ lens }: { lens: Lens }) {
           ? (a.r.savedAt ?? a.r.night).localeCompare(b.r.savedAt ?? b.r.night)
           : (b.r.savedAt ?? b.r.night).localeCompare(a.r.savedAt ?? a.r.night),
     );
-  const tag = nights.every((r) => r.tag === "SIMULATED") ? "SIMULATED" : "REAL";
+  // One simulated night in the sum makes the whole total simulated.
+  const tag = nights.some((r) => r.tag === "SIMULATED") ? "SIMULATED" : "REAL";
   return (
     <div className="flex flex-col gap-4" data-testid="history">
       <StatRow

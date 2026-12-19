@@ -92,20 +92,10 @@ const STATUS: Record<BundleStatus, Words> = {
   DELIVERED: { en: "Delivered", hi: "पहुँच गया" },
   MISSING: { en: "Not found", hi: "नहीं मिला" },
 };
-const DOT: Record<BundleStatus, string> = {
-  AVAILABLE: "bg-text-3",
-  CLAIMED: "bg-waiting",
-  PICKED_UP: "bg-waiting",
-  RETURNING: "bg-refused",
-  DELIVERED: "bg-sheltered",
-  MISSING: "bg-escalated",
-};
-
-// A bundle's state as words with a dot. Colour is never the only signal.
+// A bundle's state in words.
 export function StatusWord({ status }: { status: BundleStatus }) {
   return (
     <span className="type-caption inline-flex items-center gap-1.5 whitespace-nowrap text-text-2">
-      <span className={`size-1.5 rounded-full ${DOT[status]}`} aria-hidden="true" />
       <W w={STATUS[status]} />
     </span>
   );

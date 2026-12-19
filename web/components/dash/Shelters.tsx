@@ -69,10 +69,7 @@ export function Shelters() {
           </button>
         }
       >
-        <T
-          en="The shelter list could not be loaded. Sign in again as the night officer."
-          hi="रैन बसेरों की सूची लोड नहीं हो सकी। रात के अफ़सर के रूप में फिर साइन इन करें।"
-        />
+        <T en="The shelter list could not be loaded." hi="रैन बसेरों की सूची लोड नहीं हो सकी।" />
       </ErrorState>
     );
   if (!data)
@@ -186,7 +183,12 @@ export function Shelters() {
             <T en="No shelter matches this search." hi="इस खोज से कोई रैन बसेरा नहीं मिला।" />
           </p>
         ) : (
-          <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto lg:max-h-[calc(100dvh-330px)]">
+          <ul
+            // A scrolling list must be reachable by keyboard.
+            tabIndex={0}
+            aria-label={lang === "hi" ? "रैन बसेरों की सूची" : "List of shelters"}
+            className="min-h-0 flex-1 divide-y divide-line overflow-y-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand lg:max-h-[calc(100dvh-330px)]"
+          >
             {rows.map((s) => (
               <li
                 key={s.code}

@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTag } from "@/components/DataTag";
 import Link from "next/link";
 import {
   useCallback,
@@ -499,6 +500,14 @@ export function HowItWorks() {
     >
       <h2 id="how-title" className="type-h2 text-center">
         <T en="One night, by the clock." hi="एक रात, घड़ी के साथ।" />
+        {/* The screens below are drawings of a made up night, not live data. */}
+        <DataTag
+          tag="SIMULATED"
+          source={{
+            en: "The screens in this section show a made up night. No number here is live.",
+            hi: "इस हिस्से की स्क्रीनें एक बनाई हुई रात दिखाती हैं। यहाँ कोई संख्या लाइव नहीं है।",
+          }}
+        />
       </h2>
       <div className="mt-7">
         <Tabs index={index} pick={pick} progress={pinned ? progress : null} countdown={countdown} />

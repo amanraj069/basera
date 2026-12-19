@@ -90,16 +90,21 @@ export class FakeTable {
             return { kind, body };
           },
         );
-        for (const { kind, body } of writes) {
+        // Like DynamoDB, say which write failed its check.
+        const reasons = writes.map(({ kind, body }) => {
           const key = keyOf((kind === "Put" ? body.Item : body.Key) as Item);
           const n = (body.ExpressionAttributeNames ?? {}) as Record<string, string>;
           const v = (body.ExpressionAttributeValues ?? {}) as Record<string, unknown>;
-          if (
+          const failed =
             body.ConditionExpression &&
-            !holds(body.ConditionExpression as string, this.items.get(key), (t) => n[t] ?? t, v)
-          ) {
-            throw Object.assign(new Error("cancelled"), { name: "TransactionCanceledException" });
-          }
+            !holds(body.ConditionExpression as string, this.items.get(key), (t) => n[t] ?? t, v);
+          return { Code: failed ? "ConditionalCheckFailed" : "None" };
+        });
+        if (reasons.some((r) => r.Code !== "None")) {
+          throw Object.assign(new Error("cancelled"), {
+            name: "TransactionCanceledException",
+            CancellationReasons: reasons,
+          });
         }
         for (const { kind, body } of writes) {
           const rest = { ...body };
@@ -215,11 +220,14 @@ function holds(
   attr: Attr,
   values: Record<string, unknown>,
 ): boolean {
+  // OR binds looser than AND, as in DynamoDB.
+  if (condition.includes(" OR "))
+    return condition.split(" OR ").some((part) => holds(part, item, attr, values));
   return condition.split(" AND ").every((c) => {
     c = c.trim();
     const fn = c.match(/^attribute_(not_)?exists\((.+)\)$/);
     if (fn) return (item?.[attr(fn[2]!)] !== undefined) === !fn[1];
-    const cmp = c.match(/^(\S+)\s*(>=|<=|=|>|<)\s*(\S+)$/);
+    const cmp = c.match(/^(\S+)\s*(>=|<=|<>|=|>|<)\s*(\S+)$/);
     if (!cmp || !item) return false;
     const a = evaluate(cmp[1]!, item, attr, values) as number | string;
     const b = evaluate(cmp[3]!, item, attr, values) as number | string;
@@ -227,6 +235,8 @@ function holds(
     switch (cmp[2]) {
       case "=":
         return a === b;
+      case "<>":
+        return a !== b;
       case ">":
         return a > b;
       case ">=":

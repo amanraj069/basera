@@ -45,10 +45,19 @@ export class Refused extends Error {
   }
 }
 
-const lost = (e: unknown) =>
-  ["ConditionalCheckFailedException", "TransactionCanceledException"].includes(
-    (e as { name?: string }).name ?? "",
-  );
+// True only when a condition on one of the writes failed, which means
+// someone else got there first. Throttling and bad requests are real errors
+// and are thrown on, so they are never shown to the user as a lost race.
+const lost = (e: unknown) => {
+  const err = e as { name?: string; CancellationReasons?: { Code?: string }[] };
+  if (err.name === "ConditionalCheckFailedException") return true;
+  if (err.name !== "TransactionCanceledException") return false;
+  return (err.CancellationReasons ?? []).some((r) => r.Code === "ConditionalCheckFailed");
+};
+
+// A claimed bundle belongs to the ask of the night it was claimed on, even
+// when it is picked up, delivered or released after the date has changed.
+const askNight = (b: Bundle, night: string) => b.claimNight ?? night;
 
 // Two transactions that touch the same item at the same moment can cancel
 // each other with no check having failed. That is not an answer, so try
@@ -151,7 +160,7 @@ export async function claim(deps: Deps, night: string, user: string, point: stri
               Key: keys.bundle(point, id),
               ConditionExpression: "#s = :open",
               UpdateExpression:
-                "SET #s = :claimed, claimId = :id, volunteer = :u, #drop = :d, dropName = :dn, dropMinutes = :m, claimedAt = :at, holdUntil = :x",
+                "SET #s = :claimed, claimId = :id, volunteer = :u, #drop = :d, dropName = :dn, dropMinutes = :m, claimedAt = :at, holdUntil = :x, claimNight = :cn",
               ExpressionAttributeNames: { "#s": "status", "#drop": "drop" },
               ExpressionAttributeValues: {
                 ":open": "AVAILABLE",
@@ -163,6 +172,7 @@ export async function claim(deps: Deps, night: string, user: string, point: stri
                 ":m": Math.round(drop.minutes / 60),
                 ":at": now.toISOString(),
                 ":x": new Date(now.getTime() + deps.holdMs).toISOString(),
+                ":cn": night,
               },
             },
           },
@@ -203,7 +213,7 @@ export async function claim(deps: Deps, night: string, user: string, point: stri
 }
 
 const CLEAR =
-  "REMOVE claimId, volunteer, #drop, dropName, dropMinutes, dropChanged, claimedAt, holdUntil";
+  "REMOVE claimId, volunteer, #drop, dropName, dropMinutes, dropChanged, claimedAt, holdUntil, claimNight";
 
 async function mine(deps: Deps, user: string) {
   const run = await getRun(deps, user);
@@ -227,7 +237,7 @@ export async function pickup(deps: Deps, night: string, user: string, found?: nu
   const freeRoom = {
     Update: {
       TableName: deps.table,
-      Key: keys.need(night, b.drop, b.item),
+      Key: keys.need(askNight(b, night), b.drop, b.item),
       UpdateExpression: "SET incoming = incoming - :n, room = room + :n",
       ExpressionAttributeValues: { ":n": short },
     },
@@ -298,7 +308,8 @@ export async function deliver(deps: Deps, night: string, user: string) {
                 ":picked": "PICKED_UP",
                 ":done": "DELIVERED",
                 ":id": run.claimId,
-                ":night": night,
+                // Counted with the ask it filled, so received and delivered agree.
+                ":night": askNight(b, night),
                 ":at": deps.now().toISOString(),
               },
             },
@@ -306,7 +317,7 @@ export async function deliver(deps: Deps, night: string, user: string) {
           {
             Update: {
               TableName: deps.table,
-              Key: keys.need(night, b.drop, b.item),
+              Key: keys.need(askNight(b, night), b.drop, b.item),
               UpdateExpression: "SET incoming = incoming - :n, received = received + :n",
               ExpressionAttributeValues: { ":n": b.size },
             },
@@ -348,7 +359,7 @@ export async function release(deps: Deps, night: string, b: Bundle) {
           {
             Update: {
               TableName: deps.table,
-              Key: keys.need(night, b.drop, b.item),
+              Key: keys.need(askNight(b, night), b.drop, b.item),
               UpdateExpression: "SET incoming = incoming - :n, room = room + :n",
               ExpressionAttributeValues: { ":n": b.size },
             },
@@ -539,8 +550,7 @@ export async function reroute(deps: Deps, night: string, code: string, item: Bla
       continue;
     }
     if (b.status === "CLAIMED") {
-      await release(deps, night, b);
-      moved.push({ bundle: b.id, to: null });
+      if (await release(deps, night, b)) moved.push({ bundle: b.id, to: null });
       continue;
     }
     try {

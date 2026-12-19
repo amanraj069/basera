@@ -13,7 +13,7 @@ import { CaretakerDecisions } from "@/components/DecisionButtons";
 import { DataTag } from "@/components/DataTag";
 import { DemoBanner } from "@/components/DemoBanner";
 import { AskCard } from "@/components/blankets/AskCard";
-import { ErrorState, Skeleton } from "@/components/States";
+import { ErrorState, Skeleton, StaleNote } from "@/components/States";
 import {
   BigCountdown,
   FillBar,
@@ -334,6 +334,7 @@ function Shelter() {
       <main className={`${SHELL} flex min-h-[calc(100dvh-56px)] flex-col gap-6 pt-6 pb-6`}>
         {body}
       </main>
+      <StaleNote show={Boolean(error && data)} />
     </>
   );
 }

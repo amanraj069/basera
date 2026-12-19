@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 import { nightOf, roundPoint } from "../../shared/geo";
 import { keys } from "../../shared/keys";
+import { FINAL_STATES, type StopState } from "../../shared/night";
 import { groupsOf } from "../pin/handler";
 
 export interface Deps {
@@ -192,7 +193,18 @@ async function crewRun(deps: Deps, night: string, username: string) {
   const items = await nightItems(deps, night);
   const meta = items.find((i) => i.SK === "META");
   const runId = meta?.runId;
-  const van = items.find((i) => i.type === "Van" && i.runId === runId && i.crew === username);
+  // A backup crew can hold two vans. Show the one waiting for its accept
+  // first, then the one with stops still open, so neither is missed.
+  const mine = items.filter((i) => i.type === "Van" && i.runId === runId && i.crew === username);
+  const open = (v: Item) =>
+    items.some(
+      (i) =>
+        i.type === "Stop" &&
+        i.runId === runId &&
+        i.van === v.van &&
+        !FINAL_STATES.includes(i.state as StopState),
+    );
+  const van = mine.find((v) => v.awaitKind === "accept") ?? mine.find(open) ?? mine[0];
   const stops = van
     ? items
         .filter((i) => i.type === "Stop" && i.runId === runId && i.van === van.van)
@@ -307,34 +319,53 @@ const startInput = z
 async function startRun(deps: Deps, night: string, body: unknown) {
   const parsed = startInput.safeParse(body);
   if (!parsed.success) return json(400, { error: "invalid" });
-  const meta = await deps.ddb.send(
-    new GetCommand({ TableName: deps.table, Key: keys.nightRun(night) }),
-  );
-  const state = meta.Item?.planState as string | undefined;
-  if (state && state !== "closed") return json(409, { error: "a run is already going" });
   const { demo, severity, vans, plantWrongCount = false } = parsed.data;
-  const out = await deps.sfn.send(
-    new StartExecutionCommand({
-      stateMachineArn: deps.stateMachineArn,
-      name: `${demo ? "demo" : "night"}-${night}-${deps.now().getTime()}`,
-      input: JSON.stringify({ table: deps.table, demo, severity, vans, night }),
-    }),
-  );
-  // Mark the night as starting so a second tap does not start a second run.
-  await deps.ddb.send(
-    new UpdateCommand({
-      TableName: deps.table,
-      Key: keys.nightRun(night),
-      UpdateExpression: "SET #type = :t, night = :n, planState = :s, plantWrongCount = :p",
-      ExpressionAttributeNames: { "#type": "type" },
-      ExpressionAttributeValues: {
-        ":t": "NightRun",
-        ":n": night,
-        ":s": "planning",
-        ":p": demo && plantWrongCount,
-      },
-    }),
-  );
+  // Take the night with one conditional write before anything starts. Of
+  // two taps at the same moment only one write succeeds, so only one
+  // workflow run is ever started for a night.
+  try {
+    await deps.ddb.send(
+      new UpdateCommand({
+        TableName: deps.table,
+        Key: keys.nightRun(night),
+        ConditionExpression: "attribute_not_exists(planState) OR planState = :closed",
+        UpdateExpression: "SET #type = :t, night = :n, planState = :s, plantWrongCount = :p",
+        ExpressionAttributeNames: { "#type": "type" },
+        ExpressionAttributeValues: {
+          ":t": "NightRun",
+          ":n": night,
+          ":s": "planning",
+          ":p": demo && plantWrongCount,
+          ":closed": "closed",
+        },
+      }),
+    );
+  } catch (err) {
+    if ((err as { name?: string }).name !== "ConditionalCheckFailedException") throw err;
+    return json(409, { error: "a run is already going" });
+  }
+  let out;
+  try {
+    out = await deps.sfn.send(
+      new StartExecutionCommand({
+        stateMachineArn: deps.stateMachineArn,
+        name: `${demo ? "demo" : "night"}-${night}-${deps.now().getTime()}`,
+        input: JSON.stringify({ table: deps.table, demo, severity, vans, night }),
+      }),
+    );
+  } catch (err) {
+    // Nothing started, so give the night back for another try.
+    await deps.ddb.send(
+      new UpdateCommand({
+        TableName: deps.table,
+        Key: keys.nightRun(night),
+        ConditionExpression: "planState = :s",
+        UpdateExpression: "SET planState = :closed",
+        ExpressionAttributeValues: { ":s": "planning", ":closed": "closed" },
+      }),
+    );
+    throw err;
+  }
   return json(202, { started: out.executionArn?.split(":").at(-1) });
 }
 

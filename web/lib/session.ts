@@ -77,7 +77,12 @@ export function useSession(): { session: Session | null; ready: boolean } {
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const s = readSession();
-  if (!s) throw new ApiError(401, "sign in");
+  if (!s) {
+    // The hour is up. Drop the session so the screen signs in again,
+    // the same as when the server answers 401.
+    save(null);
+    throw new ApiError(401, "sign in");
+  }
   const res = await fetch(
     `${API_URL}${path}`,
     withTimeout({
