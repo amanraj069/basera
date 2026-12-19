@@ -15,8 +15,13 @@ export function ThemeToggle() {
   const id = useId().replace(/:/g, "");
   const [theme, setTheme] = useState<Theme | null>(null);
   useEffect(() => {
-    const saved = localStorage.getItem("theme") as Theme | null;
-    const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    let saved: Theme | null = null;
+    try {
+      saved = localStorage.getItem("theme") as Theme | null;
+    } catch {
+      // Storage can be blocked. Follow the system.
+    }
+    const system = matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     setTheme(saved ?? system);
   }, []);
   const dark = theme === "dark";
@@ -41,7 +46,11 @@ export function ThemeToggle() {
       style={{ "--theme-toggle__classic--duration": "750ms" } as React.CSSProperties}
       onClick={() => {
         document.documentElement.dataset.theme = next;
-        localStorage.setItem("theme", next);
+        try {
+          localStorage.setItem("theme", next);
+        } catch {
+          // The theme still changes for this visit.
+        }
         setTheme(next);
       }}
     >

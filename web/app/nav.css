@@ -99,3 +99,33 @@ dialog.sheet[data-closing]::backdrop {
     animation: none;
   }
 }
+
+/* Leaderboard places. Gold, silver and bronze tint the whole row and fill
+   the rank badge. No side bars. */
+.medal-gold {
+  --medal: #b8901f;
+  --medal-tint: rgba(212, 175, 55, 0.16);
+}
+.medal-silver {
+  --medal: #7d8794;
+  --medal-tint: rgba(148, 160, 174, 0.14);
+}
+.medal-bronze {
+  --medal: #9a6a4a;
+  --medal-tint: rgba(168, 118, 84, 0.12);
+}
+[data-theme="dark"] .medal-gold {
+  --medal: #d9b84a;
+  --medal-tint: rgba(217, 184, 74, 0.14);
+}
+[data-theme="dark"] .medal-silver {
+  --medal: #a9b3c0;
+  --medal-tint: rgba(169, 179, 192, 0.1);
+}
+[data-theme="dark"] .medal-bronze {
+  --medal: #c08d68;
+  --medal-tint: rgba(192, 141, 104, 0.1);
+}
+.medal-row {
+  background: linear-gradient(90deg, var(--medal-tint, transparent), transparent 85%);
+}

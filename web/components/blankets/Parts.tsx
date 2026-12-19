@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import {
   itemWords,
   type BoardBundle,
@@ -146,8 +147,9 @@ export function BundleRow({ bundle, action }: { bundle: BoardBundle; action?: Re
 export function NeedBar({ need }: { need: BoardNeed }) {
   const of = Math.max(need.asked, need.received + need.onTheWay, 1);
   const left = Math.max(0, need.asked - need.received - need.onTheWay);
-  return (
-    <li className="flex flex-col gap-2 border-t border-line px-5 py-4 first:border-t-0 max-sm:px-4">
+  const cls = "flex flex-col gap-2.5 px-5 pt-4 pb-2.5 max-sm:px-4 max-sm:pt-3.5 max-sm:pb-2";
+  const inner = (
+    <>
       <div className="flex items-center gap-3">
         <ItemGlyph item={need.item} />
         <span className="type-body-sm min-w-0 flex-1 truncate font-[500]">{need.name}</span>
@@ -165,7 +167,7 @@ export function NeedBar({ need }: { need: BoardNeed }) {
       </div>
       <div
         aria-hidden="true"
-        className="flex h-2 overflow-hidden rounded-full bg-surface-sunken shadow-[0_0_0_1px_var(--line)]"
+        className="flex h-2 overflow-hidden rounded-full bg-surface-sunken shadow-[0_0_0_1px_var(--line)] transition-colors duration-150 group-hover:bg-surface group-hover:shadow-[0_0_0_1px_var(--line-strong)]"
       >
         <div
           className="h-full bg-sheltered transition-[width] duration-[240ms] ease-basera"
@@ -176,7 +178,8 @@ export function NeedBar({ need }: { need: BoardNeed }) {
           style={{ width: `${(need.onTheWay / of) * 100}%` }}
         />
       </div>
-      <p className="type-caption text-text-3">
+      {/* Room on the right for the map link, which sits on this line. */}
+      <p className="type-caption flex min-h-8 items-center pr-28 text-text-3">
         {left === 0 && need.onTheWay === 0 ? (
           <T en="Has all it asked for" hi="जितना माँगा था, मिल गया" />
         ) : (
@@ -196,6 +199,38 @@ export function NeedBar({ need }: { need: BoardNeed }) {
           />
         )}
       </p>
+    </>
+  );
+  // A shelter that still needs something opens the give page, with its item
+  // and its nearest collection point already picked.
+  return (
+    <li className="relative border-t border-line first:border-t-0">
+      {left > 0 && need.point ? (
+        <Link
+          href={`/blankets/give?item=${need.item}&point=${need.point}&for=${need.code}`}
+          data-testid="need-link"
+          className={`${cls} group transition-colors duration-150 hover:bg-brand-tint/45 focus-visible:bg-brand-tint/45`}
+        >
+          {inner}
+        </Link>
+      ) : (
+        <div className={cls}>{inner}</div>
+      )}
+      {/* Opens the shelter in a maps app, for someone who would rather walk
+          in and hand it over. It sits above the row link, in its corner. */}
+      {typeof need.lat === "number" && typeof need.lng === "number" && (
+        <a
+          href={`https://www.google.com/maps/search/?api=1&query=${need.lat},${need.lng}`}
+          target="_blank"
+          rel="noreferrer"
+          data-testid="need-map"
+          className="type-caption absolute right-3 bottom-2.5 inline-flex h-8 items-center gap-1.5 rounded-control px-2 text-brand transition-colors duration-150 hover:bg-brand-tint hover:text-brand-hover max-sm:right-2 max-sm:bottom-2"
+        >
+          <Icon name="pin-rounded" size={16} />
+          <T en="See on map" hi="नक्शे पर देखें" />
+          <span className="sr-only">, {need.name}</span>
+        </a>
+      )}
     </li>
   );
 }

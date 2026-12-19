@@ -71,7 +71,7 @@ export function NavProgress() {
           {SCREENS.some((p) => target.startsWith(p)) ? (
             <ScreenSkeleton path={target} overlay />
           ) : (
-            <PublicSkeleton />
+            <PublicSkeleton path={target} />
           )}
         </div>
       )}

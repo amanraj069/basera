@@ -4,7 +4,7 @@ import { askFor, resetBlankets } from "./table";
 test.describe.configure({ mode: "serial" });
 test.setTimeout(180_000);
 
-const API = "http://localhost:4000";
+const API = process.env.E2E_API_URL ?? "http://localhost:4000";
 // Lets the test use an API on another port when 4000 is taken.
 async function useApi(ctx: BrowserContext) {
   const other = process.env.E2E_API;

@@ -34,6 +34,10 @@ export interface BoardNeed {
   asked: number;
   received: number;
   onTheWay: number;
+  lat?: number;
+  lng?: number;
+  // The collection point nearest to this shelter.
+  point?: string | null;
   tag: Tag;
 }
 export interface Honours {

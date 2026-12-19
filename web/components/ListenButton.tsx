@@ -20,7 +20,11 @@ export function ListenButton({ origin }: { origin: string }) {
       return;
     }
     if (state === "paused") {
-      await el.play();
+      try {
+        await el.play();
+      } catch {
+        setState("error");
+      }
       return;
     }
     setState("loading");

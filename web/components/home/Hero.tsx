@@ -10,17 +10,15 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import { BED_COUNT, SHELTER_COUNT } from "@/lib/shelter-map";
 import { CONTAINER } from "../Page";
 import { Arrow } from "../Arrow";
-import { Mark } from "../Mark";
 import { buttonClass } from "../Buttons";
 import { RoleLinks } from "../Roles";
 import { T } from "../T";
 import { StarField } from "./Space";
 import { Snow } from "./Snow";
-import { ISLAND, ReplayCard } from "./ReplayCard";
-import { ShelterMap } from "./ShelterMap";
+import { ColdNight } from "./ColdNight";
+import { WarmGift } from "./WarmGift";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -147,7 +145,9 @@ function NightSky({ children }: { children: React.ReactNode }) {
   );
 }
 
-// The product window tips up from an angle and settles flat as it scrolls in.
+// One way to help: a drawing, a question and the button that answers it.
+// The two cards tip up from an angle and settle flat as they scroll in.
+// Phones keep them flat.
 function TiltIn({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const still = useReducedMotion();
@@ -158,21 +158,64 @@ function TiltIn({ children }: { children: React.ReactNode }) {
   if (still) return <div ref={ref}>{children}</div>;
   return (
     <div ref={ref} className="[perspective:1800px]">
-      <motion.div style={{ rotateX, scale, y, transformOrigin: "50% 0%" }}>{children}</motion.div>
+      <motion.div
+        className="max-sm:!transform-none"
+        style={{ rotateX, scale, y, transformOrigin: "50% 0%" }}
+      >
+        {children}
+      </motion.div>
     </div>
   );
 }
 
-const fmt = new Intl.NumberFormat("en-IN");
+function HelpCard({
+  id,
+  art,
+  title,
+  body,
+  children,
+}: {
+  id: string;
+  art: React.ReactNode;
+  title: React.ReactNode;
+  body: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby={id}
+      className="flex flex-col rounded-window bg-surface p-3 shadow-[var(--highlight),0_32px_64px_-36px_rgba(4,8,11,0.5)] max-sm:p-2"
+    >
+      {/* The drawing sits in its own soft well, so the card needs no lines. */}
+      <div className="grid h-[clamp(220px,34svh,300px)] place-items-center overflow-hidden rounded-[calc(var(--radius-window)-10px)] bg-brand-tint px-6 py-4 max-sm:h-[124px] max-sm:px-3 max-sm:py-2">
+        {art}
+      </div>
+      <div className="flex flex-1 flex-col px-6 pt-6 pb-5 max-lg:px-4 max-sm:px-3.5 max-sm:pt-4 max-sm:pb-2.5">
+        <h2
+          id={id}
+          className="type-display max-w-[14em] text-[32px] leading-[38px] max-lg:text-[28px] max-lg:leading-[34px] max-sm:!text-[20px] max-sm:!leading-[25px]"
+        >
+          {title}
+        </h2>
+        <p className="type-body mt-2.5 max-w-[32em] text-[15px] leading-[24px] text-text-2 max-sm:mt-1.5 max-sm:text-[13px] max-sm:leading-[20px]">
+          {body}
+        </p>
+        <div className="mt-auto flex items-center justify-between gap-4 pt-7 max-sm:flex-col max-sm:items-stretch max-sm:gap-1 max-sm:pt-4 max-sm:[&>a]:justify-center">
+          {children}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export function Hero() {
   return (
     <>
       <NightSky>
-        <div className="mx-auto flex min-h-[calc(100svh+44px)] max-w-[1000px] flex-col items-center justify-center px-6 pt-10 pb-[216px] text-center max-sm:min-h-[calc(100svh-6px)] max-sm:px-4 max-sm:pt-8 max-sm:pb-[160px]">
+        <div className="mx-auto flex min-h-[calc(100svh+44px)] max-w-[1000px] flex-col items-center justify-center px-6 pt-10 pb-[216px] text-center max-sm:min-h-0 max-sm:px-6 max-sm:pt-10 max-sm:pb-[176px]">
           <Headline />
           <Rise i={0}>
-            <p className="type-lead mx-auto mt-[clamp(16px,2.6svh,28px)] max-w-[36em] text-on-frame-2 max-sm:text-[16px] max-sm:leading-[26px]">
+            <p className="type-lead mx-auto mt-[clamp(16px,2.6svh,28px)] max-w-[36em] text-on-frame-2 max-sm:text-[14px] max-sm:leading-[22px]">
               <T
                 en="A passerby shares where someone sleeps. Basera sends the nearest van to the nearest free bed, and counts them sheltered only when the caretaker confirms."
                 hi="कोई राहगीर बताता है कि कोई कहाँ सो रहा है। बसेरा सबसे पास की वैन को सबसे पास के खाली बिस्तर तक भेजता है, और आश्रय में तभी गिनता है जब देखभालकर्ता पुष्टि करे।"
@@ -194,79 +237,73 @@ export function Hero() {
               <T en="Watch a night replay" hi="एक रात का रीप्ले देखें" />
             </Link>
           </Rise>
-          <Rise i={2} className="mt-[clamp(20px,3.6svh,36px)] flex justify-center">
+          <Rise i={2} className="mt-[clamp(20px,3.6svh,36px)] flex justify-center max-sm:hidden">
             <RoleLinks center />
           </Rise>
         </div>
       </NightSky>
 
-      {/* The latest saved night, rising out of the hero. */}
+      {/* The two ways to help, rising out of the hero. */}
       <div className={`${CONTAINER} relative z-10 -mt-[200px] max-sm:-mt-[150px]`}>
         <TiltIn>
-          <div className="card overflow-hidden rounded-window shadow-[var(--highlight),0_50px_100px_-40px_rgba(4,8,11,0.6)] max-sm:shadow-[var(--highlight),0_24px_48px_-28px_rgba(4,8,11,0.4)]">
-            <div className="flex h-11 items-center gap-2.5 border-b border-line bg-panel px-4">
-              <span className="flex gap-1.5" aria-hidden="true">
-                <span className="size-2.5 rounded-full bg-line-strong" />
-                <span className="size-2.5 rounded-full bg-line-strong" />
-                <span className="size-2.5 rounded-full bg-line-strong" />
-              </span>
-              <span className="ml-3 flex items-center gap-2">
-                <Mark size={16} />
-                <span className="type-label">basera</span>
-                <span aria-hidden="true" className="text-text-3">
-                  /
-                </span>
-                <span className="type-label font-[400] text-text-2">
-                  <T en="Night replay" hi="रात का रीप्ले" />
-                </span>
-              </span>
+          <div className="grid grid-cols-2 gap-6 max-md:grid-cols-1 max-sm:gap-3">
+            <HelpCard
+              id="closing-title"
+              art={
+                <ColdNight className="block h-full w-auto max-w-full scale-[1.32] max-sm:scale-[1.12]" />
+              }
+              title={
+                <T en="Seen someone sleeping outside tonight?" hi="आज रात किसी को बाहर सोते देखा?" />
+              }
+              body={
+                <T
+                  en="Share the spot and how many people. If someone looks unwell, call 112 first."
+                  hi="जगह और लोगों की गिनती बताइए। अगर कोई बीमार लगे, तो पहले 112 पर कॉल करें।"
+                />
+              }
+            >
               <Link
-                href="/night"
-                className="group type-label ml-auto inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-text-2 transition-colors hover:bg-surface-sunken hover:text-text"
+                href="/report"
+                className={`${buttonClass("primary", "lg")} max-sm:h-11 max-sm:px-4`}
               >
-                <T fixed en="Open" hi="खोलें" />
+                <T fixed en="Share where someone sleeps" hi="बताइए कोई कहाँ सो रहा है" />
                 <Arrow />
               </Link>
-            </div>
-            {/* The shelter map fills the window. The night floats over it. */}
-            <div className="relative bg-panel md:h-[560px]">
-              <div aria-hidden="true" className="map-dots absolute inset-0" />
-              <figure className="relative m-0 mx-auto w-[78%] max-w-[360px] pt-6 md:absolute md:top-1/2 md:right-[5.5%] md:w-[min(31%,390px)] md:max-w-none md:-translate-y-1/2 md:pt-0">
-                <figcaption className="sr-only">
-                  <T en="Delhi's night shelters" hi="दिल्ली के रैन बसेरे" />
-                </figcaption>
-                <ShelterMap />
-              </figure>
-              <div className={`${ISLAND} absolute top-5 right-5 px-4 py-3 max-md:hidden`}>
-                <p className="type-label">
-                  <T en="Delhi's night shelters" hi="दिल्ली के रैन बसेरे" />
-                </p>
-                <p className="mt-1 flex items-baseline gap-4">
-                  <span>
-                    <span className="type-heading tabular-nums">{SHELTER_COUNT}</span>{" "}
-                    <span className="type-caption text-text-2">
-                      <T en="shelters" hi="आश्रय" />
-                    </span>
-                  </span>
-                  <span>
-                    <span className="type-heading tabular-nums">{fmt.format(BED_COUNT)}</span>{" "}
-                    <span className="type-caption text-text-2">
-                      <T en="beds" hi="बिस्तर" />
-                    </span>
-                  </span>
-                </p>
-              </div>
-              <div
-                className={`${ISLAND} type-caption absolute right-5 bottom-5 flex items-center gap-2.5 px-3 py-2 text-text-2 max-md:hidden`}
+              <a
+                href="tel:112"
+                className="type-label inline-flex h-11 items-center gap-1.5 rounded-control whitespace-nowrap text-brand hover:text-brand-hover max-sm:h-9"
               >
-                <span className="flex items-center gap-1" aria-hidden="true">
-                  <span className="size-1.5 rounded-full bg-brand/60" />
-                  <span className="size-2.5 rounded-full bg-brand/60" />
-                </span>
-                <T en="One dot per shelter, sized by beds" hi="हर आश्रय एक बिंदु, बिस्तरों के हिसाब से" />
-              </div>
-              <ReplayCard />
-            </div>
+                <T fixed en="Call 112" hi="112 पर कॉल करें" />
+              </a>
+            </HelpCard>
+            <HelpCard
+              id="gift-title"
+              art={
+                <WarmGift className="block h-full w-auto max-w-full scale-[1.32] max-sm:scale-[1.12]" />
+              }
+              title={<T en="A spare blanket or jacket at home?" hi="घर में कोई फ़ालतू कंबल या जैकेट है?" />}
+              body={
+                <T
+                  en="Leave it at a collection point. A volunteer carries it to a shelter that asked for it tonight."
+                  hi="इसे किसी संग्रह केंद्र पर छोड़ दीजिए। एक स्वयंसेवक इसे उस रैन बसेरे तक पहुँचाता है जिसने आज रात माँगा है।"
+                />
+              }
+            >
+              <Link
+                href="/blankets/give"
+                className={`${buttonClass("primary", "lg")} max-sm:h-11 max-sm:px-4`}
+              >
+                <T fixed en="Give a blanket" hi="कंबल दीजिए" />
+                <Arrow />
+              </Link>
+              <Link
+                href="/blankets"
+                className="group type-label inline-flex h-11 items-center gap-1.5 rounded-control whitespace-nowrap text-brand hover:text-brand-hover max-sm:h-9"
+              >
+                <T fixed en="See what shelters need" hi="देखें रैन बसेरों को क्या चाहिए" />
+                <Arrow />
+              </Link>
+            </HelpCard>
           </div>
         </TiltIn>
       </div>

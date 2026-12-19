@@ -27,3 +27,4 @@ DESIGN.md
 test-results/
 playwright-report/
 next-env.d.ts
+.next-e2e/

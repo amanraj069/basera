@@ -100,19 +100,23 @@ export function SiteHeader() {
             <T en="Team screens" hi="टीम स्क्रीन" />
           </p>
           <div className="grid grid-cols-2 gap-2">
-            {[...ROLES.map((r) => ({ to: r.to, icon: r.icon, name: r.name })), PASSERBY].map(
-              (r) => (
-                <Link
-                  key={r.to}
-                  href={r.to}
-                  onClick={() => setMenu(false)}
-                  className="card type-label flex items-center gap-2.5 p-3"
-                >
-                  <Icon name={r.icon} size={20} className="text-text-2" />
-                  <W w={r.name} />
-                </Link>
-              ),
-            )}
+            {/* The longest name goes last and takes the whole row, so no
+                tile wraps onto two lines. */}
+            {[
+              ...ROLES.filter((r) => r.to !== "/shelter"),
+              PASSERBY,
+              ...ROLES.filter((r) => r.to === "/shelter"),
+            ].map((r) => (
+              <Link
+                key={r.to}
+                href={r.to}
+                onClick={() => setMenu(false)}
+                className={`card type-label flex items-center gap-2.5 p-3 ${r.to === "/shelter" ? "col-span-2" : ""}`}
+              >
+                <Icon name={r.icon} size={20} className="text-text-2" />
+                <W w={r.name} />
+              </Link>
+            ))}
           </div>
           <Link
             href="/report"

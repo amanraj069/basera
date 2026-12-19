@@ -98,6 +98,9 @@ export function boardTotals(
 export const DEMO_VOLUNTEER_NAMES: Record<string, { en: string; hi: string }> = {
   volunteer1: { en: "Asha", hi: "आशा" },
   volunteer2: { en: "Imran", hi: "इमरान" },
+  volunteer3: { en: "Meera", hi: "मीरा" },
+  volunteer4: { en: "Kabir", hi: "कबीर" },
+  volunteer5: { en: "Gurpreet", hi: "गुरप्रीत" },
 };
 
 // The honours board. Counted from delivered bundles only, never a stored

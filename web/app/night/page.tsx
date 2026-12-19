@@ -501,8 +501,11 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
               </p>
             )}
             <ol
-              className={`min-h-0 overflow-auto px-2 py-1 [mask-image:linear-gradient(to_bottom,#000_92%,transparent)] ${shown === 0 ? "hidden" : "flex-1"}`}
+              className={`min-h-0 overflow-auto rounded-control px-2 py-1 focus-visible:outline-2 focus-visible:outline-brand [mask-image:linear-gradient(to_bottom,#000_92%,transparent)] ${shown === 0 ? "hidden" : "flex-1"}`}
               data-testid="step-log"
+              // The list scrolls, so the keyboard must be able to reach it.
+              tabIndex={0}
+              aria-label={lang === "hi" ? "रात के कदम" : "Steps of the night"}
             >
               {events
                 .slice(0, shown)

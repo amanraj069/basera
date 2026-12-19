@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import useSWR from "swr";
 import { getJson } from "@/lib/api";
 import type { Words } from "@/lib/lang";
@@ -12,11 +20,68 @@ import { DataTag } from "../DataTag";
 import { Skeleton } from "../States";
 import { T, W } from "../T";
 import { Arrow } from "../Arrow";
-import { Icon } from "../icons/Icon";
 
-const TICK_MS = 250;
-// A night plays back in about 30 seconds, never slower than real time.
-const TARGET_MS = 30_000;
+const TICK_MS = 100;
+// A night plays through in about 14 seconds, then rests before it starts again.
+const TARGET_MS = 14_000;
+const REST_MS = 3_500;
+
+// The stops at the current moment, shared with the map beside the card.
+const LiveCtx = createContext<{ stops: Stop[]; set: (s: Stop[]) => void }>({
+  stops: [],
+  set: () => {},
+});
+
+export function LiveProvider({ children }: { children: React.ReactNode }) {
+  const [stops, set] = useState<Stop[]>([]);
+  const value = useMemo(() => ({ stops, set }), [stops]);
+  return <LiveCtx.Provider value={value}>{children}</LiveCtx.Provider>;
+}
+
+// Delhi's outline box, used to place a stop on the 560 by 596 map.
+const X0 = 10.1;
+const Y0 = 8;
+const LNG0 = 76.8389;
+const LAT1 = 28.8835;
+const PX_PER_LNG = 1061;
+const PX_PER_LAT = 1210;
+
+// A pin for each stop, in the colour of its state, as the night plays.
+export function LiveMarkers() {
+  const { stops } = useContext(LiveCtx);
+  return (
+    <svg
+      viewBox="0 0 560 596"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+    >
+      {stops.map((s, i) => {
+        const x = X0 + (s.lng - LNG0) * PX_PER_LNG;
+        const y = Y0 + (LAT1 - s.lat) * PX_PER_LAT;
+        const c = `var(--${glyphColour(displayOf(s.state))})`;
+        return (
+          <g key={`${s.van}.${s.stop}.${s.revisit}`} transform={`translate(${x} ${y})`}>
+            {i === 0 && <circle r={15} fill={c} fillOpacity={0.2} className="live-ring" />}
+            <circle r={8} fill={c} stroke="var(--surface)" strokeWidth={2} />
+            <text
+              textAnchor="middle"
+              dy="0.35em"
+              fontSize={9}
+              fontWeight={600}
+              fill="var(--surface)"
+              className="font-sans"
+            >
+              {s.van}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+// When a stop last changed.
+const lastAt = (s: Stop) => new Date(s.history?.[s.history.length - 1]?.at ?? 0).getTime();
 
 const mmss = (ms: number) => {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -63,29 +128,46 @@ function noteOf(s: Stop): Words | null {
 export const ISLAND =
   "rounded-panel bg-surface/90 shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-md)] backdrop-blur-xl";
 
-// The newest saved night, played back in the browser from its real events.
+// Of the latest saved nights, the one with the most going on, so the card
+// shows a full night and not a quiet one.
+async function pickRichest(): Promise<Replay | null> {
+  const { replays } = await getJson<{ replays: SavedReplay[] }>("/replays");
+  const nights = await Promise.all(
+    (replays ?? [])
+      .slice(0, 5)
+      .map((r) =>
+        getJson<Replay>(`/replay/${r.night}?run=${encodeURIComponent(r.runId)}`).catch(() => null),
+      ),
+  );
+  let best: Replay | null = null;
+  for (const n of nights)
+    if (n && (!best || (n.events?.length ?? 0) > (best.events?.length ?? 0))) best = n;
+  return best;
+}
+
+// The richest recent saved night, played back in the browser from its real events.
 // It floats over the shelter map as a stack of islands: the clock, the stops
 // and the count.
 export function ReplayCard() {
-  const { data: saved, error: listError } = useSWR<{ replays: SavedReplay[] }>("/replays", getJson);
-  const newest = saved?.replays[0];
-  const key = newest ? `/replay/${newest.night}?run=${encodeURIComponent(newest.runId)}` : null;
-  const { data: replay, error } = useSWR<Replay>(key, getJson);
+  const box = useRef<HTMLElement>(null);
+  const { data: replay, error } = useSWR<Replay | null>("/replays/richest", pickRichest);
+  const empty = replay === null;
 
   return (
     <section
+      ref={box}
       aria-labelledby="replay-card-title"
       className={`${ISLAND} relative z-10 m-3 flex min-w-0 flex-col p-5 md:absolute md:inset-y-5 md:left-5 md:m-0 md:w-[calc(59%-20px)] md:p-6`}
       data-testid="replay-card"
     >
-      {listError || error ? (
+      {error ? (
         <Message>
           <T
             en="The saved night did not load. The full replay page tries again."
             hi="सेव की गई रात लोड नहीं हुई। पूरे रीप्ले पेज पर फिर कोशिश होती है।"
           />
         </Message>
-      ) : saved && !newest ? (
+      ) : empty ? (
         <Message>
           <T
             en="No night has been saved yet. A night is saved here when it closes at 04:00."
@@ -102,7 +184,7 @@ export function ReplayCard() {
           </div>
         </>
       ) : (
-        <Playback replay={replay} />
+        <Playback replay={replay} box={box} />
       )}
     </section>
   );
@@ -135,44 +217,59 @@ function Head({ clock, extra }: { clock?: string; extra?: React.ReactNode }) {
   );
 }
 
-function Playback({ replay }: { replay: Replay }) {
+function Playback({ replay, box }: { replay: Replay; box: RefObject<HTMLElement | null> }) {
   const times = useMemo(
     () => replay.events.map((e) => new Date(e.at).getTime()).sort((a, b) => a - b),
     [replay],
   );
   const start = times[0] ?? 0;
   const length = (times[times.length - 1] ?? start) - start;
-  const speed = Math.max(1, Math.round(length / TARGET_MS));
   const [offset, setOffset] = useState(0);
-  const [run, setRun] = useState(0);
+  const { set } = useContext(LiveCtx);
 
-  const play = useCallback(() => {
-    setOffset(0);
-    setRun((r) => r + 1);
-  }, []);
+  // The night plays while the card is on screen and the tab is open. It rests
+  // after the end and starts again.
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setSeen(!!e?.isIntersecting), { threshold: 0.25 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [box]);
 
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setOffset(length);
       return;
     }
+    if (!seen) return;
+    const step = (length / TARGET_MS) * TICK_MS;
+    let rest = 0;
     const id = setInterval(() => {
+      if (document.hidden) return;
       setOffset((o) => {
-        const next = Math.min(length, o + TICK_MS * speed);
-        if (next >= length) clearInterval(id);
-        return next;
+        if (o >= length) {
+          rest += TICK_MS;
+          return rest >= REST_MS ? ((rest = 0), 0) : o;
+        }
+        return Math.min(length, o + step);
       });
     }, TICK_MS);
     return () => clearInterval(id);
-  }, [length, speed, run]);
+  }, [length, seen]);
 
   const at = new Date(start + offset).toISOString();
-  const stops = stopsAt(replay.stops, at).sort(
-    (a, b) => a.van - b.van || a.stop - b.stop || Number(a.revisit) - Number(b.revisit),
+  const stops = useMemo(
+    () => stopsAt(replay.stops, at).sort((a, b) => lastAt(b) - lastAt(a)),
+    [replay, at],
   );
+  useEffect(() => {
+    set(stops);
+    return () => set([]);
+  }, [stops, set]);
   const inside = stops.filter((s) => s.state === "sheltered").reduce((n, s) => n + s.people, 0);
   const medical = stops.filter((s) => s.state === "medical").reduce((n, s) => n + s.people, 0);
-  const done = offset >= length;
   const replayHref = `/night?date=${replay.night}&run=${encodeURIComponent(replay.runId)}`;
 
   return (
@@ -182,10 +279,7 @@ function Playback({ replay }: { replay: Replay }) {
         extra={
           <>
             <span>
-              <T
-                en={`Saved night, played back at ${speed}x`}
-                hi={`सेव की गई रात, ${speed} गुना तेज़`}
-              />
+              <T en="Saved night, played back live" hi="सेव की गई रात, सीधा चलती हुई" />
             </span>
             {replay.severity === "severe" && (
               <span className="text-waiting">
@@ -199,8 +293,14 @@ function Playback({ replay }: { replay: Replay }) {
           </>
         }
       />
+      <div aria-hidden="true" className="mt-4 h-1 overflow-hidden rounded-full bg-surface-sunken">
+        <div
+          className="h-full rounded-full bg-brand/70"
+          style={{ width: `${length ? (offset / length) * 100 : 0}%` }}
+        />
+      </div>
       <ol
-        className="-mx-2.5 mt-5 flex min-h-0 flex-1 flex-col gap-1 overflow-hidden [mask-image:linear-gradient(to_bottom,#000_88%,transparent)] max-md:max-h-[360px]"
+        className="-mx-2.5 mt-4 flex min-h-0 flex-1 flex-col gap-1 overflow-hidden [mask-image:linear-gradient(to_bottom,#000_88%,transparent)] max-md:max-h-[360px]"
         data-testid="replay-card-table"
         aria-label="Stops"
       >
@@ -248,22 +348,24 @@ function Playback({ replay }: { replay: Replay }) {
         })}
       </ol>
       <div className="mt-4 flex items-center gap-3 pt-1">
-        <p className="type-caption mr-auto text-text-2" data-testid="replay-card-tally">
-          <T
-            en={`${inside} ${inside === 1 ? "person" : "people"} inside. Medical handoff ${medical}, not counted as sheltered.`}
-            hi={`${inside} ${inside === 1 ? "व्यक्ति" : "लोग"} अंदर। मेडिकल मदद ${medical}, आश्रय में नहीं गिने गए।`}
-          />
-        </p>
-        <button
-          type="button"
-          onClick={play}
-          disabled={!done}
-          aria-label="Play again"
-          title="Play again"
-          className="grid size-8 shrink-0 place-items-center rounded-control text-text-2 transition-colors hover:bg-surface-sunken hover:text-text disabled:opacity-40"
+        <p
+          className="mr-auto flex items-center gap-5"
+          data-testid="replay-card-tally"
+          aria-label={`${inside} people inside. Medical handoff ${medical}, not counted as sheltered.`}
         >
-          <Icon name="refresh" size={16} />
-        </button>
+          <span>
+            <span className="type-heading tabular-nums text-sheltered">{inside}</span>{" "}
+            <span className="type-caption text-text-2">
+              <T en="inside" hi="अंदर" />
+            </span>
+          </span>
+          <span>
+            <span className="type-heading tabular-nums text-escalated">{medical}</span>{" "}
+            <span className="type-caption text-text-2">
+              <T en="medical handoff, not counted" hi="मेडिकल मदद, गिने नहीं गए" />
+            </span>
+          </span>
+        </p>
         <Link
           href={replayHref}
           aria-label="Open the full replay"
