@@ -34,18 +34,28 @@ export default function GivePage() {
   const [code, setCode] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     const fromLink = new URLSearchParams(window.location.search).get("code");
-    setCode(fromLink ?? window.localStorage.getItem(SAVED));
+    let saved: string | null = null;
+    try {
+      saved = window.localStorage.getItem(SAVED);
+    } catch {
+      // Storage can be blocked. The link still carries the code.
+    }
+    setCode(fromLink ?? saved);
   }, []);
   const keep = (c: string | null) => {
-    if (c) window.localStorage.setItem(SAVED, c);
-    else window.localStorage.removeItem(SAVED);
+    try {
+      if (c) window.localStorage.setItem(SAVED, c);
+      else window.localStorage.removeItem(SAVED);
+    } catch {
+      // The code stays in the link and on screen even if it cannot be saved.
+    }
     window.history.replaceState(null, "", c ? `?code=${c}` : window.location.pathname);
     setCode(c);
   };
   const { data: board } = useSWR<Board>("/blankets", getJson, { refreshInterval: 15000 });
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col max-sm:min-h-0">
       {board?.points.some((p) => p.tag === "SIMULATED") && <StockBanner />}
       <SiteHeader />
       <main className={`${CONTAINER} flex flex-1 flex-col py-8 max-sm:py-5`}>
@@ -95,11 +105,23 @@ function GiveForm({ onSent }: { onSent: (code: string) => void }) {
         ).join(""),
   );
 
+  // A visitor who tapped a shelter on the board arrives with its item and its
+  // nearest collection point in the link. Both stay changeable.
+  const [forCode, setForCode] = useState<string | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const it = q.get("item");
+    if (it === "blanket" || it === "jacket") setItem(it);
+    if (q.get("point")) setPoint(q.get("point"));
+    setForCode(q.get("for"));
+  }, []);
+  const wanted = data?.needs.find((n) => n.code === forCode && n.item === item) ?? null;
+
   // Nearest first once the phone shares where it is. Nothing is sent.
   const points = [...(data?.points ?? [])].sort((a, b) =>
     here ? km(here, a) - km(here, b) : a.name.localeCompare(b.name),
   );
-  const chosen = point ?? points[0]?.id ?? null;
+  const chosen = (points.some((p) => p.id === point) ? point : null) ?? points[0]?.id ?? null;
 
   function locate() {
     if (!navigator.geolocation) return;
@@ -116,7 +138,7 @@ function GiveForm({ onSent }: { onSent: (code: string) => void }) {
   }
 
   async function send() {
-    if (!chosen) return;
+    if (!chosen || sending) return;
     setSending(true);
     setFailed(null);
     try {
@@ -195,6 +217,28 @@ function GiveForm({ onSent }: { onSent: (code: string) => void }) {
             void send();
           }}
         >
+          {wanted && (
+            <p
+              className="type-body-sm border-b border-line bg-brand-tint px-5 py-3 text-text max-sm:px-4"
+              data-testid="give-for"
+            >
+              <T
+                en={
+                  <>
+                    For <span className="font-[500]">{wanted.name}</span>. The nearest collection
+                    point is picked below. A volunteer carries your donation to the nearest shelter
+                    that still needs it.
+                  </>
+                }
+                hi={
+                  <>
+                    <span className="font-[500]">{wanted.name}</span> के लिए। सबसे पास का संग्रह केंद्र नीचे
+                    चुना हुआ है। स्वयंसेवक आपका दान उस सबसे पास के रैन बसेरे तक पहुँचाते हैं जिसे अब भी ज़रूरत है।
+                  </>
+                }
+              />
+            </p>
+          )}
           <fieldset className="p-5 max-sm:p-4">
             <legend className="type-label float-left mb-3 w-full">
               <T en="What will you give?" hi="आप क्या देंगे?" />
@@ -210,7 +254,7 @@ function GiveForm({ onSent }: { onSent: (code: string) => void }) {
                     role="radio"
                     aria-checked={on}
                     onClick={() => setItem(it)}
-                    className={`flex min-h-[92px] flex-col items-start gap-2 rounded-tile p-4 text-left transition-[box-shadow,background-color] duration-150 ${
+                    className={`flex min-h-[92px] flex-col items-start gap-2 rounded-tile p-4 text-left max-sm:min-h-0 max-sm:gap-1 max-sm:p-3 transition-[box-shadow,background-color] duration-150 ${
                       on
                         ? "bg-brand-tint shadow-[0_0_0_1.5px_var(--brand)]"
                         : "bg-surface shadow-[0_0_0_1px_var(--line-strong)] hover:bg-surface-sunken"
@@ -408,9 +452,12 @@ function Follow({ code, onAgain }: { code: string; onAgain: () => void }) {
         : 0;
 
   return (
-    <div className={`${PANEL} m-auto flex w-full max-w-[560px] flex-col`} data-testid="follow">
-      <div className="flex flex-col items-center gap-2 p-6 text-center max-sm:p-5">
-        <WarmGift className="h-auto w-[240px]" />
+    <div
+      className={`${PANEL} m-auto flex w-full max-w-[560px] flex-col max-sm:m-0`}
+      data-testid="follow"
+    >
+      <div className="flex flex-col items-center gap-2 p-6 text-center max-sm:gap-1.5 max-sm:px-4 max-sm:pt-3 max-sm:pb-4">
+        <WarmGift className="h-auto w-[240px] max-sm:w-[148px]" />
         {gone ? (
           <>
             <h1 className="type-title">
@@ -507,15 +554,15 @@ function Follow({ code, onAgain }: { code: string; onAgain: () => void }) {
         )}
       </div>
       {data && data.status !== "MISSING" && (
-        <div className="border-t border-line px-4 py-5">
+        <div className="border-t border-line px-4 py-5 max-sm:py-3.5">
           <Trail at={at} steps={STEPS} />
         </div>
       )}
-      <div className="flex flex-col gap-3 border-t border-line p-5 max-sm:p-4">
+      <div className="flex flex-col gap-3 border-t border-line p-5 max-sm:gap-2.5 max-sm:p-4">
         {!gone && (
           <button
             type="button"
-            className={`${buttonClass("secondary", "lg")} w-full`}
+            className={`${buttonClass("secondary", "lg")} w-full max-sm:h-11`}
             onClick={() => {
               void navigator.clipboard?.writeText(window.location.href).then(() => {
                 setCopied(true);

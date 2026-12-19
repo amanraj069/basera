@@ -6,6 +6,7 @@ import { Wordmark } from "./SiteHeader";
 import { Snowflake } from "./Snowflake";
 import { StarField } from "./home/Space";
 import { Snow } from "./home/Snow";
+import { SnowDrift } from "./SnowDrift";
 
 // Where the footer crystals sit: position, size, strength and how slowly they turn.
 const FLAKES = [
@@ -24,7 +25,6 @@ const COLS = [
     links: [
       { href: "/report", en: "Share a location", hi: "जगह बताइए" },
       { href: "/tonight", en: "Free beds tonight", hi: "आज रात के खाली बिस्तर" },
-      { href: "/night", en: "Night replay", hi: "रात का रीप्ले" },
       { href: "/blankets", en: "Blanket Run", hi: "कंबल सेवा" },
       { href: "/blankets/give", en: "Give a blanket", hi: "कंबल दीजिए" },
     ],
@@ -50,9 +50,10 @@ const COLS = [
 // The footer on the public pages. The section gap above it is the page's.
 export function SiteFooter() {
   return (
-    <footer className="mt-[var(--space-section)] snap-end border-t border-line">
-      <div className={`${CONTAINER} pt-16 pb-10 max-sm:pt-10 max-sm:pb-7`}>
-        <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-8 max-md:grid-cols-2 max-sm:gap-x-6 max-sm:gap-y-8">
+    <footer className="relative mt-[var(--space-section)] snap-end border-t border-line">
+      <SnowDrift />
+      <div className={`${CONTAINER} pt-16 pb-10 max-sm:pt-8 max-sm:pb-6`}>
+        <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-8 max-md:grid-cols-2 max-sm:gap-x-6 max-sm:gap-y-6">
           <div className="max-sm:col-span-2">
             <Wordmark size={20} />
             <p className="type-body-sm mt-4 max-w-[30em] text-text-2">
@@ -71,7 +72,7 @@ export function SiteFooter() {
           {COLS.map((c) => (
             <div
               key={c.head.en}
-              className="type-body-sm flex flex-col items-start gap-2.5 max-sm:gap-3 max-sm:last:col-span-2 max-sm:last:border-t max-sm:last:border-line max-sm:last:pt-6"
+              className="type-body-sm flex flex-col items-start gap-2.5 max-sm:gap-2 max-sm:last:col-span-2 max-sm:last:flex-row max-sm:last:flex-wrap max-sm:last:items-center max-sm:last:gap-x-5 max-sm:last:border-t max-sm:last:border-line max-sm:last:pt-5 max-sm:[&:last-child>p]:w-full"
             >
               <p className="type-label text-text">
                 <T fixed en={c.head.en} hi={c.head.hi} />
@@ -88,7 +89,7 @@ export function SiteFooter() {
             </div>
           ))}
         </div>
-        <div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-6 max-sm:mt-8 max-sm:pt-5">
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-6 max-sm:mt-6 max-sm:pt-4">
           <p className="type-caption text-text-3">© 2026 Basera</p>
           <p className="type-caption flex items-center gap-5 text-text-2">
             <a

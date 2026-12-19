@@ -64,6 +64,15 @@ const json = (statusCode: number, body: unknown): HttpResult => ({
 const PHONE = /(?:\+?91[\s-]?|0)?[6-9]\d{9}/;
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;
 
+// Digits written in Devanagari count as digits, and so do digits split by
+// spaces, dashes, dots or brackets.
+const looksLikePhone = (note: string) =>
+  PHONE.test(
+    note
+      .replace(/[\u0966-\u096F]/g, (d) => String(d.charCodeAt(0) - 0x0966))
+      .replace(/[\s\-.()]/g, ""),
+  );
+
 export const reportInput = z.object({
   lat: z.number().finite(),
   lng: z.number().finite(),
@@ -86,7 +95,7 @@ export function checkReport(
   const v = parsed.data;
   if (!insideDelhi(v)) return { ok: false, error: "outside" };
   // The note says where to look, never who to call.
-  if (v.note && (PHONE.test(v.note.replace(/\s/g, "")) || EMAIL.test(v.note))) {
+  if (v.note && (looksLikePhone(v.note) || EMAIL.test(v.note))) {
     return { ok: false, error: "contact" };
   }
   return { ok: true, value: v };
@@ -382,7 +391,7 @@ export async function route(deps: Deps, event: HttpEvent): Promise<HttpResult> {
   const path = event.rawPath.replace(/\/+$/, "");
   if (method === "GET" && path === "/tonight") {
     const origin = (event.queryStringParameters?.origin ?? "kashmere-gate") as OriginId;
-    if (!(origin in ORIGINS)) return json(400, { error: "origin" });
+    if (!Object.hasOwn(ORIGINS, origin)) return json(400, { error: "origin" });
     return json(200, await tonight(deps, origin));
   }
   if (method === "POST" && path === "/reports") return postReport(deps, event);

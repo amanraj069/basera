@@ -3,6 +3,9 @@
 // donations. Points sit at well known public places, rounded to 3 decimals.
 // Asks are not seeded here. A caretaker sets them, and they are LIVE.
 //
+// A bundle that already exists is left as it is, so a rerun never undoes a
+// delivery. Pass --reset to put every bundle back to waiting.
+//
 // Usage: pnpm seed:blankets            uses TABLE_NAME
 //        pnpm seed:blankets --test     uses TEST_TABLE_NAME
 
@@ -46,6 +49,14 @@ export const BUNDLES: { point: string; id: string; item: BlanketItem; size: numb
   { point: "nizamuddin", id: "nz-2", item: "jacket", size: 8 },
   { point: "connaught-place", id: "cp-1", item: "blanket", size: 8 },
   { point: "connaught-place", id: "cp-2", item: "blanket", size: 5 },
+  { point: "kashmere-gate", id: "kg-4", item: "blanket", size: 8 },
+  { point: "kashmere-gate", id: "kg-5", item: "jacket", size: 5 },
+  { point: "kashmere-gate", id: "kg-6", item: "blanket", size: 6 },
+  { point: "nizamuddin", id: "nz-3", item: "blanket", size: 10 },
+  { point: "nizamuddin", id: "nz-4", item: "jacket", size: 4 },
+  { point: "connaught-place", id: "cp-3", item: "blanket", size: 12 },
+  { point: "connaught-place", id: "cp-4", item: "jacket", size: 6 },
+  { point: "connaught-place", id: "cp-5", item: "blanket", size: 4 },
 ];
 
 export function seedItems() {
@@ -72,9 +83,24 @@ async function main() {
     : process.env.TABLE_NAME;
   if (!table) throw new Error("Set TABLE_NAME, see pnpm env:write");
   const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "ap-south-1" }));
-  for (const item of seedItems()) await ddb.send(new PutCommand({ TableName: table, Item: item }));
+  const reset = process.argv.includes("--reset");
+  let added = 0;
+  for (const item of seedItems()) {
+    try {
+      await ddb.send(
+        new PutCommand({
+          TableName: table,
+          Item: item,
+          ConditionExpression: reset ? undefined : "attribute_not_exists(PK)",
+        }),
+      );
+      added++;
+    } catch (e) {
+      if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+    }
+  }
   console.log(
-    `seeded ${POINTS.length} collection points and ${BUNDLES.length} bundles in ${table}`,
+    `${added} of ${POINTS.length + BUNDLES.length} points and bundles written in ${table}`,
   );
 }
 

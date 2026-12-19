@@ -48,20 +48,40 @@ export class ApiError extends Error {
   }
 }
 
+// A request that hangs gives up after this long, so a spinner never sticks.
+const TIMEOUT_MS = 15_000;
+
+export function withTimeout(init: RequestInit = {}): RequestInit {
+  if (typeof AbortSignal === "undefined" || typeof AbortSignal.timeout !== "function") return init;
+  return { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) };
+}
+
+// A reply that is not JSON, such as a gateway page, becomes a plain ApiError.
+export async function readJson<T>(res: Response): Promise<T> {
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new ApiError(res.status, "bad_json");
+  }
+}
+
 export async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`);
+  const res = await fetch(`${API_URL}${path}`, withTimeout());
   if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => ({}))).error ?? "");
-  return res.json() as Promise<T>;
+  return readJson<T>(res);
 }
 
 export async function postJson<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  const res = await fetch(
+    `${API_URL}${path}`,
+    withTimeout({
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  );
   if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => ({}))).error ?? "");
-  return res.json() as Promise<T>;
+  return readJson<T>(res);
 }
 
 // "2026-12-17" to "17 Dec 2026"

@@ -7,13 +7,10 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { Arrow } from "@/components/Arrow";
 import { PrimaryLink, SecondaryLink } from "@/components/Buttons";
 import { Reveal } from "@/components/Reveal";
-import { Snowflake } from "@/components/Snowflake";
-import { IconTile, type IconName } from "@/components/icons/Icon";
-import { CompactHead, PANEL } from "@/components/public/Head";
-import { RoleRow } from "@/components/public/RoleRow";
+import { PANEL } from "@/components/public/Head";
+import { BED_COUNT, SHELTER_COUNT } from "@/lib/shelter-map";
 import { SceneTile } from "@/components/public/Scenes";
 import { T, W } from "@/components/T";
-import type { Tag } from "@/lib/api";
 import type { Words } from "@/lib/lang";
 
 // Each step of the night: when, a short title, the drawing and the sentence.
@@ -68,68 +65,6 @@ const STEPS: {
   },
 ];
 
-const DATA: { tag: Tag; icon: IconName; name: Words; en: string; hi: string }[] = [
-  {
-    tag: "REAL",
-    icon: "shield",
-    name: { en: "Real", hi: "असली" },
-    en: "Shelters, capacity and past occupancy, from the Delhi shelter board's public pages, saved by the harvest.",
-    hi: "आश्रय, क्षमता और पिछली भराई, दिल्ली आश्रय बोर्ड के सार्वजनिक पेजों से, हार्वेस्ट द्वारा सेव।",
-  },
-  {
-    tag: "LIVE",
-    icon: "night",
-    name: { en: "Live", hi: "लाइव" },
-    en: "Tonight's temperature from Open-Meteo, free beds a caretaker set tonight, and reports filed tonight.",
-    hi: "Open-Meteo से आज रात का तापमान, देखभालकर्ता के आज दर्ज खाली बिस्तर, और आज रात की सूचनाएँ।",
-  },
-  {
-    tag: "ESTIMATE",
-    icon: "timer",
-    name: { en: "Estimate", hi: "अनुमान" },
-    en: "Free beds before a caretaker sets them, and drive times from Amazon Location.",
-    hi: "देखभालकर्ता के दर्ज करने से पहले के खाली बिस्तर, और Amazon Location से गाड़ी का समय।",
-  },
-  {
-    tag: "AI WRITTEN",
-    icon: "briefing",
-    name: { en: "Written by a model", hi: "मॉडल ने लिखा" },
-    en: "Only the crew briefing, written by Amazon Nova Micro and checked number by number by code.",
-    hi: "सिर्फ़ क्रू की ब्रीफ़िंग, जिसे Amazon Nova Micro लिखता है और कोड हर संख्या जाँचता है।",
-  },
-  {
-    tag: "SIMULATED",
-    icon: "not-started",
-    name: { en: "Simulated", hi: "सिम्युलेटेड" },
-    en: "Every person, report and night in a simulated run. Those screens also carry a banner.",
-    hi: "सिम्युलेटेड रन का हर व्यक्ति, हर सूचना और हर रात। उन स्क्रीन पर एक पट्टी भी रहती है।",
-  },
-];
-
-const LIMITS = [
-  {
-    en: "Basera has no tie up with DUSIB or any government body. It uses their public pages as data only.",
-    hi: "बसेरा का DUSIB या किसी सरकारी संस्था से कोई जुड़ाव नहीं है। यह उनके सार्वजनिक पेज सिर्फ़ आँकड़ों के लिए इस्तेमाल करता है।",
-  },
-  {
-    en: "Needs a doctor shows 112 to call. Basera does not call anyone.",
-    hi: "डॉक्टर चाहिए दबाने पर 112 दिखता है। बसेरा खुद किसी को कॉल नहीं करता।",
-  },
-  {
-    en: "Free beds are an estimate until a caretaker sets tonight's number.",
-    hi: "जब तक देखभालकर्ता आज की संख्या दर्ज न करें, खाली बिस्तर एक अनुमान हैं।",
-  },
-];
-
-// The links under the band, so the whole page can be seen at a glance.
-const NAV: { href: string; label: Words }[] = [
-  { href: "#why", label: { en: "Why", hi: "क्यों" } },
-  { href: "#night", label: { en: "The night", hi: "रात" } },
-  { href: "#try", label: { en: "Try a role", hi: "भूमिका आज़माएँ" } },
-  { href: "#data", label: { en: "The numbers", hi: "आँकड़े" } },
-  { href: "#limits", label: { en: "Limits", hi: "सीमाएँ" } },
-];
-
 // A section with its heading on one line and its content under it.
 function Section({
   id,
@@ -164,148 +99,84 @@ export default function AboutPage() {
     <>
       <SiteHeader />
       <main>
-        <CompactHead
-          title={<T en="How Basera works" hi="बसेरा कैसे काम करता है" />}
-          lead={
-            <T
-              en="Basera gets people sleeping outside on cold Delhi nights into a free shelter bed. It counts someone as sheltered only when the shelter's caretaker confirms the bed."
-              hi="बसेरा दिल्ली की ठंडी रातों में बाहर सो रहे लोगों को आश्रय के खाली बिस्तर तक पहुँचाता है। कोई तभी आश्रय में गिना जाता है जब आश्रय के देखभालकर्ता बिस्तर पक्का करते हैं।"
-            />
-          }
-        />
-        <div className={CONTAINER}>
-          <nav aria-label="On this page" className="mt-6 flex overflow-x-auto pb-1">
-            <div className="mx-auto inline-flex rounded-full bg-surface-sunken p-1.5 shadow-[inset_0_1px_2px_rgba(16,42,68,0.08),0_0_0_1px_var(--line)]">
-              {NAV.map((n) => (
-                <a
-                  key={n.href}
-                  href={n.href}
-                  className="type-label flex h-9 shrink-0 items-center rounded-full px-4 whitespace-nowrap text-text-2 transition-[background-color,color,box-shadow] duration-200 hover:bg-surface hover:text-text hover:shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-xs)]"
-                >
-                  <W w={n.label} />
-                </a>
-              ))}
+        <div
+          className={`${CONTAINER} grid grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] items-center gap-x-16 gap-y-8 pt-10 max-lg:grid-cols-1 max-sm:pt-5`}
+        >
+          <div id="why" className="min-w-0 scroll-mt-24">
+            <h1 className="type-h2 font-[300] tracking-[-0.03em]">
+              <T en="How Basera works" hi="बसेरा कैसे काम करता है" />
+            </h1>
+            <p className="type-lead mt-3 max-w-[34em] text-text-2">
+              <T
+                en="Basera gets people sleeping outside on cold Delhi nights into a free shelter bed. It counts someone as sheltered only when the shelter's caretaker confirms the bed."
+                hi="बसेरा दिल्ली की ठंडी रातों में बाहर सो रहे लोगों को आश्रय के खाली बिस्तर तक पहुँचाता है। कोई तभी आश्रय में गिना जाता है जब आश्रय के देखभालकर्ता बिस्तर पक्का करते हैं।"
+              />
+            </p>
+            <div className="mt-8 border-t border-line pt-6">
+              <h2 id="why-label" className="type-title">
+                <T en="Why Basera exists" hi="बसेरा क्यों है" />
+              </h2>
+              <p className="type-body mt-2 max-w-[38em] text-text-2">
+                <T
+                  en="Delhi has 382 night shelters and more than 20,000 beds, yet people still sleep outside on the coldest nights. The beds exist. What is missing is a fast, honest way to get one person to one free bed before the cold does."
+                  hi="दिल्ली में 382 रैन बसेरे और 20,000 से ज़्यादा बिस्तर हैं, फिर भी सबसे ठंडी रातों में लोग बाहर सोते हैं। बिस्तर मौजूद हैं। कमी है एक तेज़ और सच्चे तरीके की, जो ठंड से पहले एक इंसान को एक खाली बिस्तर तक पहुँचाए।"
+                />
+              </p>
             </div>
-          </nav>
-
-          <section id="why" aria-labelledby="why-label" className="mt-8 scroll-mt-24">
-            <Reveal>
-              <div
-                className={`${PANEL} grid grid-cols-[320px_minmax(0,1fr)] items-center gap-8 p-4 pr-8 max-md:grid-cols-1 max-md:gap-4 max-md:p-4`}
-              >
-                <SceneTile id="report" className="aspect-[16/9] w-full" />
-                <div className="max-md:px-1 max-md:pb-1">
-                  <h2 id="why-label" className="type-title">
-                    <T en="Why Basera exists" hi="बसेरा क्यों है" />
-                  </h2>
-                  <p className="type-body mt-2 max-w-[44em] text-text-2">
-                    <T
-                      en="Delhi has 382 night shelters and more than 20,000 beds, yet people still sleep outside on the coldest nights. The beds exist. What is missing is a fast, honest way to get one person to one free bed before the cold does."
-                      hi="दिल्ली में 382 रैन बसेरे और 20,000 से ज़्यादा बिस्तर हैं, फिर भी सबसे ठंडी रातों में लोग बाहर सोते हैं। बिस्तर मौजूद हैं। कमी है एक तेज़ और सच्चे तरीके की, जो ठंड से पहले एक इंसान को एक खाली बिस्तर तक पहुँचाए।"
-                    />
-                  </p>
+          </div>
+          <Reveal>
+            <div className={`${PANEL} p-4`}>
+              <SceneTile id="report" className="aspect-[16/10] w-full" />
+              <dl className="mt-4 grid grid-cols-2 divide-x divide-line border-t border-line pt-4">
+                <div className="px-2">
+                  <dd className="type-title tabular-nums">{SHELTER_COUNT}</dd>
+                  <dt className="type-caption text-text-2">
+                    <T en="night shelters" hi="रैन बसेरे" />
+                  </dt>
                 </div>
-              </div>
-            </Reveal>
-          </section>
-
+                <div className="px-5">
+                  <dd className="type-title tabular-nums">{BED_COUNT.toLocaleString("en-IN")}</dd>
+                  <dt className="type-caption text-text-2">
+                    <T en="beds" hi="बिस्तर" />
+                  </dt>
+                </div>
+              </dl>
+            </div>
+          </Reveal>
+        </div>
+        <div className={CONTAINER}>
           <Section
             id="night"
             labelId="night-label"
             title={<T en="How a night runs" hi="एक रात कैसे चलती है" />}
             sub={<T en="From 22:00 to 04:00, every night." hi="रात 10 बजे से सुबह 4 बजे तक, हर रात।" />}
           >
-            <ol className="grid grid-cols-2 gap-5 max-lg:grid-cols-1">
+            <ol className="grid grid-cols-3 gap-5 max-lg:grid-cols-2 max-sm:grid-cols-1 max-sm:gap-2.5">
               {STEPS.map((s) => (
                 <li
                   key={s.at}
-                  className={`${PANEL} grid grid-cols-[256px_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-5 p-4 max-sm:grid-cols-[132px_minmax(0,1fr)] max-sm:gap-x-3`}
+                  className={`${PANEL} flex flex-col gap-4 p-4 max-sm:flex-row max-sm:items-start max-sm:gap-3 max-sm:p-3`}
                 >
                   <SceneTile
                     id={s.scene}
-                    className="aspect-[16/9] w-full self-start sm:row-span-2"
+                    className="aspect-[16/9] w-full max-sm:aspect-square max-sm:w-[84px] max-sm:shrink-0"
                   />
-                  <div className="flex min-w-0 flex-col max-sm:justify-center">
-                    <span className="type-label inline-flex h-6 items-center self-start rounded-full bg-brand-tint px-2.5 text-brand tabular-nums">
-                      {s.at}
-                    </span>
-                    <h3 className="type-heading mt-2">
-                      <W w={s.title} />
-                    </h3>
-                  </div>
-                  <div className="flex min-w-0 flex-col max-sm:col-span-2 max-sm:mt-3">
-                    <p className="type-body-sm mt-1 text-text-2 max-sm:mt-0">
+                  <div className="flex min-w-0 flex-1 flex-col px-1 pb-1 max-sm:px-0 max-sm:pb-0">
+                    <div className="flex items-center gap-3 max-sm:gap-2">
+                      <span className="type-label inline-flex h-6 items-center rounded-full bg-brand-tint px-2.5 text-brand tabular-nums">
+                        {s.at}
+                      </span>
+                      <h3 className="type-heading">
+                        <W w={s.title} />
+                      </h3>
+                    </div>
+                    <p className="type-body-sm mt-2 text-text-2 max-sm:mt-1 max-sm:text-[13px] max-sm:leading-[19px]">
                       <T en={s.en} hi={s.hi} />
                     </p>
                   </div>
                 </li>
               ))}
             </ol>
-          </Section>
-
-          <Section
-            id="try"
-            labelId="try-label"
-            title={<T en="Try every role" hi="हर भूमिका आज़माएँ" />}
-            sub={
-              <T
-                en="Each screen opens with a ready made account. Nothing to type."
-                hi="हर स्क्रीन एक तैयार खाते से खुलती है। कुछ टाइप नहीं करना।"
-              />
-            }
-          >
-            <RoleRow />
-          </Section>
-
-          <Section
-            id="data"
-            labelId="data-label"
-            title={<T en="Where the numbers come from" hi="आँकड़े कहाँ से आते हैं" />}
-            sub={
-              <T
-                en="Code decides every number. Each one comes from one of these five sources."
-                hi="हर संख्या कोड तय करता है। हर संख्या इन पाँच में से एक स्रोत से आती है।"
-              />
-            }
-          >
-            <dl className="grid grid-cols-6 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
-              {DATA.map((d, i) => (
-                <div
-                  key={d.tag}
-                  className={`${PANEL} flex flex-col gap-3 p-5 ${i < 3 ? "lg:col-span-2" : "lg:col-span-3"}`}
-                >
-                  <dt className="type-heading flex items-center gap-3">
-                    <IconTile name={d.icon} />
-                    <W w={d.name} />
-                  </dt>
-                  <dd className="type-body-sm text-text-2">
-                    <T en={d.en} hi={d.hi} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </Section>
-
-          <Section
-            id="limits"
-            labelId="limits-label"
-            title={<T en="Limits, said plainly" hi="सीमाएँ, साफ़ शब्दों में" />}
-          >
-            <ul className={`${PANEL} grid grid-cols-3 gap-x-8 gap-y-4 p-5 max-md:grid-cols-1`}>
-              {LIMITS.map((l) => (
-                <li key={l.en} className="type-body-sm flex items-start gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="mt-px grid size-6 shrink-0 rotate-[60deg] place-items-center rounded-full bg-brand-tint text-brand shadow-[var(--highlight),0_0_0_1px_var(--line),0_0_12px_-2px_var(--glow)]"
-                  >
-                    <Snowflake size={18} />
-                  </span>
-                  <span>
-                    <T en={l.en} hi={l.hi} />
-                  </span>
-                </li>
-              ))}
-            </ul>
           </Section>
 
           <Reveal className="mt-16 max-sm:mt-12">

@@ -245,7 +245,7 @@ function Tabs({
   };
 
   return (
-    <div className="flex justify-center overflow-x-auto pb-1">
+    <div className="flex justify-center overflow-x-auto pb-1 max-sm:overflow-visible">
       <div
         ref={list}
         role="tablist"
@@ -273,7 +273,7 @@ function Tabs({
               aria-controls="moment-panel"
               tabIndex={on ? 0 : -1}
               onClick={() => pick(i)}
-              className={`relative flex h-10 shrink-0 items-center gap-2 overflow-hidden rounded-control px-4 transition-colors duration-200 max-sm:px-3.5 ${
+              className={`relative flex h-10 shrink-0 items-center gap-2 overflow-hidden rounded-control px-4 transition-colors duration-200 max-sm:h-9 max-sm:flex-auto max-sm:justify-center max-sm:px-1.5 max-sm:whitespace-nowrap max-sm:[&_.type-label]:text-[12px] ${
                 on ? "text-text" : "text-text-2 hover:text-text"
               }`}
             >
@@ -509,7 +509,7 @@ export function HowItWorks() {
         role="tabpanel"
         aria-labelledby={`moment-${m.id}`}
         onPointerDown={() => setRestart((r) => r + 1)}
-        className="mt-8 grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] items-center gap-14 max-lg:grid-cols-1 max-lg:gap-8"
+        className="mt-8 grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] items-center gap-14 max-lg:grid-cols-1 max-lg:gap-8 max-sm:mt-5 max-sm:gap-5"
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
@@ -523,7 +523,7 @@ export function HowItWorks() {
             <div className="aspect-[16/9] w-full max-w-[480px] overflow-hidden rounded-[20px] bg-brand-tint shadow-[var(--highlight),0_0_0_1px_var(--line)]">
               <Vignette id={m.id} />
             </div>
-            <p className="type-label mt-7 text-text-3">
+            <p className="type-label mt-7 text-text-3 max-sm:mt-5">
               <W w={m.role} />
             </p>
             <h3 className="type-title mt-1.5">
@@ -532,7 +532,7 @@ export function HowItWorks() {
             <p className="type-body mt-2.5 max-w-[46ch] text-text-2">
               <W w={m.body} />
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 max-sm:mt-3">
               <Link
                 href={m.link.href}
                 className="group type-label inline-flex items-center gap-1.5 rounded-control text-brand hover:text-brand-hover"
@@ -543,38 +543,41 @@ export function HowItWorks() {
             </div>
           </motion.div>
         </AnimatePresence>
-        {/* The window never leaves. Only its title and its screen change. */}
-        <Window
-          frameRef={frame}
-          title={
+        {/* The window never leaves. Only its title and its screen change.
+            Phones show the drawing alone, so the window is left out there. */}
+        <div className="min-w-0 max-sm:hidden">
+          <Window
+            frameRef={frame}
+            title={
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={m.id}
+                  className="inline-block"
+                  initial={still ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={still ? undefined : { opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18, ease: EASE }}
+                >
+                  <W w={m.window} />
+                </motion.span>
+              </AnimatePresence>
+            }
+          >
             <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={m.id}
-                className="inline-block"
-                initial={still ? false : { opacity: 0, y: 4 }}
+              <motion.div
+                key={`${m.id}-${run}`}
+                className="h-full"
+                initial={still ? false : { opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={still ? undefined : { opacity: 0, y: -4 }}
-                transition={{ duration: 0.18, ease: EASE }}
+                exit={still ? undefined : { opacity: 0, y: -6 }}
+                transition={{ duration: 0.22, ease: EASE }}
               >
-                <W w={m.window} />
-              </motion.span>
+                <m.Mock stage={stage} />
+              </motion.div>
             </AnimatePresence>
-          }
-        >
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={`${m.id}-${run}`}
-              className="h-full"
-              initial={still ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={still ? undefined : { opacity: 0, y: -6 }}
-              transition={{ duration: 0.22, ease: EASE }}
-            >
-              <m.Mock stage={stage} />
-            </motion.div>
-          </AnimatePresence>
-          {!still && <DemoCursor frame={frame} target={target} pressing={pressing} />}
-        </Window>
+            {!still && <DemoCursor frame={frame} target={target} pressing={pressing} />}
+          </Window>
+        </div>
       </div>
     </div>
   );

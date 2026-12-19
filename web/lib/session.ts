@@ -3,7 +3,7 @@
 // The signed in role, kept for this browser tab only.
 
 import { useCallback, useEffect, useState } from "react";
-import { API_URL, ApiError } from "./api";
+import { API_URL, ApiError, readJson, withTimeout } from "./api";
 
 export type Role = "officer" | "crew" | "caretaker" | "volunteer";
 export interface Session {
@@ -19,27 +19,38 @@ const listeners = new Set<() => void>();
 export function readSession(): Session | null {
   if (typeof window === "undefined") return null;
   try {
-    const s = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Session | null;
+    const s = (JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Session | null) ?? memory;
     return s && s.expiresAt > Date.now() + 60_000 ? s : null;
   } catch {
-    return null;
+    return memory && memory.expiresAt > Date.now() + 60_000 ? memory : null;
   }
 }
 
+// Kept in memory too, so a tab with blocked storage still works.
+let memory: Session | null = null;
+
 function save(s: Session | null) {
-  if (s) sessionStorage.setItem(KEY, JSON.stringify(s));
-  else sessionStorage.removeItem(KEY);
+  memory = s;
+  try {
+    if (s) sessionStorage.setItem(KEY, JSON.stringify(s));
+    else sessionStorage.removeItem(KEY);
+  } catch {
+    // Storage can be blocked. The in memory copy carries on.
+  }
   listeners.forEach((l) => l());
 }
 
 export async function signInAs(user: string): Promise<Session> {
-  const res = await fetch(`${API_URL}/demo/session`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ user }),
-  });
+  const res = await fetch(
+    `${API_URL}/demo/session`,
+    withTimeout({
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ user }),
+    }),
+  );
   if (!res.ok) throw new ApiError(res.status, "sign in");
-  const s = (await res.json()) as Session;
+  const s = await readJson<Session>(res);
   save(s);
   return s;
 }
@@ -67,16 +78,19 @@ export function useSession(): { session: Session | null; ready: boolean } {
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const s = readSession();
   if (!s) throw new ApiError(401, "sign in");
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: {
-      ...(init.body ? { "content-type": "application/json" } : {}),
-      authorization: `Bearer ${s.accessToken}`,
-    },
-  });
+  const res = await fetch(
+    `${API_URL}${path}`,
+    withTimeout({
+      ...init,
+      headers: {
+        ...(init.body ? { "content-type": "application/json" } : {}),
+        authorization: `Bearer ${s.accessToken}`,
+      },
+    }),
+  );
   if (res.status === 401) save(null);
   if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => ({}))).error ?? "");
-  return res.json() as Promise<T>;
+  return readJson<T>(res);
 }
 
 export const getAuthed = <T>(path: string) => call<T>(path);

@@ -17,6 +17,8 @@ const mapReady = (page: Page) =>
   });
 
 async function axe(page: Page) {
+  // Let the entry animation finish, or half faded text reads as low contrast.
+  await page.waitForTimeout(700);
   const r = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa"])
     .exclude(".maplibregl-canvas-container")
@@ -28,7 +30,7 @@ async function axe(page: Page) {
 }
 
 async function signIn(page: Page, role: "Officer" | "Crew" | "Caretaker") {
-  await page.goto("/about");
+  await page.goto("/signin");
   // Wait until the page is interactive, or the click can land before React does.
   const group = page.locator('[role="group"][aria-label="Try a role"][data-ready="true"]');
   await group.getByRole("button", { name: role }).click();
@@ -177,9 +179,11 @@ test("one night through officer, crew and caretaker", async ({ browser }, info) 
   await phone.close();
 });
 
-test("role screens offer every team screen to anyone signed out", async ({ page }, info) => {
+test("a team link signs in on its own, with no role picker in the way", async ({ page }, info) => {
   await page.goto("/control");
-  await expect(page.getByRole("group", { name: "Try a role" })).toBeVisible();
+  await expect(page.getByTestId("live-clock")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Try a role" })).toHaveCount(0);
+  await expect(page).toHaveURL(/control/);
   await page.goto("/about");
   await axe(page);
   await shot(page, "about", info.project.name);

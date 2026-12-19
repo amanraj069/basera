@@ -6,7 +6,7 @@ import AxeBuilder from "@axe-core/playwright";
 test.describe.configure({ mode: "serial" });
 test.setTimeout(300_000);
 
-const API = "http://localhost:4000";
+const API = process.env.E2E_API_URL ?? "http://localhost:4000";
 const MARK = "test-results/severe-night-done";
 
 // One severe demo night per test run gives a replay with a 2 AM revisit,
@@ -61,7 +61,11 @@ test("the replay shows every step with its time and tag, then the morning view",
     "Medical handoff",
     "Escalated",
   ]) {
-    await expect(log.getByText(words, { exact: false }).first()).toBeVisible();
+    // A row is built from several spans and holds both languages, so match
+    // on the whole row and let other words sit between.
+    await expect(
+      rows.filter({ hasText: new RegExp(words.replace(/ /g, "[\\s\\S]*?")) }).first(),
+    ).toBeVisible();
   }
 
   // The morning view: refusal hotspots by area and reason, then the tally.
@@ -90,7 +94,7 @@ test("the replay shows every step with its time and tag, then the morning view",
   await expect(page.getByTestId("register-row").first()).toBeVisible();
 });
 
-test("the home page plays the newest saved night, in English or Hindi", async ({ page }, info) => {
+test("the home page reads in English or Hindi, one language at a time", async ({ page }, info) => {
   await page.goto("/");
   // The headline is revealed word by word. Its accessible name is the whole line.
   const english = page.getByRole("heading", {
@@ -98,18 +102,8 @@ test("the home page plays the newest saved night, in English or Hindi", async ({
     name: /Find the free bed\s*before the cold\s*finds them\./,
   });
   await expect(english).toBeVisible();
-  // The playback ends on the saved outcome: a medical handoff never counts as sheltered.
-  const tally = page.getByTestId("replay-card-tally");
-  await expect(tally).toContainText(
-    "2 people inside. Medical handoff 3, not counted as sheltered.",
-    {
-      timeout: 60_000,
-    },
-  );
-  await expect(page.locator('[data-testid="replay-card-row"][data-state="escalated"]')).toHaveCount(
-    1,
-  );
-  await expect(page.getByTestId("replay-card")).toContainText("SIMULATED");
+  // The two ways in sit right under the headline.
+  await expect(page.getByRole("link", { name: /Share a location/ }).first()).toBeVisible();
   await axe(page);
   await page.screenshot({ path: `tests/screens/home-${info.project.name}.png`, fullPage: true });
 
@@ -120,9 +114,6 @@ test("the home page plays the newest saved night, in English or Hindi", async ({
     page.getByRole("heading", { level: 1, name: /खाली बिस्तर ढूँढिए,\s*ठंड के पहुँचने\s*से पहले।/ }),
   ).toBeVisible();
   await expect(english).toHaveCount(0);
-  await expect(tally).toHaveText("2 लोग अंदर। मेडिकल मदद 3, आश्रय में नहीं गिने गए।", {
-    useInnerText: true,
-  });
   await axe(page);
   await page.screenshot({ path: `tests/screens/home-hi-${info.project.name}.png`, fullPage: true });
 

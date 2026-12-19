@@ -766,6 +766,96 @@ html:has(main[data-snap]) {
   mask-image: linear-gradient(180deg, #000 55%, rgba(0, 0, 0, 0.6) 100%);
 }
 
+/* A light layer of snow on the top edge of the footer. Colours live here so the drift
+   follows the theme. Light: white snow with cool blue shade so it reads
+   against the pale page. Dark: moonlit snow, a little dimmer. */
+.snow-drift {
+  --sd-mid-top: #f6f9fc;
+  --sd-mid-low: #d5e3ee;
+  --sd-front-top: #ffffff;
+  --sd-front-mid: #f7fafc;
+  --sd-front-low: #e6eef5;
+  --sd-ball-light: #ffffff;
+  --sd-ball-edge: #c8dbe9;
+  --sd-shade: rgba(70, 112, 150, 0.2);
+  --sd-cast: rgba(70, 112, 150, 0.14);
+  --sd-ao: rgba(70, 112, 150, 0.05);
+  --sd-rim: rgba(255, 255, 255, 0.95);
+  --sd-grain: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .snow-drift {
+    --sd-mid-top: #d3e1eb;
+    --sd-mid-low: #9bb3c5;
+    --sd-front-top: #f3f8fb;
+    --sd-front-mid: #e1ebf2;
+    --sd-front-low: #cddce7;
+    --sd-ball-light: #ffffff;
+    --sd-ball-edge: #a9c0d1;
+    --sd-shade: rgba(10, 25, 40, 0.3);
+    --sd-cast: rgba(0, 0, 0, 0.5);
+    --sd-ao: rgba(10, 25, 40, 0.1);
+    --sd-rim: rgba(255, 255, 255, 0.6);
+    --sd-grain: #ffffff;
+  }
+}
+:root[data-theme="dark"] .snow-drift {
+  --sd-mid-top: #d3e1eb;
+  --sd-mid-low: #9bb3c5;
+  --sd-front-top: #f3f8fb;
+  --sd-front-mid: #e1ebf2;
+  --sd-front-low: #cddce7;
+  --sd-ball-light: #ffffff;
+  --sd-ball-edge: #a9c0d1;
+  --sd-shade: rgba(10, 25, 40, 0.3);
+  --sd-cast: rgba(0, 0, 0, 0.5);
+  --sd-ao: rgba(10, 25, 40, 0.1);
+  --sd-rim: rgba(255, 255, 255, 0.6);
+  --sd-grain: #ffffff;
+}
+.dg-mid-top {
+  stop-color: var(--sd-mid-top);
+}
+.dg-mid-low {
+  stop-color: var(--sd-mid-low);
+}
+.dg-front-top {
+  stop-color: var(--sd-front-top);
+}
+.dg-front-mid {
+  stop-color: var(--sd-front-mid);
+}
+.dg-front-low {
+  stop-color: var(--sd-front-low);
+}
+.dg-ball-light {
+  stop-color: var(--sd-ball-light);
+}
+.dg-ball-edge {
+  stop-color: var(--sd-ball-edge);
+}
+.dg-cast {
+  stop-color: var(--sd-cast);
+}
+.drift-ao {
+  fill: none;
+  stroke: var(--sd-ao);
+}
+.drift-rim {
+  stroke: var(--sd-rim);
+  stroke-width: 1.4;
+}
+.drift-lip {
+  fill: var(--sd-front-low);
+}
+.drift-shade {
+  fill: var(--sd-shade);
+}
+.drift-grain {
+  fill: var(--sd-grain);
+  opacity: 0.85;
+}
+
 /* Crystals in the footer band turn very slowly. */
 @keyframes flake-turn {
   from {
@@ -1057,6 +1147,28 @@ html:has(main[data-snap]) {
   .vig-warm,
   .vig-z,
   .vig-strike {
+    animation: none;
+  }
+}
+
+/* A soft ring that breathes around each live stop on the map. */
+@keyframes live-ring {
+  from {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+.live-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: live-ring 1.6s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-ring {
     animation: none;
   }
 }

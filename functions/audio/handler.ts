@@ -111,7 +111,7 @@ export async function route(
   event: { rawPath: string; queryStringParameters?: Record<string, string | undefined> | null },
 ): Promise<{ statusCode: number; headers: Record<string, string>; body: string }> {
   const origin = (event.queryStringParameters?.origin ?? "kashmere-gate") as OriginId;
-  if (event.rawPath.replace(/\/+$/, "") !== "/audio" || !(origin in ORIGINS)) {
+  if (event.rawPath.replace(/\/+$/, "") !== "/audio" || !Object.hasOwn(ORIGINS, origin)) {
     return {
       statusCode: 404,
       headers: { "content-type": "application/json" },

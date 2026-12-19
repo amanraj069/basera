@@ -114,10 +114,14 @@ function sameNumbers(a: Record<string, number>, b: Record<string, number>) {
   );
 }
 
+// caretaker1 as seeded, before the run moves the account between shelters.
+let home: Record<string, unknown> | undefined;
+
 async function main() {
   const night = nightOf(new Date());
   say(`demo night ${night}, ${severity}, table ${table}`);
   await seedTestTable((m) => say(m));
+  home = (await ddb.send(new GetCommand({ TableName: table, Key: keys.user("caretaker1") }))).Item;
 
   // The test table is fresh, so only this run's items exist tonight.
   for (const i of await nightItems(night)) {
@@ -200,7 +204,7 @@ async function main() {
     }
   }
   say(`execution ${status}`);
-  if (status !== "SUCCEEDED") process.exit(1);
+  if (status !== "SUCCEEDED") throw new Error(`the run ended ${status}`);
 
   const items = await nightItems(night);
   const meta = (await ddb.send(new GetCommand({ TableName: table, Key: keys.nightRun(night) })))
@@ -270,10 +274,20 @@ async function main() {
   ];
   console.log("");
   for (const [what, ok] of expect) console.log(`  ${ok ? "PASS" : "FAIL"}  ${what}`);
-  if (expect.some(([, ok]) => !ok)) process.exit(1);
+  if (expect.some(([, ok]) => !ok)) throw new Error("the demo night did not end as expected");
 }
 
-main().catch((err) => {
+// The run stands caretaker1 in at each stop's shelter. Put the account back
+// at its own shelter afterwards, whether the run passed or not.
+async function withCaretakerRestored(run: () => Promise<void>) {
+  try {
+    await run();
+  } finally {
+    if (home) await ddb.send(new PutCommand({ TableName: table, Item: home }));
+  }
+}
+
+withCaretakerRestored(main).catch((err) => {
   console.error(err);
-  process.exit(1);
+  process.exitCode = 1;
 });

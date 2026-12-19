@@ -9,6 +9,7 @@ export default tseslint.config(
       "**/dist/**",
       "**/cdk.out/**",
       "**/.next/**",
+      "**/.next-e2e/**",
       "**/.build-web/**",
       "**/out/**",
       "**/coverage/**",

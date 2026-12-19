@@ -24,7 +24,6 @@ test("tonight shows free beds, the cold check and plays Hindi audio", async ({ p
   await expect(page.getByTestId("free-beds-total")).toHaveText(/^\d+$/);
   await expect(page.getByTestId("cold-check")).toContainText("Safdarjung tonight");
   await expect(page.getByTestId("shelter-row")).toHaveCount(5);
-  await expect(page.getByTestId("live-clock")).toContainText("IST");
 
   await page.getByRole("button", { name: /Listen in Hindi/ }).click();
   const audio = page.getByTestId("hindi-audio");

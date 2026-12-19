@@ -73,7 +73,7 @@ function Countdown({ from, on }: { from: number; on: boolean }) {
   const [s, setS] = useState(from);
   useEffect(() => {
     setS(from);
-    if (!on) return;
+    if (!on || matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => setS((v) => Math.max(0, v - 7)), 60);
     return () => clearInterval(id);
   }, [on, from]);

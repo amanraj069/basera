@@ -101,6 +101,9 @@ describe("checkReport", () => {
     ["more than 10 people", { ...report, people: 11 }, "invalid"],
     ["a pin outside Delhi", { ...report, lat: 19.07, lng: 72.88 }, "outside"],
     ["a phone number in the note", { ...report, note: "call 98765 43210" }, "contact"],
+    ["a phone number split by dashes", { ...report, note: "98765-43210" }, "contact"],
+    ["a phone number split by dots", { ...report, note: "9.8.7.6.5.4.3.2.1.0" }, "contact"],
+    ["a phone number in Devanagari digits", { ...report, note: "९८७६५४३२१०" }, "contact"],
     ["an email in the note", { ...report, note: "mail a@b.in" }, "contact"],
   ])("refuses %s", (_, input, error) => {
     expect(checkReport(input)).toEqual({ ok: false, error });
@@ -190,6 +193,15 @@ describe("public API", () => {
       201,
     );
     expect(JSON.stringify(table.all())).not.toContain("203.0.113.5");
+  });
+
+  it("refuses an origin that is not one of ours, even an object property name", async () => {
+    const { deps } = setup();
+    const res = await route(deps, {
+      ...event("GET", "/tonight"),
+      queryStringParameters: { origin: "constructor" },
+    });
+    expect(res.statusCode).toBe(400);
   });
 
   it("refuses bad input with a reason", async () => {

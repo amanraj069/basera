@@ -72,6 +72,7 @@ export default function ReportPage() {
   const rounded = `${centre.lat.toFixed(2)}, ${centre.lng.toFixed(2)}`;
 
   async function send() {
+    if (sending) return;
     setStatus("sending");
     setError(null);
     try {
@@ -90,6 +91,10 @@ export default function ReportPage() {
 
   function useMyLocation() {
     setLocError(false);
+    if (!navigator.geolocation) {
+      setLocError(true);
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
       (p) => setFlyTo({ lat: p.coords.latitude, lng: p.coords.longitude }),
       () => setLocError(true),

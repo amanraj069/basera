@@ -11,6 +11,7 @@ import { DynamoDBDocumentClient, GetCommand, PutCommand, ScanCommand } from "@aw
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { keys } from "../shared/keys";
 import { defaultDeps, route } from "../functions/blankets/handler";
+import { listBundles } from "../functions/blankets/store";
 
 const table = process.env.TABLE_NAME!;
 const deps = defaultDeps(table);
@@ -31,14 +32,18 @@ async function call(user: string, group: string, method: string, path: string, b
 
 // Public places the asks are placed near. The shelters themselves are real.
 const NEAR = [
-  { lat: 28.66762, lng: 77.22796, asks: { blanket: 20, jacket: 8 } },
-  { lat: 28.63041, lng: 77.21523, asks: { blanket: 15, jacket: 5 } },
-  { lat: 28.58872, lng: 77.25334, asks: { blanket: 12, jacket: 0 } },
+  { lat: 28.66762, lng: 77.22796, asks: { blanket: 40, jacket: 16 } },
+  { lat: 28.63041, lng: 77.21523, asks: { blanket: 30, jacket: 12 } },
+  { lat: 28.58872, lng: 77.25334, asks: { blanket: 30, jacket: 10 } },
 ];
-// Who carries how many bundles.
+// How many bundles each simulated carrier should have delivered in all. A
+// rerun only carries what is still missing.
 const CARRIES: [string, number][] = [
   ["volunteer1", 3],
   ["volunteer2", 2],
+  ["volunteer3", 3],
+  ["volunteer4", 2],
+  ["volunteer5", 1],
 ];
 
 async function shelters() {
@@ -93,8 +98,10 @@ async function main() {
     say("caretaker1 is back at its own shelter");
   }
 
-  for (const [user, count] of CARRIES) {
-    for (let n = 0; n < count; n++) {
+  const before = await listBundles(deps);
+  for (const [user, target] of CARRIES) {
+    const have = before.filter((b) => b.status === "DELIVERED" && b.volunteer === user).length;
+    for (let n = have; n < target; n++) {
       const run = await call(user, "volunteer", "GET", "/blankets/run");
       if (run.data.mine) throw new Error(`${user} already holds a bundle. Finish it first.`);
       const points = run.data.points as {

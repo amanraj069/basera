@@ -183,6 +183,16 @@ export async function board(deps: Deps, night: string, stock = true) {
         asked: n.asked,
         received: n.received,
         onTheWay: n.incoming,
+        // A shelter is a public place, so its spot is shown for the map link.
+        lat: n.lat,
+        lng: n.lng,
+        // The collection point closest to this shelter, so a donor who
+        // picks the shelter is sent to the right place to leave a gift.
+        point:
+          [...points].sort(
+            (a, b) =>
+              Math.hypot(a.lat - n.lat, a.lng - n.lng) - Math.hypot(b.lat - n.lat, b.lng - n.lng),
+          )[0]?.id ?? null,
         tag: (n as { tag?: string }).tag ?? "LIVE",
       }))
       .sort(
