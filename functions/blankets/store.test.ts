@@ -180,6 +180,32 @@ describe("a claim that runs out", () => {
   });
 });
 
+describe("a bundle still out when the date changes", () => {
+  const NEXT = "2026-12-19";
+
+  it("releases an expired claim against the ask of the night it was claimed on", async () => {
+    const { deps } = setup();
+    await claim(deps, NIGHT, "volunteer1", "kg", "b1");
+    clock = new Date(clock.getTime() + 31 * 60 * 1000);
+    // The board is first opened on the next night, where no ask exists yet.
+    expect(await releaseExpired(deps, NEXT)).toBe(1);
+    expect((await getBundle(deps, "kg", "b1"))!.status).toBe("AVAILABLE");
+    const need = (await getNeed(deps, NIGHT, "210", "blanket"))!;
+    expect([need.incoming, need.room]).toEqual([0, 30]);
+    expect(await getRun(deps, "volunteer1")).toBeUndefined();
+  });
+
+  it("counts a late drop on the ask it was claimed for", async () => {
+    const { deps } = setup();
+    await claim(deps, NIGHT, "volunteer1", "kg", "b1");
+    await pickup(deps, NIGHT, "volunteer1");
+    await deliver(deps, NEXT, "volunteer1");
+    const need = (await getNeed(deps, NIGHT, "210", "blanket"))!;
+    expect([need.received, need.incoming, need.room]).toEqual([10, 0, 20]);
+    expect(await getNeed(deps, NEXT, "210", "blanket")).toBeUndefined();
+  });
+});
+
 describe("the drop", () => {
   it("raises received by the bundle size and ends the run", async () => {
     const { deps } = setup();

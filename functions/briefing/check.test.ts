@@ -21,6 +21,25 @@ describe("numbersIn", () => {
   });
 });
 
+describe("a night below zero", () => {
+  const frosty = { ...facts("severe"), minC: -7 };
+
+  it("reads a leading minus as part of the number, and a dash between numbers as a dash", () => {
+    expect(numbersIn("आज रात -2 डिग्री")).toEqual([-2]);
+    expect(numbersIn("Porta Cabin-1 और 22:00-04:00")).toEqual([1, 22, 0, 4, 0]);
+  });
+
+  it("lets the template pass its own check", () => {
+    expect(checkBriefing(templateBriefing(frosty), frosty)).toEqual({ ok: true, problems: [] });
+  });
+
+  it("rejects the temperature written without its minus", () => {
+    const text = templateBriefing(frosty).replace("-7 डिग्री", "7 डिग्री");
+    expect(text).not.toBe(templateBriefing(frosty));
+    expect(checkBriefing(text, frosty).ok).toBe(false);
+  });
+});
+
 describe("briefing check", () => {
   it("passes a briefing whose numbers all come from the facts", () => {
     const text =

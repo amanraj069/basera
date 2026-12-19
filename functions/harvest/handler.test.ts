@@ -1,6 +1,16 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildItems, insideDelhi, istDate, searchName, zoneOf } from "./handler";
+import { FakeTable } from "../testing/fakeTable";
+import { keys } from "../../shared/keys";
+import {
+  buildItems,
+  insideDelhi,
+  istDate,
+  searchName,
+  writeEstimate,
+  zoneOf,
+  type Deps,
+} from "./handler";
 import { parseDetailPage } from "./parse";
 
 const page = (nsid: number) =>
@@ -75,5 +85,28 @@ describe("helpers", () => {
 
   it("uses the India date", () => {
     expect(istDate(new Date("2026-12-16T19:00:00Z"))).toBe("2026-12-17");
+  });
+});
+
+describe("tonight's free beds", () => {
+  const NIGHT = "2026-12-17";
+  const estimate = { ...keys.freeBeds("010", NIGHT), freeBeds: 40, tag: "ESTIMATE" };
+  const setup = () => {
+    const table = new FakeTable();
+    return { table, deps: { ddb: table as unknown as Deps["ddb"], table: "t" } };
+  };
+
+  it("writes the estimate, and writes it again on a second harvest", async () => {
+    const { table, deps } = setup();
+    expect(await writeEstimate(deps, estimate)).toBe(true);
+    expect(await writeEstimate(deps, { ...estimate, freeBeds: 38 })).toBe(true);
+    expect(table.get(keys.freeBeds("010", NIGHT))?.freeBeds).toBe(38);
+  });
+
+  it("never replaces a number the caretaker set", async () => {
+    const { table, deps } = setup();
+    table.put({ ...keys.freeBeds("010", NIGHT), freeBeds: 3, tag: "LIVE" });
+    expect(await writeEstimate(deps, estimate)).toBe(false);
+    expect(table.get(keys.freeBeds("010", NIGHT))).toMatchObject({ freeBeds: 3, tag: "LIVE" });
   });
 });

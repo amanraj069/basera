@@ -171,6 +171,59 @@ describe("decision API", () => {
     await route(deps, as("caretaker1", "caretaker", { key: next.key, outcome: "bed_given" }));
     expect(table.get(keys.freeBeds("050", NIGHT))?.freeBeds).toBe(0);
   });
+
+  it("takes a bed for every person at the stop", async () => {
+    const { deps, table, wait } = setup();
+    table.put({ ...table.get(keys.stop(NIGHT, 1, 1))!, people: 3 });
+    table.put({ ...table.get(keys.freeBeds("050", NIGHT))!, freeBeds: 10 });
+    const { key } = await wait("confirm");
+    await route(deps, as("caretaker1", "caretaker", { key, outcome: "bed_given" }));
+    expect(table.get(keys.freeBeds("050", NIGHT))?.freeBeds).toBe(7);
+  });
+
+  it("stops at zero when more people get a bed than the record showed free", async () => {
+    const { deps, table, wait } = setup();
+    table.put({ ...table.get(keys.stop(NIGHT, 1, 1))!, people: 3 });
+    table.put({ ...table.get(keys.freeBeds("050", NIGHT))!, freeBeds: 2 });
+    const { key } = await wait("confirm");
+    await route(deps, as("caretaker1", "caretaker", { key, outcome: "bed_given" }));
+    expect(table.get(keys.freeBeds("050", NIGHT))?.freeBeds).toBe(0);
+  });
+});
+
+describe("the deadline on a wait", () => {
+  const base = {
+    table: "basera-test",
+    night: NIGHT,
+    runId: RUN,
+    kind: "confirm" as const,
+    timeout: 30,
+    van: 1,
+    stop: 1,
+    tries: 1,
+  };
+
+  it("is counted from when the workflow entered the wait, not from when the token is stored", async () => {
+    const { steps } = setup();
+    // The worker picked the task up 10 seconds after the workflow began waiting.
+    const enteredAt = new Date(clock.getTime() - 10_000).toISOString();
+    const { deadline } = await storeToken(steps, { ...base, enteredAt }, "token-late");
+    expect(new Date(deadline).getTime()).toBeLessThan(clock.getTime() + 20_000);
+  });
+
+  it("ends before the workflow's own timeout, so an accepted answer always reaches it", async () => {
+    const { deps, steps, sent } = setup();
+    const { key } = await storeToken(
+      steps,
+      { ...base, enteredAt: clock.toISOString() },
+      "token-edge",
+    );
+    // One second before the workflow times out is already too late here.
+    clock = new Date(clock.getTime() + 29_000);
+    const res = await route(deps, as("caretaker1", "caretaker", { key, outcome: "bed_given" }));
+    expect(res.statusCode).toBe(410);
+    expect(sent).toHaveLength(0);
+  });
 });
 
 describe("workflow steps", () => {

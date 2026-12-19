@@ -60,7 +60,10 @@ const ENGLISH: Record<string, number> = {
 export function numbersIn(text: string): number[] {
   const latin = toLatin(text);
   const out: number[] = [];
-  for (const m of latin.matchAll(/\d+(?:\.\d+)?/g)) out.push(Number(m[0]));
+  // A minus sign that starts a number makes it negative, so a night of
+  // -2 degrees is checked as -2. A dash between two numbers is not a sign.
+  for (const m of latin.matchAll(/(?<![\p{L}\p{N}])[-\u2212]?\d+(?:\.\d+)?/gu))
+    out.push(Number(m[0].replace("\u2212", "-")));
   for (const w of latin.split(/[\s,.।:;!?()"'-]+/)) {
     const n = WORDS[w] ?? ENGLISH[w.toLowerCase()];
     if (n !== undefined) out.push(n);

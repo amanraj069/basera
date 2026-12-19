@@ -39,7 +39,7 @@ export interface Timeouts {
   revisitWait: number;
 }
 
-// Seconds. PLAN.md section 4.
+// Seconds.
 export const TIMEOUTS: Timeouts = {
   approval: 20 * 60,
   accept: 10 * 60,

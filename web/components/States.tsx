@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icons/Icon";
+import { T } from "./T";
 
 // What will appear here and when.
 export function EmptyState({
@@ -38,4 +39,20 @@ export function ErrorState({ children, action }: { children: ReactNode; action?:
 // Grey block shaped like the content it stands for.
 export function Skeleton({ className = "" }: { className?: string }) {
   return <div aria-hidden="true" className={`skeleton rounded-control ${className}`} />;
+}
+
+// Shown when a live screen has data on it but the last refresh failed, so
+// nobody reads stale numbers as current. It goes away on the next good load.
+export function StaleNote({ show }: { show: boolean }) {
+  if (!show) return null;
+  return (
+    <p
+      role="status"
+      data-testid="stale-note"
+      className="type-caption fixed right-4 bottom-4 z-40 flex items-center gap-2 rounded-control border border-line-strong bg-surface px-3 py-2 text-text shadow-md max-sm:right-3 max-sm:bottom-3 dark:shadow-none"
+    >
+      <Icon name="info" size={16} className="text-text-2" />
+      <T en="Not updating. Trying again." hi="अपडेट नहीं हो रहा। फिर कोशिश जारी है।" />
+    </p>
+  );
 }

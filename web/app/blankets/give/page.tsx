@@ -92,6 +92,7 @@ function GiveForm({ onSent }: { onSent: (code: string) => void }) {
   const [point, setPoint] = useState<string | null>(null);
   const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
+  const [noLocation, setNoLocation] = useState(false);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState<Words | null>(null);
   // One key for this gift. A double tap or a retry on a bad network sends
@@ -124,15 +125,19 @@ function GiveForm({ onSent }: { onSent: (code: string) => void }) {
   const chosen = (points.some((p) => p.id === point) ? point : null) ?? points[0]?.id ?? null;
 
   function locate() {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) return setNoLocation(true);
     setLocating(true);
+    setNoLocation(false);
     navigator.geolocation.getCurrentPosition(
       (p) => {
         setHere({ lat: p.coords.latitude, lng: p.coords.longitude });
         setPoint(null);
         setLocating(false);
       },
-      () => setLocating(false),
+      () => {
+        setLocating(false);
+        setNoLocation(true);
+      },
       { timeout: 8000 },
     );
   }
@@ -323,6 +328,14 @@ function GiveForm({ onSent }: { onSent: (code: string) => void }) {
                 <T fixed en="Nearest to me" hi="मेरे सबसे पास" />
               </button>
             </legend>
+            {noLocation && (
+              <p role="status" className="type-caption clear-both mb-3 text-text-2">
+                <T
+                  en="Location was not shared. Pick a point from the list."
+                  hi="लोकेशन साझा नहीं हुई। सूची से कोई जगह चुनें।"
+                />
+              </p>
+            )}
             <div className="clear-both flex flex-col gap-2" role="radiogroup">
               {points.map((p) => {
                 const on = p.id === chosen;

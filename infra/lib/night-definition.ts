@@ -1,4 +1,4 @@
-// The NightWorkflow in Amazon States Language. PLAN.md section 4.
+// The night workflow in Amazon States Language.
 // "work" steps are done straight away by a worker. "await" steps hold a task
 // token until a person answers through the decision API, or the timeout runs
 // out. Both are activities for now and become Lambda tasks once Lambda is
@@ -18,13 +18,24 @@ const ctx = {
   "runId.$": "$.runId",
 };
 
+// A step that fails or times out is tried again with a growing pause, so
+// one throttled call does not end the night. Every step is safe to repeat.
+const RETRY = [
+  {
+    ErrorEquals: ["States.Timeout", "States.TaskFailed"],
+    MaxAttempts: 2,
+    IntervalSeconds: 5,
+    BackoffRate: 2,
+  },
+];
+
 function work(arns: NightArns, op: string, params: State, next: State): State {
   return {
     Type: "Task",
     Resource: arns.work,
     Parameters: { op, ...ctx, ...params },
     TimeoutSeconds: 300,
-    Retry: [{ ErrorEquals: ["States.Timeout"], MaxAttempts: 2, IntervalSeconds: 5 }],
+    Retry: RETRY,
     ...next,
   };
 }
@@ -41,7 +52,15 @@ function wait(
   return {
     Type: "Task",
     Resource: arns.await,
-    Parameters: { kind, ...ctx, "timeout.$": timeoutPath, ...params },
+    // The wait is timed from the moment this state is entered, so the
+    // deadline shown to a person is the one the workflow really keeps.
+    Parameters: {
+      kind,
+      ...ctx,
+      "timeout.$": timeoutPath,
+      "enteredAt.$": "$$.State.EnteredTime",
+      ...params,
+    },
     TimeoutSecondsPath: timeoutPath,
     ResultPath: resultPath,
     Catch: [{ ErrorEquals: ["States.Timeout"], ResultPath: "$.timedOut", Next: onTimeout }],
@@ -55,6 +74,10 @@ function alert(arns: NightArns, message: State, next: string): State {
     Resource: "arn:aws:states:::sns:publish",
     Parameters: { TopicArn: arns.topic, ...message },
     ResultPath: null,
+    Retry: [{ ErrorEquals: ["States.ALL"], MaxAttempts: 3, IntervalSeconds: 2, BackoffRate: 2 }],
+    // The escalation is already saved on the stop. An email that cannot
+    // be sent must not stop the rest of the night.
+    Catch: [{ ErrorEquals: ["States.ALL"], ResultPath: "$.alertError", Next: next }],
     Next: next,
   };
 }
@@ -251,6 +274,7 @@ export function nightDefinition(arns: NightArns) {
         Resource: arns.work,
         Parameters: { op: "tally", "table.$": "$.table", close: true },
         TimeoutSeconds: 300,
+        Retry: RETRY,
         End: true,
       },
       BuildPlan: {
@@ -263,6 +287,7 @@ export function nightDefinition(arns: NightArns) {
           "executionArn.$": "$$.Execution.Id",
         },
         TimeoutSeconds: 300,
+        Retry: RETRY,
         Next: "AnyStops",
       },
       AnyStops: {

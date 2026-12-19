@@ -7,8 +7,16 @@
 //
 // Usage: pnpm demo:blankets
 
-import { DynamoDBDocumentClient, GetCommand, PutCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  DynamoDBDocumentClient,
+  GetCommand,
+  PutCommand,
+  ScanCommand,
+  UpdateCommand,
+} from "@aws-sdk/lib-dynamodb";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import type { BlanketItem } from "../shared/blankets";
+import { nightOf } from "../shared/geo";
 import { keys } from "../shared/keys";
 import { defaultDeps, route } from "../functions/blankets/handler";
 import { listBundles } from "../functions/blankets/store";
@@ -68,6 +76,7 @@ async function shelters() {
 }
 
 async function main() {
+  const night = nightOf(new Date());
   const all = await shelters();
   const caretaker = (
     await ddb.send(new GetCommand({ TableName: table, Key: keys.user("caretaker1") }))
@@ -90,6 +99,17 @@ async function main() {
       for (const [item, asked] of Object.entries(spot.asks)) {
         if (!asked) continue;
         const r = await call("caretaker1", "caretaker", "POST", "/blankets/ask", { item, asked });
+        // No caretaker placed this ask, so it must not read as LIVE.
+        if (r.status === 200)
+          await ddb.send(
+            new UpdateCommand({
+              TableName: table,
+              Key: keys.need(night, s.code, item as BlanketItem),
+              UpdateExpression: "SET #tag = :sim",
+              ExpressionAttributeNames: { "#tag": "tag" },
+              ExpressionAttributeValues: { ":sim": "SIMULATED" },
+            }),
+          );
         say(`${s.name} asks for ${asked} ${item}s -> ${r.status}`);
       }
     }

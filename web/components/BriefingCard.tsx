@@ -6,6 +6,7 @@ import type { Briefing } from "@/lib/night";
 import { DataTag } from "./DataTag";
 import { Snowflake } from "./Snowflake";
 import { T } from "./T";
+import { useLang } from "@/lib/lang";
 import { StateIcon } from "./StateGlyph";
 import { PANEL, WELL } from "./field/Screen";
 
@@ -16,6 +17,7 @@ const BARS = [8, 16, 10, 20, 12];
 // The crew's Hindi briefing. The model writes it, code checks every number,
 // and the template stands in when the check fails.
 export function BriefingCard({ briefing }: { briefing: Briefing }) {
+  const lang = useLang();
   const audio = useRef<HTMLAudioElement>(null);
   const [state, setState] = useState<Playing>("idle");
   const model = briefing.source === "model";
@@ -123,8 +125,12 @@ export function BriefingCard({ briefing }: { briefing: Briefing }) {
       {/* The briefing is written and spoken in Hindi. In English the text stays
           one tap away instead of mixing scripts on the screen. */}
       <div
-        className={`${WELL} p-3 lg:max-h-[168px] lg:overflow-y-auto`}
+        className={`${WELL} p-3 focus-visible:outline-2 focus-visible:outline-brand lg:max-h-[168px] lg:overflow-y-auto`}
         data-testid="briefing-text"
+        // The text scrolls on a wide screen, so the keyboard must reach it.
+        tabIndex={0}
+        role="group"
+        aria-label={lang === "hi" ? "ब्रीफ़िंग का पाठ" : "Briefing text"}
       >
         <p data-l="hi" lang="hi" className="type-body">
           {briefing.text}

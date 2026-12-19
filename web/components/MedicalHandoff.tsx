@@ -4,12 +4,21 @@ import { useLang } from "@/lib/lang";
 import { Sheet } from "./Sheet";
 import { T } from "./T";
 
-// Basera shows the number. It never calls for the crew.
-export function MedicalHandoff({ open, onClose }: { open: boolean; onClose: () => void }) {
+export type MedicalStatus = "saving" | "logged" | "failed";
+
+// Basera shows the number. It never calls for the crew. The call button is
+// there from the first moment. The line under it follows the save.
+export function MedicalHandoff({
+  status,
+  onClose,
+}: {
+  status: MedicalStatus | null;
+  onClose: () => void;
+}) {
   const lang = useLang();
   return (
     <Sheet
-      open={open}
+      open={status !== null}
       onClose={onClose}
       label={lang === "hi" ? "मेडिकल मदद" : "Medical handoff"}
       full
@@ -24,11 +33,20 @@ export function MedicalHandoff({ open, onClose }: { open: boolean; onClose: () =
         >
           <T en="Call 112" hi="112 पर कॉल करें" />
         </a>
-        <p>
-          <T
-            en="This stop leaves the shelter run and is logged as a medical handoff."
-            hi="यह स्टॉप आश्रय रन से बाहर हो गया है और मेडिकल मदद के रूप में दर्ज है।"
-          />
+        <p role="status" data-testid="medical-status" data-status={status ?? undefined}>
+          {status === "failed" ? (
+            <T
+              en="The handoff did not save. Call 112 first. Then go back to the run and tap Needs a doctor again."
+              hi="मेडिकल मदद दर्ज नहीं हुई। पहले 112 पर कॉल करें। फिर रन पर लौटकर डॉक्टर चाहिए दोबारा दबाएँ।"
+            />
+          ) : status === "logged" ? (
+            <T
+              en="This stop leaves the shelter run and is logged as a medical handoff."
+              hi="यह स्टॉप आश्रय रन से बाहर हो गया है और मेडिकल मदद के रूप में दर्ज है।"
+            />
+          ) : (
+            <T en="Saving the medical handoff." hi="मेडिकल मदद दर्ज हो रही है।" />
+          )}
         </p>
         <button
           type="button"

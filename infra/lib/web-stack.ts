@@ -1,6 +1,17 @@
-import { CfnOutput, RemovalPolicy, Stack, type StackProps, Validations } from "aws-cdk-lib";
+import {
+  CfnOutput,
+  Duration,
+  RemovalPolicy,
+  Stack,
+  type StackProps,
+  Validations,
+} from "aws-cdk-lib";
 import {
   Distribution,
+  Function as EdgeFunction,
+  FunctionCode,
+  FunctionEventType,
+  FunctionRuntime,
   PriceClass,
   ResponseHeadersPolicy,
   ViewerProtocolPolicy,
@@ -9,9 +20,20 @@ import { S3BucketOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
 import { BlockPublicAccess, Bucket, BucketEncryption, ObjectOwnership } from "aws-cdk-lib/aws-s3";
 import type { Construct } from "constructs";
 
-// Stand in page until the web app is exported in Stage 4.
-// Uploaded by hand with bin/placeholder.ts, because the account cannot run the
-// CDK deployment helper Lambda yet.
+// The site is a static export, so /tonight is stored as tonight.html. This
+// runs at the edge on every request and adds the missing ending, so a deep
+// link or a refresh finds its page.
+export const REWRITE = `function handler(event) {
+  var request = event.request;
+  var uri = request.uri;
+  if (uri.endsWith("/")) request.uri = uri + "index.html";
+  else if (uri.lastIndexOf(".") <= uri.lastIndexOf("/")) request.uri = uri + ".html";
+  return request;
+}`;
+
+// A stand in page for a bucket that has no site in it yet. Uploaded with
+// bin/placeholder.ts, because this account cannot run the helper function
+// that a CDK bucket deployment needs.
 export const PLACEHOLDER = `<!doctype html>
 <html lang="en">
 <head>
@@ -49,6 +71,8 @@ export class WebStack extends Stack {
       enforceSSL: true,
       // CloudFront standard logs still write through ACLs.
       objectOwnership: ObjectOwnership.OBJECT_WRITER,
+      // Access logs are only useful for a while. This keeps storage bounded.
+      lifecycleRules: [{ expiration: Duration.days(90) }],
       removalPolicy: RemovalPolicy.RETAIN_ON_UPDATE_OR_DELETE,
     });
     Validations.of(logBucket).acknowledge({
@@ -65,13 +89,28 @@ export class WebStack extends Stack {
       removalPolicy: RemovalPolicy.RETAIN_ON_UPDATE_OR_DELETE,
     });
 
+    const rewrite = new EdgeFunction(this, "CleanPaths", {
+      code: FunctionCode.fromInline(REWRITE),
+      runtime: FunctionRuntime.JS_2_0,
+      comment: "Maps a clean path to its exported html file",
+    });
+
     this.distribution = new Distribution(this, "Cdn", {
       defaultRootObject: "index.html",
       defaultBehavior: {
         origin: S3BucketOrigin.withOriginAccessControl(this.siteBucket),
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         responseHeadersPolicy: ResponseHeadersPolicy.SECURITY_HEADERS,
+        functionAssociations: [{ function: rewrite, eventType: FunctionEventType.VIEWER_REQUEST }],
       },
+      // A private bucket answers 403 for a page that is not there. Show the
+      // site's own not found page instead of a storage error.
+      errorResponses: [403, 404].map((httpStatus) => ({
+        httpStatus,
+        responseHttpStatus: 404,
+        responsePagePath: "/404.html",
+        ttl: Duration.minutes(5),
+      })),
       priceClass: PriceClass.PRICE_CLASS_200,
       enableLogging: true,
       logBucket,

@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/States";
 import { Snowflake } from "@/components/Snowflake";
 import { Arrow } from "@/components/Arrow";
 import { Icon } from "@/components/icons/Icon";
-import { ISLAND } from "@/components/home/ReplayCard";
+import { ISLAND } from "@/components/field/Screen";
 import { PANEL, SceneState, SceneTile } from "@/components/night/Scenes";
 import { StopsTable } from "@/components/night/StopsTable";
 import { MorningTally } from "@/components/night/MorningTally";

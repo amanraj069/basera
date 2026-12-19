@@ -54,6 +54,31 @@ describe("night workflow definition", () => {
     ]);
   });
 
+  it("tries a failed step again and never lets a failed alert end the night", () => {
+    expect(states.BuildPlan!.Retry).toEqual([
+      expect.objectContaining({
+        ErrorEquals: ["States.Timeout", "States.TaskFailed"],
+        MaxAttempts: 2,
+      }),
+    ]);
+    const alerts = Object.values(states).filter(
+      (s) => s.Resource === "arn:aws:states:::sns:publish",
+    );
+    expect(alerts.length).toBeGreaterThan(0);
+    for (const s of alerts) {
+      expect(s.Retry).toEqual([expect.objectContaining({ ErrorEquals: ["States.ALL"] })]);
+      // A failed alert carries on to the same state a sent one does.
+      expect(s.Catch).toEqual([
+        expect.objectContaining({ ErrorEquals: ["States.ALL"], Next: s.Next }),
+      ]);
+    }
+  });
+
+  it("times every wait from the moment the workflow enters it", () => {
+    for (const name of ["OfficerApproval", "CrewAccept", "CrewAtStop", "CaretakerConfirm"])
+      expect(states[name]!.Parameters).toMatchObject({ "enteredAt.$": "$$.State.EnteredTime" });
+  });
+
   it("puts a timeout on every wait for a person", () => {
     for (const name of ["OfficerApproval", "CrewAccept", "CrewAtStop", "CaretakerConfirm"]) {
       expect(states[name]).toMatchObject({ Resource: "arn:await" });

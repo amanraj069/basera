@@ -25,7 +25,7 @@ import { PrimaryButton, SecondaryButton, Spinner, buttonClass } from "@/componen
 import { DataTag } from "@/components/DataTag";
 import { DemoBanner } from "@/components/DemoBanner";
 import { StateGlyph, StateIcon, StateLabel } from "@/components/StateGlyph";
-import { ErrorState, Skeleton } from "@/components/States";
+import { ErrorState, Skeleton, StaleNote } from "@/components/States";
 import { Toast } from "@/components/Toast";
 import { Arrow } from "@/components/Arrow";
 import { Snowflake } from "@/components/Snowflake";
@@ -242,12 +242,13 @@ function Control() {
             onBack={back}
             onDone={(m) => {
               setToast(m);
-              void mutate();
+              return mutate();
             }}
           />
         </aside>
       </div>
       <Toast message={toast ? <W w={toast} /> : null} state="sheltered" onDone={clearToast} />
+      <StaleNote show={Boolean(error && data)} />
     </Shell>
   );
 }
@@ -354,13 +355,17 @@ function RightPanel({
   selected: string | null;
   onSelect: (key: string) => void;
   onBack: () => void;
-  onDone: (msg: Words) => void;
+  onDone: (msg: Words) => Promise<unknown>;
 }) {
   const run = data.run;
   const lang = useLang();
   const reduced = useReducedMotion();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<Words | null>(null);
+  // An error belongs to the phase it happened in, so it is kept with that
+  // phase and never shows above the next one.
+  const planState = data.run?.planState ?? null;
+  const [failed, setFailed] = useState<{ words: Words; phase: string | null } | null>(null);
+  const err = failed && failed.phase === planState ? failed.words : null;
   const stops = data.stops;
   const pickedStop = useMemo(() => stops.find((s) => stopLabel(s) === selected), [stops, selected]);
   const revisitOf = (s: Stop) =>
@@ -368,14 +373,19 @@ function RightPanel({
 
   async function act(fn: () => Promise<unknown>, msg: Words) {
     setBusy(true);
-    setErr(null);
+    setFailed(null);
     try {
       await fn();
-      onDone(msg);
+      // Stay busy until the screen shows the new phase, so the same
+      // button cannot be pressed twice while the old phase is still drawn.
+      await onDone(msg).catch(() => undefined);
     } catch {
-      setErr({
-        en: "That did not go through. The wait may have ended. The screen updates in 5 seconds.",
-        hi: "यह नहीं हुआ। इंतज़ार शायद खत्म हो गया। स्क्रीन 5 सेकंड में अपडेट होगी।",
+      setFailed({
+        phase: planState,
+        words: {
+          en: "That did not go through. The wait may have ended. The screen updates in 5 seconds.",
+          hi: "यह नहीं हुआ। इंतज़ार शायद खत्म हो गया। स्क्रीन 5 सेकंड में अपडेट होगी।",
+        },
       });
     } finally {
       setBusy(false);
@@ -716,7 +726,12 @@ function RightPanel({
           <StateLabel state={d} />
         </span>
       </header>
-      <div className={BODY}>
+      <div
+        className={`${BODY} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand`}
+        tabIndex={0}
+        role="group"
+        aria-label={lang === "hi" ? "स्टॉप का ब्योरा" : "Stop details"}
+      >
         {d === "escalated" && <EscalationRow stop={pickedStop} />}
         <ul className={`shrink-0 ${WELL}`}>
           <li className="type-body-sm flex items-start gap-3 px-3 py-2.5">

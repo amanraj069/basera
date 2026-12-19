@@ -1,4 +1,4 @@
-// Key builders for the single table `basera`. See PLAN.md section 4.
+// Key builders for the single table `basera`.
 
 export interface Key {
   PK: string;

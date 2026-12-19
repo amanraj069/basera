@@ -26,7 +26,9 @@ export interface ApiStackProps extends StackProps {
   webClient: UserPoolClient;
 }
 
-// Placeholder handlers. Real handlers arrive with their stages.
+// Two small inline handlers prove the gateway, the authorizer and the
+// throttle. The product handlers live in functions/ and run locally through
+// scripts/dev-api.ts until this account can create Lambda functions.
 const HEALTH = `exports.handler = async () => ({
   statusCode: 200,
   headers: { "content-type": "application/json" },

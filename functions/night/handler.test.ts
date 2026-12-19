@@ -139,6 +139,53 @@ describe("night API", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("starts one run when two officers tap start at the same moment", async () => {
+    const { deps, sent } = setup();
+    const start = () =>
+      route(deps, as("officer1", "officer", "POST", "/night/start", { demo: true, vans: 1 }));
+    const codes = (await Promise.all([start(), start()])).map((r) => r.statusCode).sort();
+    expect(codes).toEqual([202, 409]);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("gives the night back when the workflow does not start", async () => {
+    const { table, deps, sent } = setup();
+    const working = deps.sfn;
+    deps.sfn = {
+      send: () => Promise.reject(new Error("throttled")),
+    } as unknown as Deps["sfn"];
+    const start = () =>
+      route(deps, as("officer1", "officer", "POST", "/night/start", { demo: true, vans: 1 }));
+    await expect(start()).rejects.toThrow("throttled");
+    expect(table.get(keys.nightRun(NIGHT))?.planState).toBe("closed");
+    deps.sfn = working;
+    expect((await start()).statusCode).toBe(202);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("shows a backup crew the van that still waits for its accept", async () => {
+    const { table, deps } = setup();
+    table.put({ ...keys.nightRun(NIGHT), type: "NightRun", runId: "run-1", planState: "approved" });
+    // Van 2 was this crew's own. Van 1 came over from the crew that never accepted.
+    table.put({ ...keys.van(NIGHT, 1), type: "Van", van: 1, runId: "run-1", crew: "crew2" });
+    table.put({ ...keys.van(NIGHT, 2), type: "Van", van: 2, runId: "run-1", crew: "crew2" });
+    for (const van of [1, 2])
+      table.put({
+        ...keys.stop(NIGHT, van, 1),
+        type: "Stop",
+        runId: "run-1",
+        van,
+        stop: 1,
+        state: van === 1 ? "sheltered" : "accepted",
+      });
+    const run = async () =>
+      JSON.parse((await route(deps, as("crew2", "crew", "GET", "/crew/run"))).body);
+    // Nothing waits for an accept, so the van with a stop still open shows.
+    expect((await run()).van.van).toBe(2);
+    table.put({ ...table.get(keys.van(NIGHT, 1))!, awaitKind: "accept", awaitKey: "k" });
+    expect((await run()).van.van).toBe(1);
+  });
+
   it("lets only a demo run choose its severity", async () => {
     const { deps } = setup();
     const res = await route(

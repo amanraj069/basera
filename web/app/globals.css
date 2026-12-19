@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Only the tokens in DESIGN.md exist. Every Tailwind default colour,
+/* Only the design tokens below exist. Every Tailwind default colour,
    font, radius and shadow is removed first. */
 @theme {
   --color-*: initial;

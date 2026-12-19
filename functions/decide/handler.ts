@@ -182,19 +182,36 @@ async function apply(deps: Deps, t: Token, outcome: string, reason?: string) {
   const stop = await get(deps, key);
   const code = (stop?.shelter as { code: string }).code;
   await note(deps, key, "sheltered", "bed given");
-  // One bed less, never below zero.
+  // One bed less for each person at the stop, never below zero. The plan
+  // held this many beds and the tally counts this many people as sheltered.
+  const people = Math.max(1, Number(stop?.people) || 1);
+  const beds = keys.freeBeds(code, t.night);
   try {
     await deps.ddb.send(
       new UpdateCommand({
         TableName: deps.table,
-        Key: keys.freeBeds(code, t.night),
+        Key: beds,
         UpdateExpression: "SET freeBeds = freeBeds - :n",
         ConditionExpression: "freeBeds >= :n",
-        ExpressionAttributeValues: { ":n": 1 },
+        ExpressionAttributeValues: { ":n": people },
       }),
     );
   } catch (err) {
     if ((err as { name?: string }).name !== "ConditionalCheckFailedException") throw err;
+    // Fewer beds on record than people given one: the shelter is full.
+    try {
+      await deps.ddb.send(
+        new UpdateCommand({
+          TableName: deps.table,
+          Key: beds,
+          UpdateExpression: "SET freeBeds = :zero",
+          ConditionExpression: "freeBeds < :n",
+          ExpressionAttributeValues: { ":zero": 0, ":n": people },
+        }),
+      );
+    } catch (again) {
+      if ((again as { name?: string }).name !== "ConditionalCheckFailedException") throw again;
+    }
   }
 }
 

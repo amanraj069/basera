@@ -11,7 +11,7 @@ import { ShelterRow } from "@/components/ShelterRow";
 import { ListenButton } from "@/components/ListenButton";
 import { PrimaryLink } from "@/components/Buttons";
 import { DataTag } from "@/components/DataTag";
-import { ErrorState, Skeleton } from "@/components/States";
+import { ErrorState, Skeleton, StaleNote } from "@/components/States";
 import { CONTAINER } from "@/components/Page";
 import { CompactHead, PANEL } from "@/components/public/Head";
 import { ColdPill } from "@/components/public/ColdPill";
@@ -29,6 +29,7 @@ export default function TonightPage() {
   return (
     <>
       <SiteHeader />
+      <StaleNote show={Boolean(error && data)} />
       <main className="flex flex-col sm:min-h-[calc(100dvh-65px)]">
         {/* The head holds the cold check. The total sits on the shelter panel. */}
         <CompactHead
@@ -129,10 +130,6 @@ function ShelterList({ data }: { data: Tonight }) {
       </FreeBedsHero>
       <section aria-labelledby="shelters-label" className="flex flex-1 flex-col">
         <div className="flex min-h-11 items-center gap-4 border-b border-line px-5 py-2 max-sm:px-4">
-          <span
-            className="live-dot size-1.5 shrink-0 rounded-full bg-sheltered"
-            aria-hidden="true"
-          />
           <h2 id="shelters-label" className="type-label min-w-0 flex-1 text-text-2">
             <T
               en={`Nearest by drive time from ${data.origin.name}`}

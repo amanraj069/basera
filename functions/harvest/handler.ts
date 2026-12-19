@@ -5,7 +5,12 @@
 
 import { GetObjectCommand, ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { BatchWriteCommand, DynamoDBDocumentClient, GetCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  BatchWriteCommand,
+  DynamoDBDocumentClient,
+  GetCommand,
+  PutCommand,
+} from "@aws-sdk/lib-dynamodb";
 import { GeoPlacesClient, SearchTextCommand } from "@aws-sdk/client-geo-places";
 import { gsi1, keys } from "../../shared/keys";
 import { estimateFreeBeds, parseDetailPage, type ShelterPage } from "./parse";
@@ -105,7 +110,7 @@ export function buildItems(
   return { shelter, nights, freeBeds };
 }
 
-interface Deps {
+export interface Deps {
   s3: S3Client;
   ddb: DynamoDBDocumentClient;
   places: GeoPlacesClient;
@@ -171,6 +176,29 @@ async function writeAll(deps: Deps, items: Record<string, unknown>[]) {
   }
 }
 
+// Tonight's estimate never replaces a number a caretaker has set. A
+// harvest that runs again during the night leaves LIVE free beds alone.
+export async function writeEstimate(
+  deps: Pick<Deps, "ddb" | "table">,
+  freeBeds: Record<string, unknown>,
+) {
+  try {
+    await deps.ddb.send(
+      new PutCommand({
+        TableName: deps.table,
+        Item: freeBeds,
+        ConditionExpression: "attribute_not_exists(PK) OR #tag <> :live",
+        ExpressionAttributeNames: { "#tag": "tag" },
+        ExpressionAttributeValues: { ":live": "LIVE" },
+      }),
+    );
+    return true;
+  } catch (err) {
+    if ((err as { name?: string }).name !== "ConditionalCheckFailedException") throw err;
+    return false;
+  }
+}
+
 // Date in India.
 export function istDate(now: Date): string {
   return new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
@@ -192,7 +220,8 @@ export async function runHarvest(deps: Deps, now = new Date()) {
     const page = parseDetailPage(html, savedOn);
     const location = await locate(deps, page);
     const { shelter, nights, freeBeds } = buildItems(page, nsid, location, savedOn, tonight);
-    await writeAll(deps, [shelter, ...nights, freeBeds]);
+    await writeAll(deps, [shelter, ...nights]);
+    await writeEstimate(deps, freeBeds);
 
     totals.shelters++;
     totals.nights += nights.length;

@@ -17,9 +17,9 @@ const VARIANT: Record<Variant, string> = {
     "border border-line bg-surface text-text shadow-[var(--highlight),var(--sh-xs)] hover:border-line-strong",
   ghost: "text-text-2 hover:text-text hover:bg-[color-mix(in_srgb,var(--text)_6%,transparent)]",
   "frame-primary":
-    "bg-on-frame text-frame shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] hover:bg-white",
+    "bg-on-frame text-frame shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] hover:bg-on-frame/90",
   "frame-secondary":
-    "border border-frame-line bg-white/[0.04] text-on-frame hover:border-white/20 hover:bg-white/[0.07]",
+    "border border-frame-line text-on-frame hover:border-on-frame/20 hover:bg-on-frame/[0.07]",
 };
 
 // One shape for every button: radius 8, a 6px icon gap, a centred label.

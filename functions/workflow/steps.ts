@@ -27,6 +27,8 @@ interface Base {
 export interface AwaitInput extends Base {
   kind: AwaitKind;
   timeout: number;
+  // When the workflow entered the wait. Its own timer starts here.
+  enteredAt?: string;
   van?: number;
   stop?: number;
   revisit?: boolean;
@@ -36,6 +38,9 @@ export interface AwaitInput extends Base {
 
 export const stopKey = (night: string, van: number, stop: number, revisit: boolean): Key =>
   revisit ? keys.revisit(night, van, stop) : keys.stop(night, van, stop);
+
+// How long before the workflow's timeout the decision API stops taking answers.
+export const DEADLINE_MARGIN_MS = 2000;
 
 export function keyFor(input: AwaitInput): string {
   const { night, runId, van = 0, stop = 0, revisit = false } = input;
@@ -56,7 +61,11 @@ export function keyFor(input: AwaitInput): string {
 export async function storeToken(deps: StepDeps, input: AwaitInput, token: string) {
   const key = keyFor(input);
   const now = deps.now();
-  const deadline = new Date(now.getTime() + input.timeout * 1000).toISOString();
+  // The workflow times the wait from when it entered the state, not from
+  // when this token is stored. The stored deadline ends a little before
+  // the workflow's own, so an answer accepted here always reaches it.
+  const entered = input.enteredAt ? new Date(input.enteredAt).getTime() : now.getTime();
+  const deadline = new Date(entered + input.timeout * 1000 - DEADLINE_MARGIN_MS).toISOString();
   await deps.ddb.send(
     new PutCommand({
       TableName: input.table,
