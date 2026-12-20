@@ -77,8 +77,9 @@ So that the product works today, two small programs stand in for the held servic
 
 - `scripts/dev-api.ts` hosts the same handlers that become Lambda functions, with the same event shapes, and checks Cognito tokens the way the JWT authorizer does.
 - `scripts/worker.ts` polls two Step Functions activities and runs the same step functions. The real state machine in the real account still drives every night.
+- `scripts/serve.ts` runs both in one process, for a host that gives a single service. Start it with `pnpm start`.
 
-While Bedrock refuses calls, the briefing step falls back to its template, and the screen says why. The check in `functions/briefing/check.ts` runs on the template too.
+While Bedrock refuses calls, the briefing step asks a second writer when one is set in `.env` (`WRITER_URL`, `WRITER_KEY` and `WRITER_MODEL`, any chat completions endpoint). Bedrock is always asked first, and each saved briefing records which model wrote it. The Guardrail only covers Bedrock, so the second writer relies on the same check in `functions/briefing/check.ts` as every other draft. With no second writer set, or a draft with a wrong number, the template is spoken and the screen says why.
 
 Nothing changes in the handlers when the hold is lifted. The API and web stacks are already written in `infra/lib/api-stack.ts` and `infra/lib/web-stack.ts`.
 
@@ -129,7 +130,7 @@ pnpm demo:night --severe                  # one full night on the test table, wi
 
 ```sh
 pnpm lint    # eslint, prettier and two type checks
-pnpm test    # 195 unit tests
+pnpm test    # 202 unit tests
 pnpm e2e     # browser tests of every screen in light and dark, with accessibility checks
 ```
 

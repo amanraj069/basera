@@ -1,7 +1,7 @@
 // The crew briefing, written once a crew accepts its van.
 // Code builds the facts. Nova Micro writes a short Hindi briefing from them,
 // behind a Bedrock Guardrail. check.ts then tests every number. If the check
-// fails, or Bedrock does not answer, the template briefing is used instead.
+// fails, or no model answers, the template briefing is used instead.
 // Polly reads the result and the mp3 is kept in S3 next to the public audio.
 
 import { createHash } from "node:crypto";
@@ -17,8 +17,13 @@ import { templateBriefing } from "./template";
 export const MODEL = "apac.amazon.nova-micro-v1:0";
 const REGION = "ap-south-1";
 
-// Takes the system and user prompts, returns the model's text.
-export type Writer = (system: string, user: string) => Promise<string>;
+// Takes the system and user prompts, returns the model's text. A writer that
+// is not Nova Micro also says which model wrote it.
+export interface Draft {
+  text: string;
+  model: string;
+}
+export type Writer = (system: string, user: string) => Promise<string | Draft>;
 
 export interface Deps {
   ddb: Pick<DynamoDBDocumentClient, "send">;
@@ -117,6 +122,8 @@ export interface Briefing {
   why: string | null;
   problems: string[];
   planted: boolean;
+  // Which model wrote the text. Absent when the template was used.
+  model?: string;
   tag: "AI WRITTEN" | "SIMULATED" | "LIVE";
   audioKey: string;
   at: string;
@@ -130,9 +137,12 @@ export async function writeBriefing(deps: Deps, input: BriefingInput): Promise<B
   let text: string | null = null;
   let why: string | null = null;
   let problems: string[] = [];
+  let model: string | undefined;
   try {
     const { system, user } = prompts(facts);
-    let drafted = (await deps.write(system, user)).trim();
+    const out = await deps.write(system, user);
+    model = typeof out === "string" ? MODEL : out.model;
+    let drafted = (typeof out === "string" ? out : out.text).trim();
     if (planted) drafted = plantWrongCount(drafted, facts);
     const result = checkBriefing(drafted, facts);
     if (result.ok) text = drafted;
@@ -179,6 +189,7 @@ export async function writeBriefing(deps: Deps, input: BriefingInput): Promise<B
     why,
     problems,
     planted,
+    ...(source === "model" && model ? { model } : {}),
     tag: source === "model" ? "AI WRITTEN" : meta.demo === true ? "SIMULATED" : "LIVE",
     audioKey,
     at: deps.now().toISOString(),
@@ -223,5 +234,51 @@ export function bedrockWriter(guardrail?: { id: string; version: string }): Writ
     return typeof out.content === "string"
       ? out.content
       : out.content.map((c) => ("text" in c ? c.text : "")).join("");
+  };
+}
+
+// A second writer for when Bedrock refuses calls on the account. It talks to
+// any chat completions endpoint, set in .env. Its text gets no special
+// treatment: the same number check runs on it before a crew hears it.
+export function chatWriter(
+  cfg: { url: string; key: string; model: string },
+  fetcher: typeof fetch = fetch,
+): Writer {
+  return async (system, user) => {
+    const res = await fetcher(cfg.url, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${cfg.key}` },
+      body: JSON.stringify({
+        model: cfg.model,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ],
+      }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) {
+      throw Object.assign(new Error(`writer answered ${res.status}`), { name: "WriterRefused" });
+    }
+    const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    const text = body.choices?.[0]?.message?.content;
+    if (!text) throw Object.assign(new Error("writer sent no text"), { name: "WriterEmpty" });
+    return { text, model: cfg.model };
+  };
+}
+
+// Asks each writer in turn and returns the first answer. If none answers,
+// the last error is thrown and the template is used.
+export function firstToAnswer(writers: Writer[]): Writer {
+  return async (system, user) => {
+    let last: unknown = new Error("no writer set");
+    for (const write of writers) {
+      try {
+        return await write(system, user);
+      } catch (err) {
+        last = err;
+      }
+    }
+    throw last;
   };
 }
