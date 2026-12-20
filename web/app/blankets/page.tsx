@@ -57,7 +57,7 @@ export default function BlanketsPage() {
               </ErrorState>
             ) : !data ? (
               <>
-                <Skeleton className="h-[320px] rounded-panel" />
+                <Skeleton className="h-[340px] rounded-panel" />
                 <Skeleton className="h-[104px] rounded-panel" />
               </>
             ) : (
@@ -154,9 +154,14 @@ function Totals({ data }: { data: Board }) {
   );
 }
 
+// The panel keeps one height on a wide screen, with or without asks, so the
+// page never jumps. A long list scrolls inside it.
 function Needs({ data }: { data: Board }) {
   return (
-    <section aria-labelledby="needs-label" className={`${PANEL} overflow-hidden`}>
+    <section
+      aria-labelledby="needs-label"
+      className={`${PANEL} flex flex-col overflow-hidden lg:h-[340px]`}
+    >
       <div className="flex min-h-11 items-center gap-3 border-b border-line px-6 py-2 max-sm:px-4">
         <h2 id="needs-label" className="type-label text-text-2">
           <T en="What shelters asked for tonight" hi="आज रात रैन बसेरों ने क्या माँगा" />
@@ -166,7 +171,7 @@ function Needs({ data }: { data: Board }) {
         </span>
       </div>
       {data.needs.length === 0 ? (
-        <div className="flex items-center gap-6 px-6 py-6 max-sm:flex-col max-sm:items-start max-sm:gap-3 max-sm:px-4 max-sm:py-4">
+        <div className="flex flex-1 items-center gap-6 px-6 py-6 max-sm:flex-col max-sm:items-start max-sm:gap-3 max-sm:px-4 max-sm:py-4">
           <span className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-tint text-brand max-sm:hidden">
             <Icon name="caretaker" size={24} />
           </span>
@@ -188,7 +193,9 @@ function Needs({ data }: { data: Board }) {
         </div>
       ) : (
         <ul
-          className="-mb-px grid grid-cols-2 max-md:grid-cols-1 [&>li]:border-t-0 [&>li]:border-b [&>li]:border-line md:[&>li:nth-child(odd)]:border-r"
+          tabIndex={0}
+          aria-labelledby="needs-label"
+          className="grid min-h-0 flex-1 grid-cols-2 content-start overflow-y-auto overscroll-contain max-md:grid-cols-1 [&>li]:border-t-0 [&>li]:border-b [&>li]:border-line md:[&>li:nth-child(odd)]:border-r"
           data-testid="needs"
         >
           {data.needs.map((n) => (
