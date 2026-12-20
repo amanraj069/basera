@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { ApiError, postJson } from "@/lib/api";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -78,6 +78,17 @@ export default function ReportPage() {
   // The hint steps aside once the visitor has moved the map.
   const [moved, setMoved] = useState(false);
   const sending = status === "sending";
+  // Once the report is in, bring the confirmation into view. On a phone the
+  // send button sits far below it.
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (status !== "sent") return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    top.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    top.current?.querySelector<HTMLElement>("[data-testid=report-sent]")?.focus({
+      preventScroll: true,
+    });
+  }, [status]);
   const badNote = error === ERRORS.contact;
   const rounded = `${centre.lat.toFixed(2)}, ${centre.lng.toFixed(2)}`;
 
@@ -154,7 +165,7 @@ export default function ReportPage() {
         </header>
         <div className={`${CONTAINER} flex flex-1 flex-col pb-10 max-sm:pb-2`}>
           <div className="mt-5 grid flex-1 grid-cols-[minmax(0,1fr)_380px] items-stretch gap-5 max-lg:grid-cols-1">
-            <div className="flex min-w-0 flex-col">
+            <div ref={top} className="flex min-w-0 scroll-mt-20 flex-col">
               {status === "sent" ? (
                 <ReportSent
                   people={people}

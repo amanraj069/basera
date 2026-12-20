@@ -145,17 +145,25 @@ const N = MOMENTS.length;
 const IDLE = 0.4;
 // The header height. The pinned section sits just below it.
 const BAR = 64;
+// The same on a phone, where the header is shorter.
+const PHONE_BAR = 57;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-// Pinning needs room for the whole panel: a wide and tall enough screen.
+// Pinning needs room for the whole panel: a wide and tall enough screen, or
+// a phone tall enough for the drawing and its text between the two bars.
 function usePinned() {
-  const [on, setOn] = useState(false);
+  const [on, setOn] = useState<"wide" | "phone" | null>(null);
   useEffect(() => {
-    const q = matchMedia("(min-width: 1024px) and (min-height: 600px)");
-    const set = () => setOn(q.matches);
+    const wide = matchMedia("(min-width: 1024px) and (min-height: 600px)");
+    const phone = matchMedia("(max-width: 639px) and (min-height: 660px)");
+    const set = () => setOn(wide.matches ? "wide" : phone.matches ? "phone" : null);
     set();
-    q.addEventListener("change", set);
-    return () => q.removeEventListener("change", set);
+    wide.addEventListener("change", set);
+    phone.addEventListener("change", set);
+    return () => {
+      wide.removeEventListener("change", set);
+      phone.removeEventListener("change", set);
+    };
   }, []);
   return on;
 }
@@ -299,11 +307,19 @@ function Tabs({
 
 // One night told by the clock. On a wide screen the section pins: one scroll
 // gesture moves exactly one step, the window stays put while its screen
-// changes, and a finished step rests a moment before moving on. On a phone
-// the tabs move on by themselves and a tap plays any step again.
+// changes, and a finished step rests a moment before moving on. A phone pins
+// the same way between its two bars: the scroll picks the step and the page
+// settles on each one. A screen too small to pin moves the tabs on by itself.
 export function HowItWorks() {
   const still = useReducedMotion();
-  const pinned = usePinned() && !still;
+  const mode = usePinned();
+  const pinned = mode !== null && !still;
+  const phone = mode === "phone";
+  const bar = phone ? PHONE_BAR : BAR;
+  const spacer = useRef<HTMLDivElement>(null);
+  // On a phone the pinned panel rests in the middle of the screen left
+  // between the header and the bottom bar. Lift is the room above it.
+  const [lift, setLift] = useState(0);
   const [index, setIndex] = useState(0);
   const [run, setRun] = useState(0);
   const [engaged, setEngaged] = useState(false);
@@ -325,6 +341,30 @@ export function HowItWorks() {
     setDemoDone(false);
   }, []);
 
+  useEffect(() => {
+    if (!phone || still) return;
+    const el = box.current;
+    if (!el) return;
+    // The tallest step sets the room, so the panel does not shift as the
+    // text changes length from step to step.
+    let tallest = 0;
+    let width = 0;
+    const measure = () => {
+      if (innerWidth !== width) tallest = 0;
+      width = innerWidth;
+      tallest = Math.max(tallest, el.offsetHeight);
+      setLift(Math.max(0, Math.round((innerHeight - PHONE_BAR - 60 - tallest) / 2)));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      removeEventListener("resize", measure);
+    };
+  }, [phone, still]);
+
   // While pinned the scroll picks the step, rounded to the nearest one. The
   // position is measured fresh each time: a cached one goes stale when the
   // page above changes height after load, and the steps would stop changing.
@@ -337,11 +377,13 @@ export function HowItWorks() {
       const el = track.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
-      const range = el.offsetHeight - (innerHeight - BAR);
-      const p = Math.min(1, Math.max(0, (BAR - r.top) / range));
+      // The pinned box is as tall as the screen left between the bars.
+      const held = box.current?.offsetHeight ?? innerHeight - bar;
+      const range = spacer.current?.offsetHeight ?? el.offsetHeight - held;
+      const p = Math.min(1, Math.max(0, (bar - r.top) / range));
       // Engaged while the section holds the screen: pinned, or close enough
       // that the next glide will pin it.
-      const on = r.top <= innerHeight * 0.4 && r.bottom >= innerHeight - 80;
+      const on = r.top <= innerHeight * 0.4 && r.bottom >= bar + held - 80;
       setEngaged((e) => (e === on ? e : on));
       if (p === last) return;
       last = p;
@@ -363,18 +405,23 @@ export function HowItWorks() {
       ro.disconnect();
       clearTimeout(settle.current);
     };
-  }, [pinned, progress, show]);
+  }, [pinned, bar, progress, show]);
 
   // Glide to the middle of a step. Input waits a moment so the glide can finish.
   const lockUntil = useRef(0);
-  const goTo = useCallback((k: number) => {
-    const el = track.current;
-    if (!el) return;
-    const top = el.getBoundingClientRect().top + scrollY - BAR;
-    const range = el.offsetHeight - (innerHeight - BAR);
-    lockUntil.current = performance.now() + 480;
-    scrollTo({ top: top + range * (k / (N - 1)), behavior: "smooth" });
-  }, []);
+  const goTo = useCallback(
+    (k: number) => {
+      const el = track.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + scrollY - bar;
+      const range =
+        spacer.current?.offsetHeight ??
+        el.offsetHeight - (box.current?.offsetHeight ?? innerHeight - bar);
+      lockUntil.current = performance.now() + 480;
+      scrollTo({ top: top + range * (k / (N - 1)), behavior: "smooth" });
+    },
+    [bar],
+  );
 
   // One gesture, one step. While pinned, a burst of wheel events with no gap
   // over 140ms moves exactly one step and the rest of it, momentum included,
@@ -382,7 +429,8 @@ export function HowItWorks() {
   // gesture lets the page carry on. Arriving from above or below catches the
   // visitor on the first or last step.
   useEffect(() => {
-    if (!pinned) return;
+    // A phone scrolls by touch, so the page's own snap points do this there.
+    if (!pinned || phone) return;
     const g = { last: 0, releasing: false, handled: false, dir: 0, start: 0, peak: 0 };
     const stepFrom = (dir: 1 | -1) => {
       const el = track.current;
@@ -465,7 +513,7 @@ export function HowItWorks() {
       removeEventListener("wheel", onWheel);
       removeEventListener("keydown", onKey);
     };
-  }, [pinned, goTo]);
+  }, [pinned, phone, goTo]);
 
   const onDone = useCallback(() => setDemoDone(true), []);
   const { stage, target, pressing } = useDemo(m.beats, run, inView, onDone);
@@ -494,8 +542,13 @@ export function HowItWorks() {
   const body = (
     <div
       ref={box}
+      style={pinned && phone ? { top: PHONE_BAR + lift } : undefined}
       className={
-        pinned ? "sticky top-16 flex h-[calc(100vh-64px)] flex-col justify-center pb-4" : undefined
+        !pinned
+          ? undefined
+          : phone
+            ? "sticky py-4"
+            : "sticky top-16 flex h-[calc(100vh-64px)] flex-col justify-center pb-4"
       }
     >
       <h2 id="how-title" className="type-h2 text-center">
@@ -592,6 +645,26 @@ export function HowItWorks() {
   );
 
   if (!pinned) return <div ref={track}>{body}</div>;
+  if (phone)
+    return (
+      <div ref={track} className="relative" style={{ paddingTop: lift }}>
+        {/* One resting point for each step, so a swipe settles on a step
+            and never flies past one. */}
+        {MOMENTS.map((mo, k) => (
+          <span
+            key={mo.id}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 h-px w-px snap-start [scroll-snap-stop:always]"
+            style={{ top: `${k * STEP}svh` }}
+          />
+        ))}
+        {body}
+        {/* The pinned panel is only as tall as its own content, so no empty
+            screen is left under the last step. This room below it is the
+            scroll that moves through the steps. */}
+        <div ref={spacer} aria-hidden="true" style={{ height: `${(N - 1) * STEP}svh` }} />
+      </div>
+    );
   return (
     <div
       ref={track}

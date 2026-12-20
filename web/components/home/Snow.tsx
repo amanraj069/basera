@@ -29,21 +29,24 @@ export function Snow({ count = 90, themed = false }: { count?: number; themed?: 
     resize();
 
     // Depth runs from 0 (far) to 1 (near): near flakes are larger, brighter, faster.
-    // A phone gets about half the flakes: less to draw on a small screen.
-    const n = Math.round(count * (innerWidth < 640 ? 0.55 : 1));
+    // A phone gets about a third of the flakes, and smaller ones, so the
+    // snow stays light on a small screen.
+    const phone = innerWidth < 640;
+    const n = Math.round(count * (phone ? 0.35 : 1));
+    const k = phone ? 0.65 : 1;
     const flakes = Array.from({ length: n }, () => {
       const z = Math.random();
       return {
         x: Math.random() * w,
         y: Math.random() * h,
         z,
-        r: 0.5 + z * 1.6,
+        r: (0.5 + z * 1.6) * k,
         vy: 0.15 + z * 0.55,
         phase: Math.random() * Math.PI * 2,
         a: 0.12 + z * 0.5,
         // About one in eight near flakes is a crystal, turning slowly.
-        crystal: z > 0.72 && Math.random() < 0.45,
-        size: 4 + z * 5,
+        crystal: z > 0.72 && Math.random() < (phone ? 0.25 : 0.45),
+        size: (4 + z * 5) * k,
         spin: (Math.random() - 0.5) * 0.01,
         rot: Math.random() * Math.PI,
       };

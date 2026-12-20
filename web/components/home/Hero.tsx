@@ -187,7 +187,7 @@ function HelpCard({
       className="flex flex-col rounded-window bg-surface p-3 shadow-[var(--highlight),0_32px_64px_-36px_rgba(4,8,11,0.5)] max-sm:p-2"
     >
       {/* The drawing sits in its own soft well, so the card needs no lines. */}
-      <div className="grid h-[clamp(220px,34svh,300px)] place-items-center overflow-hidden rounded-[calc(var(--radius-window)-10px)] bg-brand-tint px-6 py-4 max-sm:h-[124px] max-sm:px-3 max-sm:py-2">
+      <div className="grid h-[clamp(220px,34svh,300px)] place-items-center overflow-hidden rounded-[calc(var(--radius-window)-10px)] bg-brand-tint px-6 py-4 max-sm:h-[172px] max-sm:px-3 max-sm:py-1">
         {art}
       </div>
       <div className="flex flex-1 flex-col px-6 pt-6 pb-5 max-lg:px-4 max-sm:px-3.5 max-sm:pt-4 max-sm:pb-2.5">
@@ -222,18 +222,16 @@ export function Hero() {
               />
             </p>
           </Rise>
-          <Rise
-            i={1}
-            className="mt-[clamp(20px,3.6svh,36px)] flex flex-wrap justify-center gap-3 max-sm:w-full max-sm:flex-col"
-          >
+          <Rise i={1} className="mt-[clamp(20px,3.6svh,36px)] flex flex-wrap justify-center gap-3">
             <Link
               href="/report"
-              className={`${buttonClass("frame-primary", "lg")} max-sm:w-full hover:shadow-[0_0_0_4px_rgba(191,224,245,0.16),0_10px_30px_-8px_rgba(140,192,224,0.5)]`}
+              className={`${buttonClass("frame-primary", "lg")} max-sm:h-11 max-sm:px-5 hover:shadow-[0_0_0_4px_rgba(191,224,245,0.16),0_10px_30px_-8px_rgba(140,192,224,0.5)]`}
             >
               <T en="Share where someone sleeps" hi="बताइए कोई कहाँ सो रहा है" />
               <Arrow />
             </Link>
-            <Link href="/night" className={`${buttonClass("frame-secondary", "lg")} max-sm:w-full`}>
+            {/* Phones keep one button here. */}
+            <Link href="/night" className={`${buttonClass("frame-secondary", "lg")} max-sm:hidden`}>
               <T en="Watch a night replay" hi="एक रात का रीप्ले देखें" />
             </Link>
           </Rise>
@@ -249,9 +247,7 @@ export function Hero() {
           <div className="grid grid-cols-2 gap-6 max-md:grid-cols-1 max-sm:gap-3">
             <HelpCard
               id="closing-title"
-              art={
-                <ColdNight className="block h-full w-auto max-w-full scale-[1.32] max-sm:scale-[1.12]" />
-              }
+              art={<ColdNight className="block h-full w-auto max-w-full scale-[1.32]" />}
               title={
                 <T en="Seen someone sleeping outside tonight?" hi="आज रात किसी को बाहर सोते देखा?" />
               }
@@ -278,9 +274,7 @@ export function Hero() {
             </HelpCard>
             <HelpCard
               id="gift-title"
-              art={
-                <WarmGift className="block h-full w-auto max-w-full scale-[1.32] max-sm:scale-[1.12]" />
-              }
+              art={<WarmGift className="block h-full w-auto max-w-full scale-[1.32]" />}
               title={<T en="A spare blanket or jacket at home?" hi="घर में कोई फ़ालतू कंबल या जैकेट है?" />}
               body={
                 <T

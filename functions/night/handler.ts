@@ -1,10 +1,12 @@
 // Night API for the role screens. Every route needs a signed in role.
 //   GET  /night          officer   tonight's run, vans, stops, shelters, reports (rounded)
+//   GET  /night/reports/{id}/photo  officer  a short lived link to a report's photo of the spot
 //   POST /night/start    officer   starts a run, or a demo run with short waits
 //   GET  /crew/run       crew      the van this crew is on and its stops
 //   GET  /shelter/me     caretaker this caretaker's shelter, free beds and arrivals
 //   POST /shelter/beds   caretaker sets tonight's free beds, tagged LIVE from then
 // Exact pins and notes are not here. The crew gets them from the pin API.
+// The officer may open a report's photo, which has every face covered.
 
 import { StartExecutionCommand, type SFNClient } from "@aws-sdk/client-sfn";
 import {
@@ -28,6 +30,8 @@ export interface Deps {
   now: () => Date;
   // Signs a short lived link to an mp3 in the raw bucket.
   sign?: (key: string) => Promise<string>;
+  // Makes a 15 minute link to a report photo. Without it no photo is shown.
+  signPhoto?: (key: string) => Promise<string>;
 }
 
 export interface NightEvent {
@@ -158,11 +162,12 @@ async function officerNight(deps: Deps, night: string) {
     .filter((i) => i.type === "Report")
     .map((r) => ({
       ...roundPoint({ lat: r.lat as number, lng: r.lng as number }),
+      id: r.id as string,
       people: r.people,
       tag: r.tag ?? "LIVE",
       planned: Boolean(r.plannedIn),
-      // When it came in, and whether it has a note or a photo. The note and
-      // the photo themselves go only to the assigned crew.
+      // When it came in, and whether it has a note or a photo. The note goes
+      // only to the assigned crew. The photo opens through its own route.
       at: (r.createdAt as string | undefined) ?? null,
       hasNote: Boolean(r.note),
       hasPhoto: Boolean(r.photoKey),
@@ -375,6 +380,21 @@ async function startRun(deps: Deps, night: string, body: unknown) {
   return json(202, { started: out.executionArn?.split(":").at(-1) });
 }
 
+// A link to the photo of the spot on one of tonight's reports. The photo
+// had every face covered before it was saved, and the link lasts 15 minutes.
+async function reportPhoto(deps: Deps, night: string, id: string) {
+  const got = await deps.ddb.send(
+    new GetCommand({
+      TableName: deps.table,
+      Key: keys.report(night, id),
+      ProjectionExpression: "photoKey",
+    }),
+  );
+  const key = got.Item?.photoKey as string | undefined;
+  if (!key || !deps.signPhoto) return json(404, { error: "no photo" });
+  return json(200, { url: await deps.signPhoto(key) });
+}
+
 export async function route(deps: Deps, event: NightEvent) {
   const claims = event.requestContext.authorizer?.jwt?.claims;
   const username = (claims?.username ?? claims?.["cognito:username"]) as string | undefined;
@@ -396,6 +416,8 @@ export async function route(deps: Deps, event: NightEvent) {
 
   if (method === "GET" && path === "/night")
     return need("officer") ?? json(200, await officerNight(deps, night));
+  const photo = path.match(/^\/night\/reports\/([0-9a-f-]{8,40})\/photo$/);
+  if (method === "GET" && photo) return need("officer") ?? reportPhoto(deps, night, photo[1]!);
   if (method === "POST" && path === "/night/start")
     return need("officer") ?? startRun(deps, night, body);
   if (method === "GET" && path === "/crew/run")

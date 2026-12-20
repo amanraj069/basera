@@ -51,6 +51,8 @@ export default function GivePage() {
     }
     window.history.replaceState(null, "", c ? `?code=${c}` : window.location.pathname);
     setCode(c);
+    // The page swaps between the form and the follow view, so start at its top.
+    window.scrollTo({ top: 0 });
   };
   const { data: board } = useSWR<Board>("/blankets", getJson, { refreshInterval: 15000 });
 

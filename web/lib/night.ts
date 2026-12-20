@@ -225,6 +225,7 @@ export const stopLabel = (s: Pick<Stop, "van" | "stop" | "revisit">) =>
 
 // A report as the officer sees it: rounded, with no note text and no photo.
 export interface OfficerReport {
+  id?: string;
   lat: number;
   lng: number;
   people: number;

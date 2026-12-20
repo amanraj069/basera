@@ -34,6 +34,7 @@ import { T, W } from "@/components/T";
 import { Vignette } from "@/components/home/Vignettes";
 import { StopRegister } from "@/components/control/StopRegister";
 import { ReportList } from "@/components/control/ReportList";
+import { Switcher } from "@/components/Switcher";
 import { NightTally } from "@/components/control/NightTally";
 import { WatchScene } from "@/components/control/WatchScene";
 import { useLang, type Words } from "@/lib/lang";
@@ -97,6 +98,8 @@ function Control() {
     refreshInterval: 5000,
   });
   const [selected, setSelected] = useState<string | null>(null);
+  const [tab, setTab] = useState<"stops" | "reports">("stops");
+  const lang = useLang();
   const [toast, setToast] = useState<Words | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
   const select = useCallback((k: string) => setSelected(k), []);
@@ -179,6 +182,19 @@ function Control() {
       )}
     </>
   );
+  // Once the plan exists the officer can still flip back to the reports.
+  const tabs = (
+    <Switcher
+      size="sm"
+      label={lang === "hi" ? "स्टॉप या सूचनाएँ" : "Stops or reports"}
+      value={tab}
+      onChange={setTab}
+      options={[
+        { value: "stops", label: <T en="Stops" hi="स्टॉप" /> },
+        { value: "reports", label: <T en="Reports" hi="सूचनाएँ" /> },
+      ]}
+    />
+  );
   return (
     <Shell
       night={data.night}
@@ -203,7 +219,9 @@ function Control() {
             />
           </section>
           <aside className={REGISTER} aria-label="Tonight's stops">
-            {data.stops.length === 0 && data.reports.length > 0 ? (
+            {data.stops.length > 0 && tab === "reports" ? (
+              <ReportList reports={data.reports} head={tabs} />
+            ) : data.stops.length === 0 && data.reports.length > 0 ? (
               // Before the plan exists the officer reads what came in.
               <ReportList reports={data.reports} />
             ) : data.stops.length === 0 ? (
@@ -237,7 +255,7 @@ function Control() {
                 stops={data.stops}
                 selected={selected}
                 onSelect={select}
-                head={stopsHead}
+                head={data.reports.length > 0 ? tabs : stopsHead}
               />
             )}
           </aside>

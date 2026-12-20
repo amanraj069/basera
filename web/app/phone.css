@@ -2,7 +2,7 @@
    margins, so a screen holds more without feeling tight. */
 @media (max-width: 639px) {
   :root {
-    --space-section: 44px;
+    --space-section: 64px;
   }
   .type-hero {
     font-size: 30px;
@@ -50,5 +50,11 @@
   /* Room for the bottom bar, so it never covers the end of a page. */
   body:has([data-tabbar]) {
     padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  /* The home page settles below the shorter header and above the bottom
+     bar, so the bar never covers the end of the footer. */
+  html:has(main[data-snap]) {
+    scroll-padding-top: 57px;
+    scroll-padding-bottom: calc(60px + env(safe-area-inset-bottom));
   }
 }

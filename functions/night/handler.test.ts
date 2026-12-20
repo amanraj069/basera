@@ -97,6 +97,7 @@ describe("night API", () => {
     table.put({
       ...keys.report(NIGHT, "r1"),
       type: "Report",
+      id: "r1",
       lat: 28.67,
       lng: 77.23,
       exactLat: 28.667621,
@@ -112,6 +113,7 @@ describe("night API", () => {
     const body = JSON.parse(res.body);
     expect(body.reports).toEqual([
       {
+        id: "r1",
         lat: 28.67,
         lng: 77.23,
         people: 1,
@@ -124,6 +126,36 @@ describe("night API", () => {
     ]);
     expect(body.run).toBeNull();
     expect(body.shelters[0]).toMatchObject({ code: "210", freeBeds: 37, freeBedsTag: "ESTIMATE" });
+  });
+
+  it("opens a report's photo for the officer only, and only when there is one", async () => {
+    const { deps, table } = setup();
+    deps.signPhoto = async (key) => `https://signed.example/${key}`;
+    table.put({
+      ...keys.report(NIGHT, "abc12345"),
+      type: "Report",
+      id: "abc12345",
+      lat: 28.67,
+      lng: 77.23,
+      people: 1,
+      photoKey: `photos/${NIGHT}/abc12345.jpg`,
+    });
+    const path = "/night/reports/abc12345/photo";
+    const ok = await route(deps, as("officer1", "officer", "GET", path));
+    expect(JSON.parse(ok.body).url).toBe(`https://signed.example/photos/${NIGHT}/abc12345.jpg`);
+    for (const [user, group] of [
+      ["crew1", "crew"],
+      ["caretaker1", "caretaker"],
+    ] as const) {
+      const res = await route(deps, as(user, group, "GET", path));
+      expect(res.statusCode).toBe(403);
+      expect(res.body).not.toContain("photos/");
+    }
+    const none = await route(
+      deps,
+      as("officer1", "officer", "GET", "/night/reports/00000000/photo"),
+    );
+    expect(none.statusCode).toBe(404);
   });
 
   it("starts one run at a time", async () => {
