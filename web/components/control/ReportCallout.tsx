@@ -20,7 +20,6 @@ export function ReportCallout({ report, onClose }: { report: OfficerReport; onCl
       aria-label="Report"
       data-testid="report-callout"
       className="callout-in relative w-[272px] cursor-default rounded-panel bg-panel text-left shadow-[0_0_0_1px_var(--line-strong),var(--sh-md)] max-sm:w-[248px]"
-      onClick={(e) => e.stopPropagation()}
     >
       <div className="flex items-center gap-2 py-2 pr-2 pl-3.5">
         <p className="type-label min-w-0 flex-1 truncate">
@@ -71,10 +70,16 @@ export function ReportCallout({ report, onClose }: { report: OfficerReport; onCl
         </dt>
         <dd className="text-right text-text tabular-nums">{report.people}</dd>
         <dt>
-          <T en="Area, about 1 km" hi="इलाक़ा, लगभग 1 किमी" />
+          <T en="Area" hi="इलाक़ा" />
         </dt>
-        <dd className="text-right font-mono text-text tabular-nums">
-          {report.lat.toFixed(2)}, {report.lng.toFixed(2)}
+        <dd className="truncate text-right text-text" title={report.area ?? undefined}>
+          {report.area ? (
+            <T en={`Near ${report.area}`} hi={`${report.area} के पास`} />
+          ) : (
+            <span className="font-mono tabular-nums">
+              {report.lat.toFixed(2)}, {report.lng.toFixed(2)}
+            </span>
+          )}
         </dd>
       </dl>
 

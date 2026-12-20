@@ -111,10 +111,13 @@ describe("night API", () => {
     expect(res.body).not.toContain("28.667621");
     // The owner let the officer read the note on 2026-12-20. The pin stays rounded.
     expect(res.body).toContain("near the ISBT exit gate");
+    // The area is named after the nearest shelter to the rounded spot.
+    expect(res.body).toContain('"area":"Mori Gate Terminal 2"');
     const body = JSON.parse(res.body);
     expect(body.reports).toEqual([
       {
         id: "r1",
+        area: "Mori Gate Terminal 2",
         lat: 28.67,
         lng: 77.23,
         people: 1,
