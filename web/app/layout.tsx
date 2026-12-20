@@ -22,13 +22,14 @@ export const metadata: Metadata = {
     "Basera plans the night for Delhi's winter rescue vans. A passerby shares a pin, code finds the nearest shelter with room, and nobody counts as sheltered until the crew drops them at the shelter.",
 };
 
-// Applies a saved theme and language before paint so the page never flashes.
+// Light is the default theme. A saved choice and the language apply before paint so the page never flashes.
 const themeScript = `try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
+      data-theme="light"
       suppressHydrationWarning
       className={`${geist.variable} ${plexDeva.variable} ${geistMono.variable}`}
     >

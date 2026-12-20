@@ -19,10 +19,9 @@ export function ThemeToggle() {
     try {
       saved = localStorage.getItem("theme") as Theme | null;
     } catch {
-      // Storage can be blocked. Follow the system.
+      // Storage can be blocked. Stay on light.
     }
-    const system = matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    setTheme(saved ?? system);
+    setTheme(saved ?? "light");
   }, []);
   const dark = theme === "dark";
   const next: Theme = dark ? "light" : "dark";
