@@ -37,7 +37,7 @@ export function PhotoField({
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-control bg-surface-sunken px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--line)]">
+    <div className="flex items-center gap-3 rounded-control bg-surface-sunken px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--line)] max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-3 max-sm:p-3">
       <input
         ref={input}
         id="spot-photo"
@@ -65,7 +65,7 @@ export function PhotoField({
           {state === "reading" ? <Spinner /> : <Icon name="camera" size={20} />}
         </span>
       )}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-60px)]">
         <p className="type-label">
           <T en="Photo of the spot, optional" hi="जगह की फ़ोटो, वैकल्पिक" />
         </p>
@@ -92,7 +92,7 @@ export function PhotoField({
           type="button"
           onClick={() => onChange(null)}
           disabled={disabled}
-          className="type-label inline-flex h-11 shrink-0 items-center gap-1.5 rounded-control px-3 text-text-2 transition-colors duration-150 hover:text-text disabled:opacity-40"
+          className="type-label inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-control px-3 text-text-2 shadow-[0_0_0_1px_var(--line)] transition-colors duration-150 hover:text-text disabled:opacity-40 max-sm:w-full sm:shadow-none"
         >
           <Icon name="close" size={16} />
           <T en="Remove" hi="हटाएँ" />
@@ -100,10 +100,11 @@ export function PhotoField({
       ) : (
         <label
           htmlFor="spot-photo"
-          className={`type-label inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-control bg-surface px-3.5 text-text shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-xs)] transition-transform duration-150 active:scale-[0.97] ${
+          className={`type-label inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 max-sm:w-full rounded-control bg-surface px-3.5 text-text shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-xs)] transition-transform duration-150 active:scale-[0.97] ${
             disabled || state === "reading" ? "pointer-events-none opacity-40" : ""
           }`}
         >
+          <Icon name="camera" size={16} />
           <T fixed en="Add photo" hi="फ़ोटो जोड़ें" />
         </label>
       )}

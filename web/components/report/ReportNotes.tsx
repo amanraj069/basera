@@ -9,8 +9,8 @@ const NOTES = [
   {
     t: { en: "Only the crew sees the exact spot", hi: "सटीक जगह सिर्फ़ क्रू देखती है" },
     b: {
-      en: "The pin and your note go to the one crew sent there. The photo is seen only by that crew and the night officer.",
-      hi: "पिन और आपका नोट सिर्फ़ वहाँ भेजी गई क्रू को जाते हैं। फ़ोटो सिर्फ़ वही क्रू और रात के अधिकारी देखते हैं।",
+      en: "The exact pin goes to the one crew sent there. Your note and the photo are seen only by that crew and the night officer.",
+      hi: "सटीक पिन सिर्फ़ वहाँ भेजी गई क्रू को जाता है। आपका नोट और फ़ोटो सिर्फ़ वही क्रू और रात के अधिकारी देखते हैं।",
     },
   },
   {

@@ -166,10 +166,12 @@ async function officerNight(deps: Deps, night: string) {
       people: r.people,
       tag: r.tag ?? "LIVE",
       planned: Boolean(r.plannedIn),
-      // When it came in, and whether it has a note or a photo. The note goes
-      // only to the assigned crew. The photo opens through its own route.
+      // When it came in, the landmark note and whether it has a photo. The
+      // officer reads the note to judge the report. The exact pin stays with
+      // the assigned crew. The photo opens through its own route.
       at: (r.createdAt as string | undefined) ?? null,
       hasNote: Boolean(r.note),
+      note: (r.note as string | undefined) || null,
       hasPhoto: Boolean(r.photoKey),
     }))
     .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));

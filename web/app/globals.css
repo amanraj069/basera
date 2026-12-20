@@ -1172,3 +1172,20 @@ html:has(main[data-snap]) {
     animation: none;
   }
 }
+
+/* The report box on the map rises into place. */
+@keyframes callout-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+.callout-in {
+  transform-origin: 50% 100%;
+  animation: callout-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .callout-in {
+    animation: none;
+  }
+}

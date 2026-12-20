@@ -81,7 +81,7 @@ describe("night API", () => {
     expect(res.statusCode).toBe(403);
   });
 
-  it("never gives the officer an exact pin or a landmark note", async () => {
+  it("never gives the officer an exact pin, and gives the landmark note", async () => {
     const { table, deps } = setup();
     table.put({
       ...keys.stop(NIGHT, 1, 1),
@@ -109,7 +109,8 @@ describe("night API", () => {
     const res = await route(deps, as("officer1", "officer", "GET", "/night"));
     expect(res.statusCode).toBe(200);
     expect(res.body).not.toContain("28.667621");
-    expect(res.body).not.toContain("ISBT");
+    // The owner let the officer read the note on 2026-12-20. The pin stays rounded.
+    expect(res.body).toContain("near the ISBT exit gate");
     const body = JSON.parse(res.body);
     expect(body.reports).toEqual([
       {
@@ -121,6 +122,7 @@ describe("night API", () => {
         planned: false,
         at: null,
         hasNote: true,
+        note: "near the ISBT exit gate",
         hasPhoto: false,
       },
     ]);

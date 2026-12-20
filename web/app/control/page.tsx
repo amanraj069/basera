@@ -99,6 +99,8 @@ function Control() {
   });
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<"stops" | "reports">("stops");
+  // The report the officer is looking at, shown on the map.
+  const [focus, setFocus] = useState<string | null>(null);
   const lang = useLang();
   const [toast, setToast] = useState<Words | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
@@ -216,14 +218,17 @@ function Control() {
               stops={data.stops}
               selected={selected}
               onSelect={select}
+              reports={data.reports}
+              focus={focus}
+              onFocus={setFocus}
             />
           </section>
           <aside className={REGISTER} aria-label="Tonight's stops">
             {data.stops.length > 0 && tab === "reports" ? (
-              <ReportList reports={data.reports} head={tabs} />
+              <ReportList reports={data.reports} head={tabs} focus={focus} onFocus={setFocus} />
             ) : data.stops.length === 0 && data.reports.length > 0 ? (
               // Before the plan exists the officer reads what came in.
-              <ReportList reports={data.reports} />
+              <ReportList reports={data.reports} focus={focus} onFocus={setFocus} />
             ) : data.stops.length === 0 ? (
               <>
                 <div className="flex items-center border-b border-line px-4 py-3">
