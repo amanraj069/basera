@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://basera.aman-raj.me"><b>Live site</b></a> ·
+  <a href="https://www.youtube.com/watch?v=dUSC-bSdPbg"><b>Demo video</b></a> ·
   <a href="#how-a-night-runs">How a night runs</a> ·
   <a href="#built-on-aws">Built on AWS</a> ·
   <a href="#run-it">Run it</a>
@@ -20,6 +21,12 @@
   <img alt="Infrastructure as code with CDK and cdk-nag" src="https://img.shields.io/badge/infra-CDK%20%2B%20cdk--nag-2f6b3f">
   <img alt="227 unit tests" src="https://img.shields.io/badge/unit%20tests-227-2f6b3f">
   <img alt="English and Hindi" src="https://img.shields.io/badge/languages-English%20%C2%B7%20%E0%A4%B9%E0%A4%BF%E0%A4%A8%E0%A5%8D%E0%A4%A6%E0%A5%80-555">
+</p>
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=dUSC-bSdPbg">
+    <img alt="Watch the Basera demo video on YouTube" src="https://img.youtube.com/vi/dUSC-bSdPbg/maxresdefault.jpg" width="640">
+  </a>
 </p>
 
 > **Honest by design.** The 383 shelters and their bed counts are real, read from the Delhi shelter board public pages. Demo nights and Blanket Run stock are simulated and tagged SIMULATED from the first report to the morning tally. Basera is independent. It has no tie up with DUSIB or with any government body.
