@@ -19,7 +19,7 @@ import {
   type DynamoDBDocumentClient,
 } from "@aws-sdk/lib-dynamodb";
 import { z } from "zod";
-import { nightOf, roundPoint } from "../../shared/geo";
+import { distanceKm, nightOf, roundPoint } from "../../shared/geo";
 import { keys } from "../../shared/keys";
 import { FINAL_STATES, type StopState } from "../../shared/night";
 import { groupsOf } from "../pin/handler";
@@ -171,10 +171,23 @@ async function officerNight(deps: Deps, night: string) {
         "tag",
       ]),
     );
+  const shelters = await shelterMarkers(deps, night);
+  // The area is named after the nearest shelter to the rounded spot, so the
+  // officer reads a place name. It is worked out from the rounded point
+  // only, and the exact pin plays no part in it.
+  const areaOf = (p: { lat: number; lng: number }): string | null => {
+    let best: { name: string; km: number } | null = null;
+    for (const s of shelters) {
+      const km = distanceKm(p, { lat: s.lat as number, lng: s.lng as number });
+      if (!best || km < best.km) best = { name: s.name as string, km };
+    }
+    return best ? best.name : null;
+  };
   const reports = items
     .filter((i) => i.type === "Report")
     .map((r) => ({
       ...roundPoint({ lat: r.lat as number, lng: r.lng as number }),
+      area: areaOf(roundPoint({ lat: r.lat as number, lng: r.lng as number })),
       id: r.id as string,
       people: r.people,
       tag: r.tag ?? "LIVE",
@@ -199,7 +212,7 @@ async function officerNight(deps: Deps, night: string) {
     stops,
     reports,
     hotspots,
-    shelters: await shelterMarkers(deps, night),
+    shelters,
   };
 }
 

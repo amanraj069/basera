@@ -10,6 +10,18 @@ import { T } from "@/components/T";
 const CELL = "px-2 py-2.5 first:pl-4 last:pr-4 whitespace-nowrap";
 const HEAD = `${CELL} type-caption py-2 text-left font-[500] text-text-2`;
 
+// The area as a place name: the shelter nearest the rounded spot. Falls
+// back to the rounded spot itself when no shelter is known.
+function areaWords(r: OfficerReport) {
+  return r.area ? (
+    <T en={`Near ${r.area}`} hi={`${r.area} के पास`} />
+  ) : (
+    <span className="font-mono tabular-nums">
+      {r.lat.toFixed(2)}, {r.lng.toFixed(2)}
+    </span>
+  );
+}
+
 // Tonight's reports as the officer sees them: when each came in, the rounded
 // area, the count and what the reporter attached. Picking a row opens that
 // report on the map, with the photo of the spot when there is one. The exact
@@ -58,7 +70,7 @@ export function ReportList({
                 <T en="Time" hi="समय" />
               </th>
               <th scope="col" className={`${HEAD} w-[1%] pr-6`}>
-                <T en="Area, about 1 km" hi="इलाक़ा, लगभग 1 किमी" />
+                <T en="Area" hi="इलाक़ा" />
               </th>
               <th scope="col" className={`${HEAD} w-[84px]`}>
                 <T en="People" hi="लोग" />
@@ -85,7 +97,7 @@ export function ReportList({
                   <td className={`${CELL} font-mono text-text-2 tabular-nums`}>
                     {r.at ? istTime(r.at) : ""}
                   </td>
-                  <td className={`${CELL} font-mono tabular-nums`}>
+                  <td className={CELL}>
                     {r.id && onFocus ? (
                       <button
                         type="button"
@@ -95,15 +107,15 @@ export function ReportList({
                         className="inline-flex h-8 items-center gap-1.5 rounded-control px-2 -ml-2 text-brand transition-colors duration-150 hover:bg-brand-tint hover:text-brand-hover"
                       >
                         <Icon name="pin-rounded" size={16} />
-                        {r.lat.toFixed(2)}, {r.lng.toFixed(2)}
+                        <span className="max-w-[220px] truncate max-sm:max-w-[132px]">
+                          {areaWords(r)}
+                        </span>
                         <span className="sr-only">
                           <T en="Show on the map" hi="नक्शे पर दिखाएँ" />
                         </span>
                       </button>
                     ) : (
-                      <>
-                        {r.lat.toFixed(2)}, {r.lng.toFixed(2)}
-                      </>
+                      areaWords(r)
                     )}
                   </td>
                   <td className={`${CELL} tabular-nums`}>{r.people}</td>

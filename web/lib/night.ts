@@ -187,6 +187,7 @@ const ESCALATION_HI: Record<string, string> = {
   "crew did not answer in time": "क्रू ने समय पर जवाब नहीं दिया",
   "no crew accepted the run": "किसी क्रू ने रन स्वीकार नहीं किया",
   "no shelter confirmed the bed": "किसी आश्रय ने बिस्तर पक्का नहीं किया",
+  "not dropped at a shelter in time": "समय पर आश्रय नहीं पहुँचाया गया",
 };
 
 export const escalationWords = (why: string): Words => ({
@@ -240,6 +241,8 @@ export interface OfficerReport {
   people: number;
   tag: Tag;
   planned: boolean;
+  // The nearest shelter to the rounded spot, used as the area's name.
+  area?: string | null;
   at?: string | null;
   hasNote?: boolean;
   note?: string | null;

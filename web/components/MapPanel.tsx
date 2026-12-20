@@ -194,16 +194,37 @@ export function MapPanel({
       markers.current.push(new Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(m));
       houses.push({ el, at: [s.lng, s.lat], keep: inPlan(s.code) || selected === key });
     }
-    // Delhi has far more shelters than fit on one screen. A shelter that
-    // would sit on top of one already drawn is hidden until the officer
-    // zooms in. Shelters in tonight's plan are always drawn.
+    // Delhi has far more shelters than fit on one screen. Zoomed out, a
+    // shelter that would sit on top of one already drawn joins it: that
+    // marker then stands for the group, with a small chip saying how many
+    // more shelters it holds. Zooming in opens the group. No shelter is
+    // ever dropped from the map.
     const thin = () => {
-      const drawn: { x: number; y: number }[] = [];
+      const drawn: { x: number; y: number; el: HTMLElement; more: number }[] = [];
       for (const h of houses) {
         const pt = m.project(h.at);
-        const clash = !h.keep && drawn.some((d) => Math.hypot(d.x - pt.x, d.y - pt.y) < 46);
-        h.el.style.visibility = clash ? "hidden" : "visible";
-        if (!clash) drawn.push(pt);
+        const host = h.keep
+          ? undefined
+          : drawn.find((d) => Math.hypot(d.x - pt.x, d.y - pt.y) < 46);
+        h.el.style.visibility = host ? "hidden" : "visible";
+        if (host) host.more += 1;
+        else drawn.push({ ...pt, el: h.el, more: 0 });
+      }
+      for (const d of drawn) {
+        let chip = d.el.querySelector<HTMLElement>("[data-more]");
+        if (!d.more) {
+          chip?.remove();
+          continue;
+        }
+        if (!chip) {
+          chip = document.createElement("span");
+          chip.dataset.more = "";
+          chip.style.cssText =
+            "position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);height:14px;padding:0 4px;border-radius:7px;background:var(--brand);color:var(--on-brand,#fff);font:600 9.5px/14px var(--font-mono);white-space:nowrap;box-shadow:0 0 0 1.5px var(--surface)";
+          d.el.appendChild(chip);
+        }
+        chip.textContent = `+${d.more}`;
+        chip.title = `${d.more} more shelters here. Zoom in to see them.`;
       }
     };
     thin();
@@ -252,18 +273,21 @@ export function MapPanel({
     const place = () => {
       const pin = m.project([lng!, lat!]);
       const area = m.getContainer();
-      const [w, h] = [el.offsetWidth, el.offsetHeight];
+      // Full size from zoom 13.5 up, and smaller step by step when zoomed out.
+      const k = Math.max(0.5, Math.min(1, 1 - (13.5 - m.getZoom()) * 0.16));
+      const [w, h] = [el.offsetWidth * k, el.offsetHeight * k];
       const edge = 8;
       const hold = (v: number, max: number) => Math.max(edge, Math.min(v, max));
       const x = hold(pin.x - w / 2, area.clientWidth - w - edge);
       const above = pin.y - 30 - h;
       const y = hold(above, area.clientHeight - h - edge);
-      el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+      el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) scale(${k.toFixed(3)})`;
+      el.dataset.small = k < 0.99 ? "yes" : "no";
       // The tail points at the spot only while the box really sits above it.
       const tail = pin.x - x;
       const points = Math.abs(above - y) < 1 && tail > 18 && tail < w - 18;
       el.dataset.tail = points ? "on" : "off";
-      el.style.setProperty("--tail", `${Math.round(tail)}px`);
+      el.style.setProperty("--tail", `${Math.round(tail / k)}px`);
     };
     place();
     m.on("move", place);
@@ -289,7 +313,23 @@ export function MapPanel({
     >
       <div ref={box} className="h-full w-full" />
       {picked && (
-        <div ref={callout} className="group absolute top-0 left-0 z-[6] will-change-transform">
+        <div
+          ref={callout}
+          className="group absolute top-0 left-0 z-[6] origin-top-left will-change-transform data-[small=yes]:cursor-zoom-in"
+          // A small box grows back to full size when it is clicked.
+          onClick={(e) => {
+            const m = map.current;
+            if (!m || e.currentTarget.dataset.small !== "yes") return;
+            if ((e.target as HTMLElement).closest("button, a")) return;
+            const room = Math.max(0, m.getContainer().clientHeight / 2 - 36);
+            m.flyTo({
+              center: [picked.lng, picked.lat],
+              zoom: 14,
+              offset: [0, room],
+              duration: 600,
+            });
+          }}
+        >
           <ReportCallout report={picked} onClose={() => onFocus?.(null)} />
         </div>
       )}
