@@ -76,6 +76,18 @@ describe("crew briefing", () => {
     expect(b.problems).toEqual(["the briefing has words that are not in Devanagari"]);
   });
 
+  it("asks once more when a draft slips into another script, and keeps a clean second draft", async () => {
+    const asked: string[] = [];
+    const { deps } = setup("mild", async (_system, user) => {
+      asked.push(user);
+      return asked.length === 1 ? GOOD.replace("।", " shelter।") : GOOD;
+    });
+    const b = await writeBriefing(deps, input);
+    expect(b).toMatchObject({ source: "model", why: null });
+    expect(asked).toHaveLength(2);
+    expect(asked[1]).toContain("not in Devanagari: shelter.");
+  });
+
   it("rejects a planted wrong count and uses the template", async () => {
     const { deps, spoken } = setup("mild", async () => GOOD, true);
     const b = await writeBriefing(deps, input);

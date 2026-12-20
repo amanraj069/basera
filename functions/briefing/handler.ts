@@ -10,7 +10,7 @@ import { SynthesizeSpeechCommand, type PollyClient } from "@aws-sdk/client-polly
 import { QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { ChatBedrockConverse } from "@langchain/aws";
 import { keys } from "../../shared/keys";
-import { allowedNumbers, checkBriefing, scriptProblems } from "./check";
+import { allowedNumbers, checkBriefing, foreignWords, scriptProblems } from "./check";
 import { totalPeople, type BriefingFacts, type Severity } from "./facts";
 import { templateBriefing } from "./template";
 
@@ -144,6 +144,16 @@ export async function writeBriefing(deps: Deps, input: BriefingInput): Promise<B
     const out = await deps.write(system, user);
     model = typeof out === "string" ? MODEL : out.model;
     let drafted = (typeof out === "string" ? out : out.text).trim();
+    // One more try when the draft slips into another script. The model is
+    // told which words to fix. The second draft goes through every check.
+    const slipped = foreignWords(drafted);
+    if (slipped.length) {
+      const again = await deps.write(
+        system,
+        `${user}\nYour last draft was: ${drafted}\nIt used these words that are not in Devanagari: ${slipped.join(", ")}. Write the briefing again with every word in Devanagari script and the same numbers.`,
+      );
+      drafted = (typeof again === "string" ? again : again.text).trim();
+    }
     if (planted) drafted = plantWrongCount(drafted, facts);
     const result = checkBriefing(drafted, facts);
     const script = scriptProblems(drafted);
