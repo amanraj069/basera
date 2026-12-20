@@ -101,7 +101,9 @@ export function BriefingCard({ briefing }: { briefing: Briefing }) {
                   hi={`टेम्पलेट इस्तेमाल हुआ। ${
                     briefing.why === "The writing service did not answer."
                       ? "लिखने वाली सेवा ने जवाब नहीं दिया।"
-                      : "लिखी गई ब्रीफ़िंग में एक संख्या गलत थी।"
+                      : briefing.why === "The written briefing was not fully in Hindi script."
+                        ? "लिखी गई ब्रीफ़िंग पूरी तरह हिंदी लिपि में नहीं थी।"
+                        : "लिखी गई ब्रीफ़िंग में एक संख्या गलत थी।"
                   }`}
                 />
               </span>
