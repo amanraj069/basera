@@ -6,6 +6,8 @@ Delhi's rescue vans go out every winter night from 22:00 to 04:00. A pickup is n
 
 Basera is independent. It has no tie up with DUSIB or with any government body. It reads public pages only.
 
+Live site: https://basera-1dww.onrender.com. The first visit after a quiet spell can take up to a minute while the free host wakes.
+
 ![Architecture](docs/architecture.png)
 
 ## What it does
@@ -78,6 +80,7 @@ So that the product works today, two small programs stand in for the held servic
 - `scripts/dev-api.ts` hosts the same handlers that become Lambda functions, with the same event shapes, and checks Cognito tokens the way the JWT authorizer does.
 - `scripts/worker.ts` polls two Step Functions activities and runs the same step functions. The real state machine in the real account still drives every night.
 - `scripts/serve.ts` runs both in one process, for a host that gives a single service. Start it with `pnpm start`.
+- The live link above is that process and the static site on a free host, standing in for Lambda and CloudFront. They sign in to AWS as the `basera-backend` user from `infra/lib/host-stack.ts`, which can do only what the handlers do.
 
 While Bedrock refuses calls, the briefing step asks a second writer when one is set in `.env` (`WRITER_URL`, `WRITER_KEY` and `WRITER_MODEL`, any chat completions endpoint). Bedrock is always asked first, and each saved briefing records which model wrote it. The Guardrail only covers Bedrock, so the second writer relies on the same check in `functions/briefing/check.ts` as every other draft. With no second writer set, or a draft with a wrong number, the template is spoken and the screen says why.
 

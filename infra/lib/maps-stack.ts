@@ -17,6 +17,8 @@ export class MapsStack extends Stack {
       keyName: "basera-map-tiles",
       description: "Map tiles for the Basera web app",
       noExpiry: true,
+      // Location asks for this before it changes a key that is in use.
+      forceUpdate: true,
       restrictions: {
         allowActions: ["geo-maps:GetTile", "geo-maps:GetStaticMap"],
         allowResources: [`arn:aws:geo-maps:${this.region}::provider/default`],
