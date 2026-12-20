@@ -1,19 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
-import { PublicSkeleton, ScreenSkeleton } from "./PageSkeleton";
+import { usePathname, useRouter } from "next/navigation";
+import { SkeletonFor } from "./PageSkeleton";
 
-// The working screens use the top bar and the wider shell.
-const SCREENS = ["/control", "/crew", "/shelter", "/volunteer", "/night"];
 // Fast pages never flash a skeleton.
 const WAIT = 160;
+// How long a warmed page is left alone before it is warmed again.
+const WARM_AGAIN = 30_000;
+
+// The page a tap on this element would open, or null if it stays here.
+function targetOf(el: EventTarget | null): URL | null {
+  const a = (el as Element | null)?.closest?.("a");
+  if (!a || a.target === "_blank" || a.hasAttribute("download")) return null;
+  const url = new URL(a.href, location.href);
+  if (url.origin !== location.origin || url.pathname === location.pathname) return null;
+  return url;
+}
 
 // Answers every tap on a link at once: a thin bar runs along the top, the
 // tapped link dims, and if the page takes a moment its skeleton shows until
 // the real page is on screen.
 export function NavProgress() {
   const path = usePathname();
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState<string | null>(null);
   const shell = useRef<number | undefined>(undefined);
@@ -33,10 +43,9 @@ export function NavProgress() {
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const a = (e.target as Element | null)?.closest?.("a");
-      if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
-      const url = new URL(a.href, location.href);
-      if (url.origin !== location.origin || url.pathname === location.pathname) return;
+      const url = targetOf(e.target);
+      if (!url) return;
+      const a = (e.target as Element).closest("a")!;
       tapped.current?.removeAttribute("aria-busy");
       tapped.current = a;
       a.setAttribute("aria-busy", "true");
@@ -56,6 +65,26 @@ export function NavProgress() {
     return () => document.removeEventListener("click", onClick, true);
   }, []);
 
+  // A built site fetches each linked page ahead, so a tap opens it at once and
+  // the address changes with it. The dev server does not, so here a page is
+  // fetched as soon as the pointer or focus reaches its link.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    const warmed = new Map<string, number>();
+    const onIntent = (e: Event) => {
+      const url = targetOf(e.target);
+      if (!url) return;
+      const href = url.pathname + url.search;
+      const at = warmed.get(href) ?? 0;
+      if (Date.now() - at < WARM_AGAIN) return;
+      warmed.set(href, Date.now());
+      router.prefetch(href);
+    };
+    const kinds = ["pointerover", "focusin", "touchstart"] as const;
+    kinds.forEach((k) => document.addEventListener(k, onIntent, { capture: true, passive: true }));
+    return () => kinds.forEach((k) => document.removeEventListener(k, onIntent, true));
+  }, [router]);
+
   if (!busy) return null;
   return (
     <>
@@ -67,12 +96,12 @@ export function NavProgress() {
         <div className="nav-bar h-full w-full bg-brand" />
       </div>
       {target && (
-        <div className="fixed inset-0 z-50 overflow-hidden bg-bg" data-testid="nav-skeleton">
-          {SCREENS.some((p) => target.startsWith(p)) ? (
-            <ScreenSkeleton path={target} overlay />
-          ) : (
-            <PublicSkeleton path={target} />
-          )}
+        <div
+          className="fixed inset-0 z-50 overflow-hidden bg-bg"
+          data-testid="nav-skeleton"
+          data-nav-skeleton
+        >
+          <SkeletonFor path={target} />
         </div>
       )}
     </>

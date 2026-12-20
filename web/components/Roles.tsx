@@ -85,6 +85,8 @@ export function useRoleOpener() {
   async function open(user: string, to: string) {
     setFailed(false);
     setBusy(user);
+    // Fetch the screen while the account signs in, so it opens at once.
+    router.prefetch(to);
     try {
       await signInAs(user);
       router.push(to);

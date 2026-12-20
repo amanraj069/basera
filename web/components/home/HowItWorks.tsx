@@ -274,11 +274,11 @@ function Tabs({
         role="tablist"
         aria-label="One night"
         onKeyDown={onKey}
-        className="relative z-0 inline-flex rounded-panel bg-surface-sunken p-1 max-sm:w-full"
+        className="relative z-0 inline-flex rounded-panel bg-surface-sunken p-1 max-sm:w-full sm:bg-surface sm:shadow-[var(--sh-xs)]"
       >
         <motion.span
           aria-hidden="true"
-          className="absolute top-1 bottom-1 left-0 -z-10 rounded-control bg-surface shadow-[var(--highlight),0_0_0_1px_var(--line),var(--sh-xs)]"
+          className="absolute top-1 bottom-1 left-0 -z-10 rounded-control bg-surface shadow-[var(--highlight),0_0_0_1px_var(--line),var(--sh-xs)] sm:bg-brand sm:shadow-none"
           style={{ x, width: w }}
         />
         {MOMENTS.map((m, i) => {
@@ -297,12 +297,12 @@ function Tabs({
               tabIndex={on ? 0 : -1}
               onClick={() => pick(i)}
               className={`relative flex h-10 shrink-0 items-center gap-2 overflow-hidden rounded-control px-4 transition-colors duration-200 max-sm:h-9 max-sm:flex-auto max-sm:justify-center max-sm:px-1.5 max-sm:whitespace-nowrap max-sm:[&_.type-label]:text-[12px] ${
-                on ? "text-text" : "text-text-2 hover:text-text"
+                on ? "text-text sm:text-on-brand" : "text-text-2 hover:text-text"
               }`}
             >
               <span
                 className={`type-caption tabular-nums transition-colors duration-200 max-sm:hidden ${
-                  on ? "text-brand" : "text-text-3"
+                  on ? "text-brand sm:text-on-brand" : "text-text-3"
                 }`}
               >
                 {m.at}
@@ -594,21 +594,21 @@ export function HowItWorks() {
             animate={{ opacity: 1, y: 0 }}
             exit={still ? undefined : { opacity: 0, y: -8 }}
             transition={{ duration: 0.28, ease: EASE }}
-            className="flex flex-col items-start"
+            className="flex flex-col items-start sm:rounded-window sm:bg-surface sm:p-3 sm:pb-6 sm:shadow-[var(--highlight),var(--sh-md)]"
           >
-            <div className="aspect-[16/9] w-full max-w-[480px] overflow-hidden rounded-[20px] bg-brand-tint shadow-[var(--highlight),0_0_0_1px_var(--line)]">
+            <div className="aspect-[16/9] w-full max-w-none overflow-hidden rounded-[20px] sm:rounded-[calc(var(--radius-window)-10px)] bg-brand-tint shadow-[var(--highlight),0_0_0_1px_var(--line)]">
               <Vignette id={m.id} />
             </div>
-            <p className="type-label mt-7 text-text-3 max-sm:mt-6">
+            <p className="type-label mt-7 text-text-3 max-sm:mt-6 sm:mt-6 sm:px-3">
               <W w={m.role} />
             </p>
-            <h3 className="type-title mt-1.5 max-sm:mt-2">
+            <h3 className="type-title mt-1.5 max-sm:mt-2 sm:px-3">
               <W w={m.title} />
             </h3>
-            <p className="type-body mt-2.5 max-w-[46ch] text-text-2 max-sm:mt-3">
+            <p className="type-body mt-2.5 max-w-[46ch] text-text-2 max-sm:mt-3 sm:px-3">
               <W w={m.body} />
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 max-sm:mt-5">
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 max-sm:mt-5 sm:px-3">
               <Link
                 href={m.link.href}
                 className="group type-label inline-flex items-center gap-1.5 rounded-control text-brand hover:text-brand-hover"
