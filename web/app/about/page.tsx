@@ -119,8 +119,8 @@ export default function AboutPage() {
               </h2>
               <p className="type-body mt-2 max-w-[38em] text-text-2">
                 <T
-                  en="Delhi has 382 night shelters and 20,940 beds, yet people still sleep outside on the coldest nights. The beds exist. What is missing is a fast, honest way to get one person to one free bed before the cold does."
-                  hi="दिल्ली में 382 रैन बसेरे और 20,940 बिस्तर हैं, फिर भी सबसे ठंडी रातों में लोग बाहर सोते हैं। बिस्तर मौजूद हैं। कमी है एक तेज़ और सच्चे तरीके की, जो ठंड से पहले एक इंसान को एक खाली बिस्तर तक पहुँचाए।"
+                  en="Delhi has 383 night shelters and 20,900 beds, yet people still sleep outside on the coldest nights. The beds exist. What is missing is a fast, honest way to get one person to one free bed before the cold does."
+                  hi="दिल्ली में 383 रैन बसेरे और 20,900 बिस्तर हैं, फिर भी सबसे ठंडी रातों में लोग बाहर सोते हैं। बिस्तर मौजूद हैं। कमी है एक तेज़ और सच्चे तरीके की, जो ठंड से पहले एक इंसान को एक खाली बिस्तर तक पहुँचाए।"
                 />
                 <DataTag
                   tag="REAL"
