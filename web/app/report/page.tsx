@@ -16,6 +16,7 @@ import { MAP_CHIP, MAP_HEIGHT, MapLoadingChip } from "@/components/report/MapChi
 import { ReportNotes } from "@/components/report/ReportNotes";
 import { ReportSent } from "@/components/report/ReportSent";
 import { PhotoField } from "@/components/report/PhotoField";
+import { SendSteps } from "@/components/report/SendSteps";
 import type { Shrunk } from "@/lib/photo";
 import type { Centre } from "@/components/ReportMap";
 
@@ -261,7 +262,7 @@ export default function ReportPage() {
                     </ReportMap>
                   )}
 
-                  <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-4 gap-y-3 px-1.5 pb-1 max-sm:grid-cols-1">
+                  <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 px-1.5 max-sm:grid-cols-1">
                     <fieldset className="min-w-0">
                       <legend className="sr-only">
                         <T en="People" hi="लोग" />
@@ -352,37 +353,43 @@ export default function ReportPage() {
                         </span>
                       </p>
                     </div>
-
-                    <div className="flex flex-col pt-[26px] max-sm:pt-0">
-                      <PrimaryButton
-                        type="submit"
-                        disabled={status === "sending" || mapStatus !== "ready"}
-                        className="max-sm:h-12 max-sm:w-full"
-                      >
-                        {sending ? (
-                          <>
-                            <Spinner />
-                            <T fixed en="Sending" hi="भेज रहे हैं" />
-                          </>
-                        ) : (
-                          <>
-                            <Icon name="pin" size={16} />
-                            <T en="Send report" hi="सूचना भेजें" />
-                          </>
-                        )}
-                      </PrimaryButton>
-                      <p className="type-caption mt-1 inline-flex items-center gap-1 text-text-2 max-sm:justify-center">
-                        <Icon name="gone-48h" size={16} />
-                        {mapStatus === "loading" ? (
-                          <T en="Waiting for the map" hi="नक्शे का इंतज़ार" />
-                        ) : (
-                          <T en="Gone in 48 hours" hi="48 घंटे में मिट जाती है" />
-                        )}
-                      </p>
-                    </div>
                   </div>
 
                   <PhotoField photo={photo} onChange={setPhoto} disabled={sending} />
+                  {sending && photo && <SendSteps />}
+
+                  {/* The promise and the send button close the form. On a phone
+                      the button comes first and the promise sits under it. */}
+                  <div className="flex items-center justify-between gap-4 px-1.5 pb-1 max-sm:flex-col-reverse max-sm:items-stretch max-sm:gap-2 max-sm:px-0">
+                    <p className="type-caption inline-flex items-center gap-1.5 text-text-2 max-sm:justify-center">
+                      <Icon name="gone-48h" size={16} />
+                      {mapStatus === "loading" ? (
+                        <T en="Waiting for the map" hi="नक्शे का इंतज़ार" />
+                      ) : (
+                        <T
+                          en="The report, its note and its photo are gone in 48 hours"
+                          hi="सूचना, उसका नोट और फ़ोटो 48 घंटे में मिट जाते हैं"
+                        />
+                      )}
+                    </p>
+                    <PrimaryButton
+                      type="submit"
+                      disabled={status === "sending" || mapStatus !== "ready"}
+                      className="max-sm:h-12 max-sm:w-full"
+                    >
+                      {sending ? (
+                        <>
+                          <Spinner />
+                          <T fixed en="Sending" hi="भेज रहे हैं" />
+                        </>
+                      ) : (
+                        <>
+                          <Icon name="pin" size={16} />
+                          <T en="Send report" hi="सूचना भेजें" />
+                        </>
+                      )}
+                    </PrimaryButton>
+                  </div>
 
                   {error && (
                     <div

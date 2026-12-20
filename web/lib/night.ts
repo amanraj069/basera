@@ -233,5 +233,6 @@ export interface OfficerReport {
   planned: boolean;
   at?: string | null;
   hasNote?: boolean;
+  note?: string | null;
   hasPhoto?: boolean;
 }

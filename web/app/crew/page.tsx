@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
 import useSWR from "swr";
 import { getAuthed, postAuthed } from "@/lib/session";
@@ -34,6 +35,8 @@ import {
 } from "@/components/field/Screen";
 import { T, W } from "@/components/T";
 import { useLang } from "@/lib/lang";
+
+const SpotMap = dynamic(() => import("@/components/field/SpotMap"), { ssr: false });
 import type { Words } from "@/lib/lang";
 
 export default function CrewPage() {
@@ -519,7 +522,7 @@ function StopCard({ stop, revisit }: { stop: Stop; revisit?: Stop }) {
                     {p.note}
                   </p>
                 )}
-                {p.photoUrl && <SpotPhoto url={p.photoUrl} />}
+                <SpotLook pin={p} />
               </div>
             ))
           )}
@@ -548,6 +551,49 @@ function StopCard({ stop, revisit }: { stop: Stop; revisit?: Stop }) {
   );
 }
 
+// What the crew needs to find the place: the exact pin on a map, beside the
+// reporter's photo when there is one. The map opens on a tap, so a run with
+// many stops does not load many maps at once.
+function SpotLook({ pin }: { pin: Pin }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-1.5 flex flex-col gap-2">
+      <div>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="type-label inline-flex h-9 items-center gap-1.5 rounded-control bg-surface px-3 text-text shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-xs)] transition-transform duration-150 active:scale-[0.97]"
+        >
+          <Icon name="map" size={16} />
+          {open ? (
+            <T en="Hide the map" hi="नक्शा छिपाएँ" />
+          ) : (
+            <T en="Show the exact spot on a map" hi="सटीक जगह नक्शे पर दिखाएँ" />
+          )}
+        </button>
+      </div>
+      {(open || pin.photoUrl) && (
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+          {pin.photoUrl && <SpotPhoto url={pin.photoUrl} />}
+          {open && (
+            <figure>
+              <SpotMap lat={pin.lat} lng={pin.lng} />
+              <figcaption className="type-caption mt-1 flex items-center gap-1.5 text-text-2">
+                <Icon name="pin" size={16} />
+                <T
+                  en="The exact pin. Only your crew sees it."
+                  hi="सटीक पिन। इसे सिर्फ़ आपकी क्रू देखती है।"
+                />
+              </figcaption>
+            </figure>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // The reporter's photo of the spot. Faces were covered before it was saved,
 // and the link stops working after 15 minutes.
 function SpotPhoto({ url }: { url: string }) {
@@ -555,7 +601,7 @@ function SpotPhoto({ url }: { url: string }) {
   const lang = useLang();
   if (failed) return null;
   return (
-    <figure className="mt-1.5 w-full max-w-[420px]" data-testid="spot-photo">
+    <figure className="w-full" data-testid="spot-photo">
       <a href={url} target="_blank" rel="noreferrer" className="block">
         {/* A signed link from S3, so the image optimiser cannot fetch it. */}
         <img

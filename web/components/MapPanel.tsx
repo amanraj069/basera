@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Map as MapLibre, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { ShelterMarker, Stop } from "@/lib/night";
+import type { OfficerReport, ShelterMarker, Stop } from "@/lib/night";
+import { ReportCallout } from "./control/ReportCallout";
 import { DataTag } from "./DataTag";
 import { T } from "./T";
 
@@ -25,6 +27,8 @@ export interface Cluster {
 
 // Shelters as 24px squares with free beds, stops as 16px circles with the
 // head count at the rounded spot. The selected item gets a brand ring.
+// A report that is not in a plan yet shows as a dashed ring about 1 km wide,
+// because the officer only ever gets the rounded spot.
 const SHELTER_SVG =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v8.5A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5V10"/><rect x="8.5" y="14.5" width="7" height="3" rx="1" fill="currentColor" stroke="none"/></svg>';
 
@@ -33,11 +37,18 @@ export function MapPanel({
   stops,
   selected,
   onSelect,
+  reports = [],
+  focus = null,
+  onFocus,
 }: {
   shelters: ShelterMarker[];
   stops: Stop[];
   selected: string | null;
   onSelect: (key: string) => void;
+  // Tonight's reports at their rounded spots, and the one being looked at.
+  reports?: OfficerReport[];
+  focus?: string | null;
+  onFocus?: (id: string | null) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
@@ -107,7 +118,49 @@ export function MapPanel({
       el.onclick = () => onSelect(key);
       markers.current.push(new Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(m));
     }
-  }, [shelters, stops, selected, onSelect]);
+    // Reports waiting for a plan, and the one the officer picked.
+    for (const r of reports.filter((x) => x.id && (!x.planned || x.id === focus))) {
+      const on = r.id === focus;
+      const el = document.createElement("button");
+      el.type = "button";
+      el.setAttribute(
+        "aria-label",
+        `Report, ${r.people} ${r.people === 1 ? "person" : "people"}, area ${r.lat.toFixed(2)}, ${r.lng.toFixed(2)}`,
+      );
+      el.dataset.testid = "report-marker";
+      el.textContent = String(r.people);
+      el.style.cssText = `width:${on ? 44 : 30}px;height:${on ? 44 : 30}px;border-radius:50%;background:color-mix(in srgb,var(--brand) ${on ? 22 : 12}%,transparent);border:1.5px dashed var(--brand);color:var(--text);font:600 12px/1 var(--font-mono);display:grid;place-items:center;transition:width .2s,height .2s${on ? ";box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent)" : ""}`;
+      el.onclick = () => onFocus?.(r.id!);
+      markers.current.push(new Marker({ element: el }).setLngLat([r.lng, r.lat]).addTo(m));
+    }
+  }, [shelters, stops, selected, onSelect, reports, focus, onFocus]);
+
+  // The picked report opens a box on the map, held above its spot by a
+  // marker so it moves with the map. The map moves so the box fits.
+  const [holder, setHolder] = useState<HTMLElement | null>(null);
+  const picked = reports.find((x) => x.id === focus);
+  const at = picked ? `${picked.lat},${picked.lng}` : "";
+  useEffect(() => {
+    const m = map.current;
+    if (!at || !m) return;
+    const [lat, lng] = at.split(",").map(Number);
+    const el = document.createElement("div");
+    const mk = new Marker({ element: el, anchor: "bottom", offset: [0, -30] })
+      .setLngLat([lng!, lat!])
+      .addTo(m);
+    el.style.zIndex = "5";
+    setHolder(el);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const room = Math.max(0, m.getContainer().clientHeight / 2 - 36);
+    m.flyTo({ center: [lng!, lat!], zoom: 14, offset: [0, room], duration: still ? 0 : 900 });
+    // On a phone the map sits above the list, so bring it into view.
+    m.getContainer().scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+    return () => {
+      mk.remove();
+      setHolder(null);
+    };
+    // Only when the pick changes, not on every refresh of the list.
+  }, [focus, at]);
 
   return (
     <div
@@ -115,6 +168,9 @@ export function MapPanel({
       data-testid="map-panel"
     >
       <div ref={box} className="h-full w-full" />
+      {holder &&
+        picked &&
+        createPortal(<ReportCallout report={picked} onClose={() => onFocus?.(null)} />, holder)}
       {failed && (
         <p
           role="status"
@@ -128,7 +184,10 @@ export function MapPanel({
         </p>
       )}
       <p className="type-body-sm absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-control bg-surface px-2.5 py-1.5 text-text-2 shadow-md">
-        <T en="Squares are free beds, circles are people" hi="चौकोर खाली बिस्तर हैं, गोले लोग हैं" />
+        <T
+          en="Squares are free beds, circles are people, dashed rings are reports"
+          hi="चौकोर खाली बिस्तर हैं, गोले लोग हैं, बिंदीदार घेरे सूचनाएँ हैं"
+        />
         <DataTag
           tag={shelters.some((x) => x.freeBedsTag === "LIVE") ? "LIVE" : "ESTIMATE"}
           source="Free beds are ESTIMATE unless a caretaker set tonight's number, which is LIVE. Each square's label names its tag. People are counted from tonight's reports."
