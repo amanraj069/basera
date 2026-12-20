@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, IBM_Plex_Sans_Devanagari } from "next/font/google";
 import { langScript } from "@/lib/lang-script";
+import { homeScript } from "@/lib/home-script";
 import { AnchorCenter } from "@/components/AnchorCenter";
 import { NavProgress } from "@/components/NavProgress";
 import "./globals.css";
@@ -32,7 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${geist.variable} ${plexDeva.variable} ${geistMono.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript + langScript }} />
+        <script dangerouslySetInnerHTML={{ __html: homeScript + themeScript + langScript }} />
       </head>
       <body className="min-h-screen bg-bg text-text">
         <AnchorCenter />
