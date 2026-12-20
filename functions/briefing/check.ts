@@ -119,7 +119,10 @@ export function checkBriefing(text: string, f: BriefingFacts): CheckResult {
 // A written briefing is spoken by a Hindi voice, so every word must be in
 // Devanagari. Any letter from another script fails the draft. The template is
 // not held to this, because it carries shelter names as the board spells them.
+export function foreignWords(text: string): string[] {
+  return [...new Set(text.match(/[^\p{Script=Devanagari}\P{L}]+/gu) ?? [])];
+}
+
 export function scriptProblems(text: string): string[] {
-  const foreign = text.match(/[^\p{Script=Devanagari}\P{L}]+/gu);
-  return foreign ? ["the briefing has words that are not in Devanagari"] : [];
+  return foreignWords(text).length ? ["the briefing has words that are not in Devanagari"] : [];
 }
