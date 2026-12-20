@@ -5,13 +5,18 @@ import { Icon } from "./icons/Icon";
 import { getJson } from "@/lib/api";
 import { SecondaryButton } from "./Buttons";
 import { T } from "./T";
+import { useLang } from "@/lib/lang";
 
 type State = "idle" | "loading" | "playing" | "paused" | "error";
 
-// Plays the Hindi summary that Polly reads from tonight's numbers.
+// Plays the summary that Polly reads from tonight's numbers, in the language
+// the visitor picked.
 export function ListenButton({ origin }: { origin: string }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [state, setState] = useState<State>("idle");
+  const lang = useLang();
+  // The language of the audio that is loaded now.
+  const loaded = useRef<string | null>(null);
 
   async function onClick() {
     const el = audio.current!;
@@ -19,7 +24,8 @@ export function ListenButton({ origin }: { origin: string }) {
       el.pause();
       return;
     }
-    if (state === "paused") {
+    // A paused clip resumes only if the language has not changed since.
+    if (state === "paused" && loaded.current === lang) {
       try {
         await el.play();
       } catch {
@@ -29,7 +35,8 @@ export function ListenButton({ origin }: { origin: string }) {
     }
     setState("loading");
     try {
-      const { url } = await getJson<{ url: string }>(`/audio?origin=${origin}`);
+      const { url } = await getJson<{ url: string }>(`/audio?origin=${origin}&lang=${lang}`);
+      loaded.current = lang;
       el.src = url;
       await el.play();
     } catch {
@@ -63,12 +70,12 @@ export function ListenButton({ origin }: { origin: string }) {
             </span>
           </>
         ) : (
-          <T en="Listen in Hindi" hi="हिंदी में सुनें" />
+          <T fixed en="Listen in English" hi="हिंदी में सुनें" />
         )}
       </SecondaryButton>
       <audio
         ref={audio}
-        data-testid="hindi-audio"
+        data-testid="summary-audio"
         onPlaying={() => setState("playing")}
         onPause={() => setState("paused")}
         onEnded={() => setState("idle")}
