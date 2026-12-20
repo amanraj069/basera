@@ -102,7 +102,7 @@ export interface OfficerNight {
   coldCheck: ColdCheck | null;
   vans: Van[];
   stops: Stop[];
-  reports: { lat: number; lng: number; people: number; tag: Tag; planned: boolean }[];
+  reports: OfficerReport[];
   shelters: ShelterMarker[];
 }
 
@@ -222,3 +222,15 @@ export function stepWordsOf(s: Pick<Stop, "state">): Words {
 
 export const stopLabel = (s: Pick<Stop, "van" | "stop" | "revisit">) =>
   `${s.van}.${s.stop}${s.revisit ? " revisit" : ""}`;
+
+// A report as the officer sees it: rounded, with no note text and no photo.
+export interface OfficerReport {
+  lat: number;
+  lng: number;
+  people: number;
+  tag: Tag;
+  planned: boolean;
+  at?: string | null;
+  hasNote?: boolean;
+  hasPhoto?: boolean;
+}

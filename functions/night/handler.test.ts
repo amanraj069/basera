@@ -111,7 +111,16 @@ describe("night API", () => {
     expect(res.body).not.toContain("ISBT");
     const body = JSON.parse(res.body);
     expect(body.reports).toEqual([
-      { lat: 28.67, lng: 77.23, people: 1, tag: "SIMULATED", planned: false },
+      {
+        lat: 28.67,
+        lng: 77.23,
+        people: 1,
+        tag: "SIMULATED",
+        planned: false,
+        at: null,
+        hasNote: true,
+        hasPhoto: false,
+      },
     ]);
     expect(body.run).toBeNull();
     expect(body.shelters[0]).toMatchObject({ code: "210", freeBeds: 37, freeBedsTag: "ESTIMATE" });
