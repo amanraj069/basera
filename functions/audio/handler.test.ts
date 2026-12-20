@@ -40,6 +40,29 @@ describe("summaryText", () => {
     expect(text).not.toMatch(/\d+ खाली/);
   });
 
+  it("reads the same numbers in English", () => {
+    const text = summaryText(base, "en");
+    expect(text).toContain("5.8 degrees");
+    expect(text).toContain("about 41 free beds near Kashmere Gate");
+    expect(text).toContain("Yamuna Pushta 2, 9 minutes by road");
+    expect(text).not.toMatch(/[\u0900-\u097F]/);
+  });
+
+  it("says in English when there is no count", () => {
+    const text = summaryText(
+      { ...base, shelters: [], freeBedsNear: { total: null, tag: "ESTIMATE" } },
+      "en",
+    );
+    expect(text).toContain("no count of free beds");
+    expect(text).not.toMatch(/\d+ free/);
+  });
+
+  it("keeps the English file apart from the Hindi one", () => {
+    expect(audioKey(NIGHT, "kashmere-gate", "a", "en")).toMatch(
+      /^audio\/2026-12-17\/kashmere-gate-en-[0-9a-f]{12}\.mp3$/,
+    );
+  });
+
   it("changes the file name when the text changes", () => {
     expect(audioKey(NIGHT, "kashmere-gate", "a")).not.toBe(audioKey(NIGHT, "kashmere-gate", "b"));
     expect(audioKey(NIGHT, "kashmere-gate", "a")).toMatch(

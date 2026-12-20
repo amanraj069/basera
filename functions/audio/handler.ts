@@ -1,7 +1,7 @@
-// Hindi audio of tonight's public summary.
-//   GET /audio?origin=kashmere-gate   a short lived link to the mp3 and its text
+// Audio of tonight's public summary, in the language the visitor picked.
+//   GET /audio?origin=kashmere-gate&lang=hi   a short lived link to the mp3 and its text
 // Code writes the sentence from the same numbers the page shows. Polly reads
-// it with the Kajal voice. The mp3 is kept in S3 under tonight's date, and a
+// it with the Kajal voice, which speaks both Hindi and Indian English. The mp3 is kept in S3 under tonight's date, and a
 // new one is made only when the numbers change.
 
 import { createHash } from "node:crypto";
@@ -27,8 +27,10 @@ export interface Deps {
 }
 
 // The parts of tonight's answer the sentence reads.
+export type Lang = "hi" | "en";
+
 export interface Summary {
-  origin: { nameHi: string };
+  origin: { name: string; nameHi: string };
   coldCheck: { minC: number; severity: string } | null;
   freeBedsNear: { total: number | null; tag: string };
   shelters: unknown[];
@@ -40,8 +42,39 @@ const SEVERITY_HI: Record<string, string> = {
   severe: "आज रात बहुत ठंडी रात है।",
 };
 
-// The Hindi sentence, built only from numbers already on the page.
-export function summaryText(t: Summary): string {
+const SEVERITY_EN: Record<string, string> = {
+  mild: "Tonight is a normal cold night.",
+  cold: "Tonight is a cold night.",
+  severe: "Tonight is a very cold night.",
+};
+
+// The same sentence in English, from the same numbers.
+function summaryTextEn(t: Summary): string {
+  const parts: string[] = [];
+  if (t.coldCheck) {
+    parts.push(`The lowest temperature at Safdarjung tonight is ${t.coldCheck.minC} degrees.`);
+    parts.push(SEVERITY_EN[t.coldCheck.severity] ?? "");
+  }
+  const total = t.freeBedsNear.total;
+  if (total === null) {
+    parts.push(`There is no count of free beds near ${t.origin.name} yet tonight.`);
+  } else {
+    const word = t.freeBedsNear.tag === "LIVE" ? "" : "about ";
+    const beds = total === 1 ? "free bed" : "free beds";
+    parts.push(`There are ${word}${total} ${beds} near ${t.origin.name}.`);
+    const first = t.shelters[0] as { name: string | null; driveMinutes: number } | undefined;
+    if (first?.name) {
+      const min = first.driveMinutes === 1 ? "minute" : "minutes";
+      parts.push(`The nearest is ${first.name}, ${first.driveMinutes} ${min} by road.`);
+    }
+  }
+  parts.push("If you see someone sleeping outside, report it on Basera.");
+  return parts.filter(Boolean).join(" ");
+}
+
+// The sentence, built only from numbers already on the page.
+export function summaryText(t: Summary, lang: Lang = "hi"): string {
+  if (lang === "en") return summaryTextEn(t);
   const parts: string[] = [];
   if (t.coldCheck) {
     parts.push(`सफ़दरजंग में आज रात का न्यूनतम तापमान ${t.coldCheck.minC} डिग्री है।`);
@@ -62,9 +95,11 @@ export function summaryText(t: Summary): string {
   return parts.filter(Boolean).join(" ");
 }
 
-export function audioKey(night: string, origin: OriginId, text: string): string {
+export function audioKey(night: string, origin: OriginId, text: string, lang: Lang = "hi"): string {
   const hash = createHash("sha256").update(text).digest("hex").slice(0, 12);
-  return `audio/${night}/${origin}-${hash}.mp3`;
+  // Hindi keeps the old file name. English gets its own.
+  const tail = lang === "hi" ? "" : `-${lang}`;
+  return `audio/${night}/${origin}${tail}-${hash}.mp3`;
 }
 
 async function exists(s3: Pick<S3Client, "send">, bucket: string, key: string): Promise<boolean> {
@@ -78,17 +113,17 @@ async function exists(s3: Pick<S3Client, "send">, bucket: string, key: string): 
   }
 }
 
-export async function audio(deps: Deps, origin: OriginId) {
+export async function audio(deps: Deps, origin: OriginId, lang: Lang = "hi") {
   const t = await tonight(deps.data, origin);
-  const text = summaryText(t);
-  const key = audioKey(t.night, origin, text);
+  const text = summaryText(t, lang);
+  const key = audioKey(t.night, origin, text, lang);
 
   if (!(await exists(deps.s3, deps.bucket, key))) {
     const speech = await deps.polly.send(
       new SynthesizeSpeechCommand({
         Engine: "neural",
         VoiceId: "Kajal",
-        LanguageCode: "hi-IN",
+        LanguageCode: lang === "en" ? "en-IN" : "hi-IN",
         OutputFormat: "mp3",
         Text: text,
       }),
@@ -103,7 +138,7 @@ export async function audio(deps: Deps, origin: OriginId) {
       }),
     );
   }
-  return { night: t.night, text, url: await deps.sign(deps.bucket, key) };
+  return { night: t.night, lang, text, url: await deps.sign(deps.bucket, key) };
 }
 
 export async function route(
@@ -111,6 +146,8 @@ export async function route(
   event: { rawPath: string; queryStringParameters?: Record<string, string | undefined> | null },
 ): Promise<{ statusCode: number; headers: Record<string, string>; body: string }> {
   const origin = (event.queryStringParameters?.origin ?? "kashmere-gate") as OriginId;
+  // Anything other than English is read in Hindi, as before.
+  const lang: Lang = event.queryStringParameters?.lang === "en" ? "en" : "hi";
   if (event.rawPath.replace(/\/+$/, "") !== "/audio" || !Object.hasOwn(ORIGINS, origin)) {
     return {
       statusCode: 404,
@@ -121,7 +158,7 @@ export async function route(
   return {
     statusCode: 200,
     headers: { "content-type": "application/json", "cache-control": "no-store" },
-    body: JSON.stringify(await audio(deps, origin)),
+    body: JSON.stringify(await audio(deps, origin, lang)),
   };
 }
 

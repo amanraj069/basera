@@ -19,14 +19,16 @@ async function noAxeViolations(page: Page) {
   expect(result.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 }
 
-test("tonight shows free beds, the cold check and plays Hindi audio", async ({ page }, info) => {
+test("tonight shows free beds, the cold check and plays the spoken summary", async ({
+  page,
+}, info) => {
   await page.goto("/tonight");
   await expect(page.getByTestId("free-beds-total")).toHaveText(/^\d+$/);
   await expect(page.getByTestId("cold-check")).toContainText("Safdarjung tonight");
   await expect(page.getByTestId("shelter-row")).toHaveCount(5);
 
-  await page.getByRole("button", { name: /Listen in Hindi/ }).click();
-  const audio = page.getByTestId("hindi-audio");
+  await page.getByRole("button", { name: /Listen in English/ }).click();
+  const audio = page.getByTestId("summary-audio");
   await expect
     .poll(() => audio.evaluate((el: HTMLAudioElement) => !el.paused && el.currentTime > 0))
     .toBe(true);

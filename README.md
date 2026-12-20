@@ -62,7 +62,7 @@ There are no invented shelters. Simulated reports sit at well known public place
 | Cognito                               | Sign in for the officer, crews, caretakers and volunteers, with one group per seat.                                                                             |
 | Amazon Location                       | A route matrix for drive time from each report to nearby shelters, Places for shelters with no usable coordinates, and the map tiles.                           |
 | Bedrock (Nova Micro) with a Guardrail | Writes the Hindi crew briefing from the plan's facts.                                                                                                           |
-| Polly                                 | Speaks the briefing in Hindi.                                                                                                                                   |
+| Polly                                 | Speaks the briefing in Hindi and the public summary in Hindi or English.                                                                                        |
 | S3                                    | The frozen shelter board pages, climate normals, briefing audio and saved replays. The static site.                                                             |
 | CloudFront                            | Serves the site from S3 with origin access control.                                                                                                             |
 | EventBridge Scheduler                 | The 18:00 cold check, the 22:00 start and the 04:00 close, in Asia/Kolkata time.                                                                                |
