@@ -42,15 +42,15 @@ export function TopBar({
             </span>
           </Link>
           {role && <RoleMenu label={role} />}
-          <span className="type-mono whitespace-nowrap text-text-2 max-[560px]:hidden">
-            {night ? shortDate(night) : ""}
+          {/* The night and the time together, on the left. */}
+          <span className="flex items-center gap-3 whitespace-nowrap max-[560px]:hidden">
+            {night && <span className="type-mono text-text-2">{shortDate(night)}</span>}
+            {night && <span aria-hidden="true" className="h-4 w-px bg-line-strong" />}
+            <LiveClock />
           </span>
           {centre && <span className="mx-auto hidden min-w-0 truncate lg:block">{centre}</span>}
           <span className="ml-auto flex items-center gap-2">
-            <span className="max-[460px]:hidden">
-              <LiveClock />
-            </span>
-            <LangToggle />
+            <LangToggle full />
             <ThemeToggle />
             {/* The menu button sits on the right, the same place as on the public pages. */}
             <DashMenu />

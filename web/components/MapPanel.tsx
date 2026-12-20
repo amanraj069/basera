@@ -1,21 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Map as MapLibre, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { OfficerReport, ShelterMarker, Stop, Van } from "@/lib/night";
+import { followTheme, hasMapKey, mapStyle } from "@/lib/map-style";
+import { vanAt, vanLegs } from "@/lib/vans";
 import { ReportCallout } from "./control/ReportCallout";
 import { DataTag } from "./DataTag";
 import { T } from "./T";
 
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
-
-const KEY = process.env.NEXT_PUBLIC_MAP_KEY ?? "";
-const REGION = process.env.NEXT_PUBLIC_REGION ?? "ap-south-1";
-
-const isDark = () =>
-  document.documentElement.dataset.theme === "dark" ||
-  (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
 
 export interface Cluster {
   key: string;
@@ -24,12 +19,18 @@ export interface Cluster {
   people: number;
 }
 
-// Shelters as 24px squares with free beds, stops as 16px circles with the
-// head count at the rounded spot. The selected item gets a brand ring.
-// A report that is not in a plan yet shows as a dashed ring about 1 km wide,
+// Shelters are chips with a house and tonight's free beds. Stops are dark
+// circles with the head count at the rounded spot. Vans are chips in their
+// own colour. A report not in a plan yet is a dashed ring about 1 km wide,
 // because the officer only ever gets the rounded spot.
-const SHELTER_SVG =
-  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v8.5A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5V10"/><rect x="8.5" y="14.5" width="7" height="3" rx="1" fill="currentColor" stroke="none"/></svg>';
+const icon = (body: string) =>
+  `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const HOUSE = icon(
+  '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v8.5A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5V10"/><rect x="8.5" y="14.5" width="7" height="3" rx="1" fill="currentColor" stroke="none"/>',
+);
+const VAN = icon(
+  '<path d="M5 17H3.5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1H15l4.5 5h.5a1.5 1.5 0 0 1 1.5 1.5V16a1 1 0 0 1-1 1h-1M9 17h6"/><path d="M15 7v5h4.5"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+);
 
 export function MapPanel({
   shelters,
@@ -40,6 +41,9 @@ export function MapPanel({
   focus = null,
   onFocus,
   vans = [],
+  van = null,
+  onVan,
+  overlay,
 }: {
   shelters: ShelterMarker[];
   stops: Stop[];
@@ -49,21 +53,27 @@ export function MapPanel({
   reports?: OfficerReport[];
   focus?: string | null;
   onFocus?: (id: string | null) => void;
-  // Tonight's vans, each with the road it drives once the plan is built.
+  // Tonight's vans, each with the road it drives once the plan is built,
+  // and the van the officer is following.
   vans?: Van[];
+  van?: number | null;
+  onVan?: (van: number | null) => void;
+  // A page's own box for the top left corner. The key sits under it.
+  overlay?: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
   const markers = useRef<Marker[]>([]);
   // No map key, or the map style did not load. Say so, never a blank box.
-  const [failed, setFailed] = useState(!KEY);
-  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(!hasMapKey);
+  // Counts each style load, so the roads are drawn again after a theme swap.
+  const [styled, setStyled] = useState(0);
 
   useEffect(() => {
-    if (!box.current || map.current || !KEY) return;
+    if (!box.current || map.current || !hasMapKey) return;
     const m = new MapLibre({
       container: box.current,
-      style: `https://maps.geo.${REGION}.amazonaws.com/v2/styles/Monochrome/descriptor?key=${KEY}&color-scheme=${isDark() ? "Dark" : "Light"}`,
+      style: mapStyle(),
       center: [77.22, 28.64],
       zoom: 12,
       // The map credit is drawn below, beside the service that serves the map.
@@ -74,22 +84,25 @@ export function MapPanel({
     m.on("error", () => {
       if (!m.loaded()) setFailed(true);
     });
-    m.on("load", () => {
+    m.on("style.load", () => {
       setFailed(false);
-      setReady(true);
+      setStyled((n) => n + 1);
     });
+    const stop = followTheme(m);
     map.current = m;
     return () => {
+      stop();
       m.remove();
       map.current = null;
     };
   }, []);
 
-  // Each van's road, drawn under the markers in the van's own colour.
-  const routeMarks = useRef<Marker[]>([]);
+  // Each van's road in the van's own colour, under the markers. The van
+  // being followed is drawn thicker and the others fade.
+  const fitted = useRef(false);
   useEffect(() => {
     const m = map.current;
-    if (!m || !ready) return;
+    if (!m || styled === 0) return;
     const css = getComputedStyle(document.documentElement);
     const drawn = vans.filter((v) => v.route && v.route.line.length > 1);
     for (const id of m.getStyle().layers.map((l) => l.id)) {
@@ -98,11 +111,9 @@ export function MapPanel({
     for (const id of Object.keys(m.getStyle().sources)) {
       if (id.startsWith("van-route-")) m.removeSource(id);
     }
-    routeMarks.current.forEach((mk) => mk.remove());
-    routeMarks.current = [];
     for (const v of drawn) {
       const id = `van-route-${v.van}`;
-      const colour = vanColour(css, v.van);
+      const on = van === null || van === v.van;
       m.addSource(id, {
         type: "geojson",
         data: {
@@ -111,50 +122,51 @@ export function MapPanel({
           geometry: { type: "LineString", coordinates: v.route!.line },
         },
       });
-      // A light casing under the line keeps it readable on the grey map.
+      // A casing in the map's ground colour keeps the line readable.
       m.addLayer({
         id: `${id}-casing`,
         type: "line",
         source: id,
         layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": css.getPropertyValue("--surface").trim(), "line-width": 6 },
+        paint: {
+          "line-color": css.getPropertyValue("--surface").trim(),
+          "line-width": van === v.van ? 9 : 7,
+          "line-opacity": on ? 1 : 0.4,
+        },
       });
       m.addLayer({
         id,
         type: "line",
         source: id,
         layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": colour, "line-width": 3 },
+        paint: {
+          "line-color": vanColour(css, v.van),
+          "line-width": van === v.van ? 5 : 3.5,
+          "line-opacity": on ? 1 : 0.3,
+        },
       });
-      // Where the van starts: its base shelter.
-      const el = document.createElement("span");
-      el.setAttribute("aria-label", `Van ${v.van} leaves from ${v.route!.base.name}`);
-      el.textContent = `Van ${v.van}`;
-      el.style.cssText = `padding:0 6px;height:18px;border-radius:9px;background:${colour};color:#fff;font:600 10.5px/18px var(--font-sans);white-space:nowrap;box-shadow:0 0 0 2px var(--surface)`;
-      const [lng, lat] = v.route!.line[0]!;
-      routeMarks.current.push(
-        new Marker({ element: el, anchor: "bottom", offset: [0, -16] })
-          .setLngLat([lng, lat])
-          .addTo(m),
-      );
     }
-    // Fit the routes the first time they appear.
-    const all = drawn.flatMap((v) => v.route!.line);
-    if (all.length > 1 && !fitted.current) {
+    // Fit the roads the first time they appear, and the followed van's road.
+    const lines = drawn.filter((v) => van === null || v.van === van).flatMap((v) => v.route!.line);
+    if (lines.length > 1 && (!fitted.current || van !== null)) {
       fitted.current = true;
-      const lngs = all.map((p) => p[0]);
-      const lats = all.map((p) => p[1]);
+      const lngs = lines.map((p) => p[0]);
+      const lats = lines.map((p) => p[1]);
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       m.fitBounds(
         [
           [Math.min(...lngs), Math.min(...lats)],
           [Math.max(...lngs), Math.max(...lats)],
         ],
-        { padding: { top: 120, bottom: 70, left: 60, right: 60 }, maxZoom: 14, duration: 600 },
+        {
+          padding: { top: 56, bottom: 72, left: 48, right: 64 },
+          maxZoom: 14,
+          duration: still ? 0 : 600,
+        },
       );
     }
-    if (all.length === 0) fitted.current = false;
-  }, [vans, ready]);
-  const fitted = useRef(false);
+    if (drawn.length === 0) fitted.current = false;
+  }, [vans, van, styled]);
 
   useEffect(() => {
     const m = map.current;
@@ -162,14 +174,15 @@ export function MapPanel({
     markers.current.forEach((mk) => mk.remove());
     markers.current = [];
 
-    // Only shelters that take reports and have beds tonight, to keep the map readable.
+    const css = getComputedStyle(document.documentElement);
+    // Shelters that take reports and have beds tonight, and every shelter in
+    // the plan or a van's start, so the map stays readable.
+    const inPlan = (code: string) =>
+      stops.some((x) => x.shelter?.code === code) || vans.some((v) => v.route?.base.code === code);
     const shown = shelters.filter(
-      (s) =>
-        (s.purpose === "General" && (s.freeBeds ?? 0) > 0) ||
-        stops.some((x) => x.shelter?.code === s.code),
+      (s) => (s.purpose === "General" && (s.freeBeds ?? 0) > 0) || inPlan(s.code),
     );
     // Tonight's shelters first, then the ones with the most free beds.
-    const inPlan = (code: string) => stops.some((x) => x.shelter?.code === code);
     shown.sort(
       (a, b) =>
         Number(inPlan(b.code)) - Number(inPlan(a.code)) || (b.freeBeds ?? 0) - (a.freeBeds ?? 0),
@@ -178,21 +191,30 @@ export function MapPanel({
     for (const s of shown) {
       const el = document.createElement("button");
       const key = `shelter-${s.code}`;
+      const planned = inPlan(s.code);
+      const ring =
+        selected === key
+          ? "0 0 0 2px var(--bg),0 0 0 4px var(--brand)"
+          : planned
+            ? "0 0 0 1.5px var(--text),var(--sh-xs)"
+            : "0 0 0 1px var(--line-strong),var(--sh-xs)";
       el.type = "button";
+      el.dataset.testid = "shelter-marker";
       el.setAttribute(
         "aria-label",
         `${s.name}, ${s.freeBeds ?? "unknown"} free beds, ${s.freeBedsTag}`,
       );
-      // The shelter icon from the house set, with tonight's free beds in a chip.
-      el.innerHTML = `${SHELTER_SVG}${
+      // The house, then tonight's free beds as a number anyone can read.
+      // No position here: the map places the marker itself.
+      el.innerHTML = `<span style="display:grid;place-items:center;color:${planned ? "var(--text)" : "var(--text-2)"}">${HOUSE}</span>${
         s.freeBeds == null
           ? ""
-          : `<span style="position:absolute;top:-8px;right:-10px;min-width:18px;height:16px;padding:0 4px;border-radius:4px;background:var(--text);color:var(--surface);font:500 10px/16px var(--font-mono);text-align:center">${s.freeBeds}</span>`
+          : `<span style="font:600 12px/1 var(--font-mono);color:${s.freeBeds > 0 ? "var(--sheltered)" : "var(--text-3)"}">${s.freeBeds}</span>`
       }`;
-      el.style.cssText = `display:grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--surface);border:1px solid var(--line-strong);color:var(--text-2);box-shadow:${selected === key ? "0 0 0 2px var(--bg),0 0 0 4px var(--brand)" : "var(--sh-xs)"}`;
+      el.style.cssText = `display:flex;align-items:center;gap:4px;height:24px;padding:0 7px 0 5px;border-radius:7px;background:var(--surface);box-shadow:${ring};cursor:pointer`;
       el.onclick = () => onSelect(key);
       markers.current.push(new Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(m));
-      houses.push({ el, at: [s.lng, s.lat], keep: inPlan(s.code) || selected === key });
+      houses.push({ el, at: [s.lng, s.lat], keep: planned || selected === key });
     }
     // Delhi has far more shelters than fit on one screen. Zoomed out, a
     // shelter that would sit on top of one already drawn joins it: that
@@ -205,7 +227,7 @@ export function MapPanel({
         const pt = m.project(h.at);
         const host = h.keep
           ? undefined
-          : drawn.find((d) => Math.hypot(d.x - pt.x, d.y - pt.y) < 46);
+          : drawn.find((d) => Math.hypot(d.x - pt.x, d.y - pt.y) < 52);
         h.el.style.visibility = host ? "hidden" : "visible";
         if (host) host.more += 1;
         else drawn.push({ ...pt, el: h.el, more: 0 });
@@ -235,9 +257,28 @@ export function MapPanel({
       el.type = "button";
       el.setAttribute("aria-label", `Stop ${key}, ${s.people} people`);
       el.textContent = String(s.people);
-      el.style.cssText = `width:22px;height:22px;border-radius:50%;background:var(--text);color:var(--surface);font:500 11px/22px var(--font-mono);text-align:center;box-shadow:0 0 0 2px var(--surface)${selected === key ? ",0 0 0 4px var(--brand)" : ""}`;
+      el.style.cssText = `width:22px;height:22px;border-radius:50%;background:var(--text);color:var(--surface);font:500 11px/22px var(--font-mono);text-align:center;cursor:pointer;box-shadow:0 0 0 2px var(--surface)${selected === key ? ",0 0 0 4px var(--brand)" : ""}`;
       el.onclick = () => onSelect(key);
       markers.current.push(new Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(m));
+    }
+    // Each van where its last step puts it: its start shelter, the stop it
+    // answered at, or the shelter it dropped people at.
+    for (const v of vans) {
+      const at = vanAt(vanLegs(v, stops, shelters));
+      if (!at) continue;
+      const colour = vanColour(css, v.van);
+      const halo = van === v.van ? `,0 0 0 5px color-mix(in srgb,${colour} 35%,transparent)` : "";
+      const el = document.createElement("button");
+      el.type = "button";
+      el.dataset.testid = "van-marker";
+      el.setAttribute("aria-label", `Van ${v.van}`);
+      el.setAttribute("aria-pressed", String(van === v.van));
+      el.innerHTML = `${VAN}<span>${v.van}</span>`;
+      el.style.cssText = `display:flex;align-items:center;gap:4px;height:24px;padding:0 8px 0 6px;border-radius:12px;background:${colour};color:#fff;font:600 12px/1 var(--font-sans);cursor:pointer;box-shadow:0 0 0 2px var(--surface),var(--sh-md)${halo}`;
+      el.onclick = () => onVan?.(van === v.van ? null : v.van);
+      markers.current.push(
+        new Marker({ element: el, anchor: "bottom", offset: [0, -14] }).setLngLat(at).addTo(m),
+      );
     }
     // Reports waiting for a plan, and the one the officer picked.
     for (const r of reports.filter((x) => x.id && (!x.planned || x.id === focus))) {
@@ -250,14 +291,15 @@ export function MapPanel({
       );
       el.dataset.testid = "report-marker";
       el.textContent = String(r.people);
-      el.style.cssText = `width:${on ? 44 : 30}px;height:${on ? 44 : 30}px;border-radius:50%;background:color-mix(in srgb,var(--brand) ${on ? 22 : 12}%,transparent);border:1.5px dashed var(--brand);color:var(--text);font:600 12px/1 var(--font-mono);display:grid;place-items:center;transition:width .2s,height .2s${on ? ";box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent)" : ""}`;
+      el.style.cssText = `width:${on ? 44 : 30}px;height:${on ? 44 : 30}px;border-radius:50%;background:color-mix(in srgb,var(--brand) ${on ? 22 : 12}%,transparent);border:1.5px dashed var(--brand);color:var(--text);font:600 12px/1 var(--font-mono);display:grid;place-items:center;cursor:pointer;transition:width .2s,height .2s${on ? ";box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent)" : ""}`;
       el.onclick = () => onFocus?.(r.id!);
       markers.current.push(new Marker({ element: el }).setLngLat([r.lng, r.lat]).addTo(m));
     }
     return () => {
       m.off("zoomend", thin);
     };
-  }, [shelters, stops, selected, onSelect, reports, focus, onFocus]);
+    // A theme swap changes the colours, so the markers are drawn again.
+  }, [shelters, stops, selected, onSelect, reports, focus, onFocus, vans, van, onVan, styled]);
 
   // The picked report opens a box above its spot. The box is always the
   // same size, follows the spot as the map moves, and is held inside the
@@ -295,7 +337,12 @@ export function MapPanel({
     size.observe(el);
     size.observe(m.getContainer());
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const room = Math.max(0, m.getContainer().clientHeight / 2 - 36);
+    // The spot is put just below the middle, so the box above it lands in
+    // the centre of the map.
+    const room = Math.min(
+      30 + el.offsetHeight / 2,
+      Math.max(0, m.getContainer().clientHeight / 2 - 36),
+    );
     m.flyTo({ center: [lng!, lat!], zoom: 14, offset: [0, room], duration: still ? 0 : 900 });
     // On a phone the map sits above the list, so bring it into view.
     m.getContainer().scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
@@ -308,7 +355,7 @@ export function MapPanel({
 
   return (
     <div
-      className="relative h-full min-h-[320px] overflow-hidden bg-surface-sunken"
+      className="relative h-full min-h-[300px] overflow-hidden bg-surface-sunken"
       data-testid="map-panel"
     >
       <div ref={box} className="h-full w-full" />
@@ -321,7 +368,10 @@ export function MapPanel({
             const m = map.current;
             if (!m || e.currentTarget.dataset.small !== "yes") return;
             if ((e.target as HTMLElement).closest("button, a")) return;
-            const room = Math.max(0, m.getContainer().clientHeight / 2 - 36);
+            const room = Math.min(
+              30 + e.currentTarget.offsetHeight / 2,
+              Math.max(0, m.getContainer().clientHeight / 2 - 36),
+            );
             m.flyTo({
               center: [picked.lng, picked.lat],
               zoom: 14,
@@ -345,43 +395,66 @@ export function MapPanel({
           />
         </p>
       )}
-      {/* The key, top left: each mark drawn as it looks on the map. */}
-      <div className="type-caption absolute top-3 left-3 z-10 flex flex-col gap-1.5 rounded-control bg-surface px-3 py-2.5 text-text-2 shadow-md">
-        <span className="flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="size-3.5 rounded-[4px] border border-line-strong bg-surface"
-          />
-          <T en="Shelter, with free beds" hi="आश्रय, खाली बिस्तर के साथ" />
-        </span>
-        <span className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-3.5 rounded-full bg-text" />
-          <T en="People at a stop" hi="स्टॉप पर लोग" />
-        </span>
-        <span className="flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="size-3.5 rounded-full border-[1.5px] border-dashed border-brand bg-brand/10"
-          />
-          <T en="Report waiting" hi="इंतज़ार में सूचना" />
-        </span>
-        {vans.some((v) => v.route) && (
+      {/* Top left: the page's own box, then the key, each mark drawn as it
+          looks on the map. */}
+      <div className="pointer-events-none absolute top-3 left-3 z-10 flex max-w-[calc(100%-64px)] flex-col items-start gap-2">
+        {overlay && <div className="pointer-events-auto">{overlay}</div>}
+        <div className="type-caption pointer-events-auto flex flex-col gap-2 rounded-control bg-surface px-3 py-2.5 text-text-2 shadow-md max-sm:hidden">
+          <p className="type-label text-text">
+            <T en="Key" hi="संकेत" />
+          </p>
           <span className="flex items-center gap-2">
-            <span aria-hidden="true" className="h-[3px] w-3.5 rounded-full bg-brand" />
-            <T en="Van route, by road" hi="वैन का रास्ता, सड़क से" />
+            <span
+              aria-hidden="true"
+              className="flex h-[18px] min-w-[26px] items-center justify-center rounded-[5px] font-mono text-[10px] font-[600] text-sheltered shadow-[0_0_0_1px_var(--line-strong)]"
+            >
+              12
+            </span>
+            <T en="Shelter, free beds tonight" hi="आश्रय, आज रात के खाली बिस्तर" />
           </span>
-        )}
-        <DataTag
-          tag={shelters.some((x) => x.freeBedsTag === "LIVE") ? "LIVE" : "ESTIMATE"}
-          source="Free beds are ESTIMATE unless a caretaker set tonight's number, which is LIVE. Each square's label names its tag. People are counted from tonight's reports."
-        />
+          <span className="flex items-center gap-2">
+            <span aria-hidden="true" className="grid w-[26px] place-items-center">
+              <span className="size-3.5 rounded-full bg-text" />
+            </span>
+            <T en="People at a stop" hi="स्टॉप पर लोग" />
+          </span>
+          <span className="flex items-center gap-2">
+            <span aria-hidden="true" className="grid w-[26px] place-items-center">
+              <span className="size-3.5 rounded-full border-[1.5px] border-dashed border-brand bg-brand/10" />
+            </span>
+            <T en="Report, not in a plan yet" hi="सूचना, अभी योजना में नहीं" />
+          </span>
+          {vans.length > 0 && (
+            <span className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="grid h-[18px] w-[26px] place-items-center rounded-full bg-brand text-[10px] font-[600] text-[#fff]"
+              >
+                1
+              </span>
+              <T en="Van, where its last step was" hi="वैन, आखिरी कदम की जगह" />
+            </span>
+          )}
+          {vans.some((v) => v.route) && (
+            <span className="flex items-center gap-2">
+              <span aria-hidden="true" className="grid w-[26px] place-items-center">
+                <span className="h-[3px] w-5 rounded-full bg-brand" />
+              </span>
+              <T en="Van road, by car" hi="वैन का रास्ता, सड़क से" />
+            </span>
+          )}
+          <DataTag
+            tag={shelters.some((x) => x.freeBedsTag === "LIVE") ? "LIVE" : "ESTIMATE"}
+            source="Free beds are ESTIMATE unless a caretaker set tonight's number, which is LIVE. Each square's label names its tag. People are counted from tonight's reports."
+          />
+        </div>
       </div>
       {/* The service behind the map, and the map data credit. */}
       <a
         href="https://aws.amazon.com/location/"
         target="_blank"
         rel="noreferrer"
-        className="group type-caption absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-control bg-surface py-1.5 pr-3 pl-1.5 text-text-2 shadow-md transition-colors hover:text-text"
+        className="type-caption absolute bottom-3 left-3 z-10 flex h-8 items-center gap-2 rounded-control bg-surface py-1 pr-3 pl-1.5 text-text-2 shadow-md transition-colors hover:text-text"
       >
         <img
           src="/services/location.png"
@@ -402,3 +475,6 @@ export function MapPanel({
 function vanColour(css: CSSStyleDeclaration, van: number) {
   return css.getPropertyValue(van % 2 === 1 ? "--brand" : "--waiting").trim() || "#1f5f8b";
 }
+
+// The same colour as a CSS value, for the van cards beside the map.
+export const vanTone = (van: number) => (van % 2 === 1 ? "var(--brand)" : "var(--waiting)");

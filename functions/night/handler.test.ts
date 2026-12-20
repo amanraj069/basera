@@ -242,6 +242,29 @@ describe("night API", () => {
     expect(table.get(keys.stop(NIGHT, 1, 1))).toBeDefined();
   });
 
+  it("lets the officer delete a report and its photo, but not one in a running plan", async () => {
+    const { table, deps } = setup();
+    const removed: string[] = [];
+    deps.deletePhoto = (key) => {
+      removed.push(key);
+      return Promise.resolve();
+    };
+    const id = "11111111-aaaa-4bbb-8ccc-222222222222";
+    const busy = "33333333-aaaa-4bbb-8ccc-444444444444";
+    table.put({ ...keys.report(NIGHT, id), type: "Report", id, photoKey: "photos/x.jpg" });
+    table.put({ ...keys.report(NIGHT, busy), type: "Report", id: busy, plannedIn: "run-1" });
+    table.put({ ...keys.nightRun(NIGHT), type: "NightRun", planState: "approved", runId: "run-1" });
+    const del = (who: string, what: string) =>
+      route(deps, as(`${who}1`, who, "POST", `/night/reports/${what}/delete`, {}));
+    expect((await del("crew", id)).statusCode).toBe(403);
+    expect((await del("officer", busy)).statusCode).toBe(409);
+    expect(table.get(keys.report(NIGHT, busy))).toBeDefined();
+    expect((await del("officer", id)).statusCode).toBe(200);
+    expect(table.get(keys.report(NIGHT, id))).toBeUndefined();
+    expect(removed).toEqual(["photos/x.jpg"]);
+    expect((await del("officer", id)).statusCode).toBe(404);
+  });
+
   it("starts one run when two officers tap start at the same moment", async () => {
     const { deps, sent } = setup();
     const start = () =>

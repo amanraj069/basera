@@ -84,8 +84,11 @@ export function stepWords(e: Pick<ReplayEvent, "step" | "reason" | "revisit">): 
       return "Sent to the next shelter";
     case "not arrived":
       return "Not arrived at the shelter";
+    case "shelter full":
+      return "Shelter full, sent on";
     case "bed given":
-      return "Bed given, sheltered";
+    case "dropped at shelter":
+      return "Dropped at the shelter, sheltered";
     case "refused":
       return `Refused, ${reasonWord(e.reason).toLowerCase() || "no reason"}`;
     case "medical handoff":
@@ -106,7 +109,9 @@ const STEP_HI: Record<string, string> = {
   "picked up": "गाड़ी में बैठाया",
   rerouted: "अगले आश्रय भेजा",
   "not arrived": "आश्रय नहीं पहुँचे",
-  "bed given": "बिस्तर दिया, आश्रय में",
+  "shelter full": "आश्रय भरा था, आगे भेजा",
+  "bed given": "आश्रय पहुँचाया, आश्रय में",
+  "dropped at shelter": "आश्रय पहुँचाया, आश्रय में",
   "medical handoff": "मेडिकल मदद",
   escalated: "ऊपर भेजा गया",
 };
@@ -159,7 +164,9 @@ const AFTER: Record<string, string> = {
   "picked up": "picked_up",
   rerouted: "picked_up",
   "not arrived": "picked_up",
+  "shelter full": "picked_up",
   "bed given": "sheltered",
+  "dropped at shelter": "sheltered",
   refused: "refused",
   "medical handoff": "medical",
   escalated: "escalated",

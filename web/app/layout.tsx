@@ -19,7 +19,7 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono"
 export const metadata: Metadata = {
   title: "Basera, a free shelter bed on Delhi winter nights",
   description:
-    "Basera plans the night for Delhi's winter rescue vans. A passerby shares a pin, code finds the nearest shelter with room, and nobody counts as sheltered until a caretaker confirms the bed.",
+    "Basera plans the night for Delhi's winter rescue vans. A passerby shares a pin, code finds the nearest shelter with room, and nobody counts as sheltered until the crew drops them at the shelter.",
 };
 
 // Applies a saved theme and language before paint so the page never flashes.

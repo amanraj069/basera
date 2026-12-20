@@ -69,6 +69,11 @@ dialog.sheet[data-closing]::backdrop {
 @media (min-width: 1024px) {
   body:has([data-sidebar]) {
     padding-left: 272px;
+    transition: padding-left 0.2s ease;
+  }
+  /* The menu folded down to a rail of icons. */
+  body:has([data-sidebar="rail"]) {
+    padding-left: 72px;
   }
   /* Team pages keep one reading width, centred in the space beside the menu.
      The control room map marks itself wide and keeps the full window. */

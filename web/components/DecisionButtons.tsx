@@ -69,32 +69,29 @@ export function CrewDecisions({
   );
 }
 
-// Caretaker: Bed given in the sheltered colour, Not arrived beside it.
-export function CaretakerDecisions({
-  bedGiven,
-  notArrived,
+// Crew at the shelter: the drop counts the person as sheltered and takes a
+// bed. A full shelter sends the van on to the next one.
+export function DropDecisions({
+  dropped,
+  full,
   pending,
 }: {
-  bedGiven: Btn;
-  notArrived: Btn;
+  dropped: Btn;
+  full: Btn;
   pending?: "bed_given" | "not_arrived" | null;
 }) {
   return (
-    <div className="flex flex-wrap items-stretch gap-3" data-testid="caretaker-decisions">
+    <div className="grid grid-cols-2 gap-3" data-testid="drop-decisions">
       <button
         type="button"
-        className={`${big} w-auto flex-1 basis-[200px] bg-sheltered text-on-state shadow-[var(--highlight),var(--sh-xs)] sm:max-w-[320px]`}
-        {...bedGiven}
+        className={`${big} col-span-2 bg-sheltered text-on-state shadow-[var(--highlight),var(--sh-xs)]`}
+        {...dropped}
       >
-        <Lines hi="बिस्तर दिया" en="Bed given" />
+        <Lines hi="आश्रय पहुँचाया" en="Dropped at shelter" />
         <Wait on={pending === "bed_given"} />
       </button>
-      <button
-        type="button"
-        className={`type-button flex min-h-[64px] items-center gap-3 rounded-control px-5 text-left transition-[transform,background-color] duration-150 ease-basera active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 max-sm:w-full ${plain}`}
-        {...notArrived}
-      >
-        <T en="Not arrived" hi="नहीं पहुँचे" />
+      <button type="button" className={`${big} col-span-2 min-h-[52px] ${plain}`} {...full}>
+        <Lines small hi="आश्रय भरा है, अगले आश्रय भेजें" en="Shelter full, send us on" />
         <Wait on={pending === "not_arrived"} />
       </button>
     </div>

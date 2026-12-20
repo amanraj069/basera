@@ -258,7 +258,10 @@ export function chatWriter(
       signal: AbortSignal.timeout(20_000),
     });
     if (!res.ok) {
-      throw Object.assign(new Error(`writer answered ${res.status}`), { name: "WriterRefused" });
+      // The status goes in the name, which is all that is kept with the briefing.
+      throw Object.assign(new Error(`writer answered ${res.status}`), {
+        name: `WriterRefused ${res.status}`,
+      });
     }
     const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     const text = body.choices?.[0]?.message?.content;
