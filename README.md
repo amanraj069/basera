@@ -6,7 +6,7 @@ Delhi's rescue vans go out every winter night from 22:00 to 04:00. A pickup is n
 
 Basera is independent. It has no tie up with DUSIB or with any government body. It reads public pages only.
 
-Live site: https://basera-1dww.onrender.com. The first visit after a quiet spell can take up to a minute while the free host wakes.
+Live site: https://basera.aman-raj.me. The first visit after a quiet spell can take up to a minute while the free host wakes.
 
 ![Architecture](docs/architecture.png)
 
@@ -42,13 +42,13 @@ These are the places where the code has to be right, and where to read it.
 
 Every number on the site carries one of these tags in its markup, where screen readers announce it.
 
-| Tag        | Meaning                                                                         | Where                                                                                                                                   |
-| ---------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| REAL       | From the Delhi shelter board public occupancy pages, saved to S3 on 17 Dec 2026 | 382 shelters, 20,940 beds, 30 past nights                                                                                               |
-| ESTIMATE   | Worked out from REAL data                                                       | Free beds tonight until the caretaker sets them                                                                                         |
-| LIVE       | Read or recorded tonight                                                        | The 18:00 cold check, free beds set by a caretaker, crew outcomes, refusal reasons, blanket asks, every claim, pickup and drop          |
-| SIMULATED  | Seeded or replayed for a demo                                                   | The night replay and demo nights. Blanket Run collection points and their starting stock, because no public source lists real donations |
-| AI WRITTEN | Written by Bedrock and checked by code                                          | The crew briefing                                                                                                                       |
+| Tag        | Meaning                                                                                             | Where                                                                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| REAL       | From the Delhi shelter board public occupancy pages, saved to S3 on 17 Dec 2026 and again on 20 Dec | 383 shelters, 20,900 beds, 30 past nights                                                                                               |
+| ESTIMATE   | Worked out from REAL data                                                                           | Free beds tonight until the caretaker sets them                                                                                         |
+| LIVE       | Read or recorded tonight                                                                            | The 18:00 cold check, free beds set by a caretaker, crew outcomes, refusal reasons, blanket asks, every claim, pickup and drop          |
+| SIMULATED  | Seeded or replayed for a demo                                                                       | The night replay and demo nights. Blanket Run collection points and their starting stock, because no public source lists real donations |
+| AI WRITTEN | Written by Bedrock and checked by code                                                              | The crew briefing                                                                                                                       |
 
 There are no invented shelters. Simulated reports sit at well known public places and are tagged SIMULATED from the report to the morning tally.
 
@@ -152,5 +152,5 @@ The unit tests cover the cold rule, the plan, every workflow step, late and repe
 
 ## Data sources
 
-- Delhi shelter board public occupancy pages, saved once on 17 Dec 2026. Contact names, phone numbers and emails are removed before anything is written.
+- Delhi shelter board public occupancy pages, saved on 17 Dec 2026 and refreshed on 20 Dec. Contact names, phone numbers and emails are removed before anything is written.
 - Open-Meteo forecast and historical data for the cold check.
