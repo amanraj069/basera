@@ -134,3 +134,14 @@ dialog.sheet[data-closing]::backdrop {
 .medal-row {
   background: linear-gradient(90deg, var(--medal-tint, transparent), transparent 85%);
 }
+
+/* The skeleton shown on a tap sits above the page, so it makes its own room
+   for the team menu it draws, at the width the menu is kept at. */
+@media (min-width: 1024px) {
+  [data-nav-skeleton]:has([data-sidebar]) {
+    padding-left: 272px;
+  }
+  [data-nav-skeleton]:has([data-sidebar="rail"]) {
+    padding-left: 72px;
+  }
+}

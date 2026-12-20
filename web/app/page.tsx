@@ -12,14 +12,16 @@ export default function Home() {
       <SiteHeader />
       <main data-snap>
         <Hero />
-        <section
-          id="how"
-          aria-labelledby="how-title"
-          className={`${CONTAINER} mt-[calc(var(--space-section)*0.8)] max-sm:mt-[calc(var(--space-section)*1.25)] max-sm:pb-10`}
-        >
-          <span id="privacy" className="block" aria-hidden="true" />
-          <HowItWorks />
-        </section>
+        {/* Wide screens: the night by the clock sits on a light brand band, so
+            it stands apart from the page. Phones keep the page colour. */}
+        <div className="mt-[calc(var(--space-section)*0.8)] max-sm:mt-[calc(var(--space-section)*1.25)] sm:px-3">
+          <div className="mx-auto max-w-[1440px] sm:rounded-band sm:bg-brand-tint sm:py-[calc(var(--space-section)*0.6)]">
+            <section id="how" aria-labelledby="how-title" className={`${CONTAINER} max-sm:pb-10`}>
+              <span id="privacy" className="block" aria-hidden="true" />
+              <HowItWorks />
+            </section>
+          </div>
+        </div>
       </main>
       <SiteFooter />
     </>

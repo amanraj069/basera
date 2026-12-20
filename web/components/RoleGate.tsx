@@ -2,10 +2,9 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { signInAs, useSession, type Role, type Session } from "@/lib/session";
-import { Skeleton } from "./States";
 import { T } from "./T";
 import { SiteHeader } from "./SiteHeader";
-import { CONTAINER } from "./Page";
+import { RouteSkeleton } from "./RouteSkeleton";
 import { SignInPanel } from "./SignIn";
 
 const ROLE_WORDS: Record<Role, { en: string; hi: string }> = {
@@ -42,23 +41,20 @@ export function RoleGate({ role, children }: { role: Role; children: (s: Session
     };
   }, [wrong, failed, role]);
   if (ready && session?.role === role) return <>{children(session)}</>;
+  // While the session is read or the account signs in, show this page's own
+  // outline, the same one its loading file draws, so nothing jumps.
+  if (!failed) return <RouteSkeleton />;
   return (
     <>
       <SiteHeader />
-      {failed ? (
-        <SignInPanel
-          note={
-            <T
-              en={`This screen is for ${ROLE_WORDS[role].en}. Pick a role to open it with a ready made account. No sign up.`}
-              hi={`यह स्क्रीन ${ROLE_WORDS[role].hi} के लिए है। तैयार खाते से खोलने के लिए कोई भूमिका चुनें। साइन अप नहीं।`}
-            />
-          }
-        />
-      ) : (
-        <main className={`${CONTAINER} py-10`}>
-          <Skeleton className="h-[560px] w-full rounded-[24px]" />
-        </main>
-      )}
+      <SignInPanel
+        note={
+          <T
+            en={`This screen is for ${ROLE_WORDS[role].en}. Pick a role to open it with a ready made account. No sign up.`}
+            hi={`यह स्क्रीन ${ROLE_WORDS[role].hi} के लिए है। तैयार खाते से खोलने के लिए कोई भूमिका चुनें। साइन अप नहीं।`}
+          />
+        }
+      />
     </>
   );
 }
