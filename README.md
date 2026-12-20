@@ -35,7 +35,7 @@ These are the places where the code has to be right, and where to read it.
 - **Late and repeated taps are safe.** Each wait is answered with one conditional write, so the second tap gets a clear "already answered". The tap deadline closes 2 seconds before the workflow's own timeout, so an accepted tap always reaches the workflow.
 - **One run per night.** Starting a night takes it with one conditional write before the execution starts. Two officers tapping at once start one run.
 - **One volunteer per bundle.** A claim is one conditional write. Stock is always the sum of bundles and never a separate counter. A drop is one transaction that moves the bundle and raises the shelter's received count only while it is below the ask. See `functions/blankets/store.ts`.
-- **Code decides every number.** Bedrock only writes the Hindi crew briefing. `functions/briefing/check.ts` compares every number in the text with the plan. A briefing with a wrong number is thrown away and a template is spoken in its place.
+- **Code decides every number.** A model only writes the Hindi crew briefing. `functions/briefing/check.ts` compares every number in the text with the plan. A briefing with a wrong number is thrown away and a template is spoken in its place.
 - **Privacy by design.** A report keeps a pin, a note of up to 80 characters, a count and an optional photo of the spot, and it expires after 48 hours. Only the crew assigned to the stop sees the exact pin. The note and the photo are seen only by that crew and the night officer, and the photo opens through a link that lasts 15 minutes. Every public view rounds the location to 2 decimals. Before a photo is saved, Rekognition finds every face and code covers it, the camera data is dropped, and if the faces cannot be checked the photo is not saved at all. No names and no phone numbers are stored, including caretaker contacts from the source pages.
 
 ## What is real and what is simulated
@@ -48,7 +48,7 @@ Every number on the site carries one of these tags in its markup, where screen r
 | ESTIMATE   | Worked out from REAL data                                                                           | Free beds tonight until the caretaker sets them                                                                                         |
 | LIVE       | Read or recorded tonight                                                                            | The 18:00 cold check, free beds set by a caretaker, crew outcomes, refusal reasons, blanket asks, every claim, pickup and drop          |
 | SIMULATED  | Seeded or replayed for a demo                                                                       | The night replay and demo nights. Blanket Run collection points and their starting stock, because no public source lists real donations |
-| AI WRITTEN | Written by Bedrock and checked by code                                                              | The crew briefing                                                                                                                       |
+| AI WRITTEN | Written by a model and checked by code                                                              | The crew briefing                                                                                                                       |
 
 There are no invented shelters. Simulated reports sit at well known public places and are tagged SIMULATED from the report to the morning tally.
 
@@ -83,7 +83,7 @@ So that the product works today, two small programs stand in for the held servic
 - `scripts/serve.ts` runs both in one process, for a host that gives a single service. Start it with `pnpm start`.
 - The live link above is that process and the static site on a free host, standing in for Lambda and CloudFront. They sign in to AWS as the `basera-backend` user from `infra/lib/host-stack.ts`, which can do only what the handlers do.
 
-While Bedrock refuses calls, the briefing step asks a second writer when one is set in `.env` (`WRITER_URL`, `WRITER_KEY` and `WRITER_MODEL`, any chat completions endpoint). Bedrock is always asked first, and each saved briefing records which model wrote it. The Guardrail only covers Bedrock, so the second writer relies on the same check in `functions/briefing/check.ts` as every other draft. With no second writer set, or a draft with a wrong number, the template is spoken and the screen says why.
+While Bedrock refuses calls, the briefing step asks a second writer when one is set in `.env` (`WRITER_URL`, `WRITER_KEY` and `WRITER_MODEL`, any chat completions endpoint). Bedrock is always asked first, and each saved briefing records which model wrote it. The live site has `gpt-4o-mini` set as the second writer, and it writes the briefings there today. The Guardrail only covers Bedrock, so the second writer relies on the same check in `functions/briefing/check.ts` as every other draft. With no second writer set, or a draft with a wrong number, the template is spoken and the screen says why.
 
 Nothing changes in the handlers when the hold is lifted. The API and web stacks are already written in `infra/lib/api-stack.ts` and `infra/lib/web-stack.ts`.
 
