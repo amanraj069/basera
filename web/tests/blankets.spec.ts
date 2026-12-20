@@ -58,8 +58,9 @@ test("two volunteers, one bundle, and an ask that drops on the way", async ({ br
   }
   await ask.getByRole("button", { name: "Blankets, more" }).click();
   await ask.getByRole("button", { name: "Blankets, more" }).click();
-  await ask.getByRole("button", { name: "Save" }).click();
-  await expect(ask.getByRole("button", { name: "Save" })).toHaveCount(0);
+  // One save button covers blankets and jackets. It rests once nothing is changed.
+  await caretaker.getByTestId("ask-save").click();
+  await expect(caretaker.getByTestId("ask-save")).toBeDisabled();
 
   // Both volunteers tap Claim on the same bundle of 10 at the same moment.
   await Promise.all([
