@@ -979,6 +979,7 @@ function ReportRows({
   // The three dots on a row open one choice, delete, which asks once more.
   const [menu, setMenu] = useState<string | null>(null);
   const [sure, setSure] = useState(false);
+  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
   const [gone, setGone] = useState<"busy" | "failed" | "kept" | null>(null);
   const remove = async (id: string) => {
     setGone("busy");
@@ -1069,7 +1070,10 @@ function ReportRows({
                   type="button"
                   aria-expanded={menu === r.id}
                   data-testid="report-more"
-                  onClick={() => {
+                  onClick={(e) => {
+                    // The menu floats over the page, hung from this button.
+                    const box = e.currentTarget.getBoundingClientRect();
+                    setAt({ top: box.bottom + 6, right: window.innerWidth - box.right });
                     setMenu(menu === r.id ? null : r.id!);
                     setSure(false);
                     setGone(null);
@@ -1086,61 +1090,83 @@ function ReportRows({
                   </span>
                 </button>
               )}
-              {r.id && menu === r.id && (
-                <div className="row-in flex flex-col gap-2 border-t border-line bg-surface-sunken px-3 py-2.5">
-                  {!sure ? (
-                    <button
-                      type="button"
-                      data-testid="report-delete"
-                      onClick={() => setSure(true)}
-                      className="type-label flex h-9 items-center gap-2 self-start rounded-control px-2.5 text-escalated transition-colors duration-150 hover:bg-escalated-tint"
-                    >
-                      <Icon name="close" size={16} />
-                      <T en="Delete this report" hi="यह सूचना हटाएँ" />
-                    </button>
-                  ) : (
-                    <>
-                      <p className="type-caption text-text-2">
-                        <T
-                          en="The report, its note and its photo are removed for good."
-                          hi="सूचना, उसका नोट और उसकी फ़ोटो हमेशा के लिए हट जाएँगे।"
-                        />
-                      </p>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          disabled={gone === "busy"}
-                          data-testid="report-delete-yes"
-                          onClick={() => void remove(r.id!)}
-                          className="type-label flex h-9 items-center gap-2 rounded-control bg-escalated px-3 text-on-state disabled:opacity-60"
-                        >
-                          {gone === "busy" && <Spinner />}
-                          <T en="Delete" hi="हटाएँ" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setMenu(null)}
-                          className="type-label h-9 rounded-control px-3 text-text shadow-[0_0_0_1px_var(--line-strong)]"
-                        >
-                          <T en="Keep" hi="रहने दें" />
-                        </button>
+              {r.id && menu === r.id && at && (
+                <>
+                  {/* A click anywhere else closes the menu. */}
+                  <button
+                    type="button"
+                    aria-hidden
+                    tabIndex={-1}
+                    onClick={() => setMenu(null)}
+                    className="fixed inset-0 z-40 cursor-default"
+                  />
+                  <div
+                    role="menu"
+                    data-testid="report-menu"
+                    style={{ top: at.top, right: at.right }}
+                    className="pop-in fixed z-50 flex w-[248px] origin-top-right flex-col gap-2 rounded-panel bg-surface p-1.5 shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-md)]"
+                  >
+                    {!sure ? (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        data-testid="report-delete"
+                        onClick={() => setSure(true)}
+                        className="type-label flex h-10 w-full items-center gap-2.5 rounded-control px-2.5 text-escalated transition-colors duration-150 hover:bg-escalated-tint"
+                      >
+                        <Icon name="close" size={16} />
+                        <T en="Delete this report" hi="यह सूचना हटाएँ" />
+                      </button>
+                    ) : (
+                      <div className="flex flex-col gap-2.5 p-2">
+                        <p className="type-label">
+                          <T en="Delete this report?" hi="यह सूचना हटाएँ?" />
+                        </p>
+                        <p className="type-caption text-text-2">
+                          <T
+                            en="The report, its note and its photo are removed for good."
+                            hi="सूचना, उसका नोट और उसकी फ़ोटो हमेशा के लिए हट जाएँगे।"
+                          />
+                        </p>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            disabled={gone === "busy"}
+                            data-testid="report-delete-yes"
+                            onClick={() => void remove(r.id!)}
+                            className="type-label flex h-9 flex-1 items-center justify-center gap-2 rounded-control bg-escalated px-3 text-on-state disabled:opacity-60"
+                          >
+                            {gone === "busy" && <Spinner />}
+                            <T en="Delete" hi="हटाएँ" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setMenu(null)}
+                            className="type-label h-9 flex-1 rounded-control px-3 text-text shadow-[0_0_0_1px_var(--line-strong)]"
+                          >
+                            <T en="Keep" hi="रहने दें" />
+                          </button>
+                        </div>
+                        {gone === "kept" && (
+                          <p role="alert" className="type-caption text-escalated">
+                            <T
+                              en="This report is in the run that is going now, so it stays."
+                              hi="यह सूचना अभी चल रहे रन में है, इसलिए यह रहेगी।"
+                            />
+                          </p>
+                        )}
+                        {gone === "failed" && (
+                          <p role="alert" className="type-caption text-escalated">
+                            <T
+                              en="That did not go through. Try again."
+                              hi="यह नहीं हुआ। फिर कोशिश करें।"
+                            />
+                          </p>
+                        )}
                       </div>
-                    </>
-                  )}
-                  {gone === "kept" && (
-                    <p role="alert" className="type-caption text-escalated">
-                      <T
-                        en="This report is in the run that is going now, so it stays."
-                        hi="यह सूचना अभी चल रहे रन में है, इसलिए यह रहेगी।"
-                      />
-                    </p>
-                  )}
-                  {gone === "failed" && (
-                    <p role="alert" className="type-caption text-escalated">
-                      <T en="That did not go through. Try again." hi="यह नहीं हुआ। फिर कोशिश करें।" />
-                    </p>
-                  )}
-                </div>
+                    )}
+                  </div>
+                </>
               )}
             </li>
           );
