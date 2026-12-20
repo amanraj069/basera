@@ -156,8 +156,8 @@ function ShelterList({ data }: { data: Tonight }) {
         <p className="type-caption mt-auto flex items-center gap-2 border-t border-line px-6 py-3.5 text-text-3 max-sm:px-4">
           <Snowflake size={14} />
           <T
-            en="Caretakers set each count at 22:00. A bed is counted only when a caretaker confirms it."
-            hi="देखभालकर्ता रात 10 बजे हर संख्या दर्ज करते हैं। बिस्तर तभी गिना जाता है जब देखभालकर्ता पुष्टि करे।"
+            en="Caretakers set each count at 22:00. Each person a crew drops at the shelter takes one bed."
+            hi="देखभालकर्ता रात 10 बजे हर संख्या दर्ज करते हैं। क्रू जिसे आश्रय पहुँचाती है, वह एक बिस्तर लेता है।"
           />
         </p>
       </section>

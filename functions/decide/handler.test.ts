@@ -112,15 +112,32 @@ describe("decision API", () => {
     );
   });
 
-  it("lets only the caretaker of the stop's shelter confirm", async () => {
-    const { deps, wait } = setup();
+  it("lets only the van's own crew mark the drop at the shelter", async () => {
+    const { deps, table, wait } = setup();
     const { key } = await wait("confirm");
     expect(
-      (await route(deps, as("caretaker2", "caretaker", { key, outcome: "bed_given" }))).statusCode,
-    ).toBe(403);
-    expect(
       (await route(deps, as("caretaker1", "caretaker", { key, outcome: "bed_given" }))).statusCode,
-    ).toBe(200);
+    ).toBe(403);
+    expect((await route(deps, as("crew2", "crew", { key, outcome: "bed_given" }))).statusCode).toBe(
+      403,
+    );
+    expect((await route(deps, as("crew1", "crew", { key, outcome: "bed_given" }))).statusCode).toBe(
+      200,
+    );
+    expect((table.get(keys.stop(NIGHT, 1, 1))?.history as { step: string }[]).at(-1)?.step).toBe(
+      "dropped at shelter",
+    );
+  });
+
+  it("logs a full shelter without counting anyone sheltered", async () => {
+    const { deps, table, wait } = setup();
+    const { key } = await wait("confirm");
+    await route(deps, as("crew1", "crew", { key, outcome: "not_arrived" }));
+    expect(table.get(keys.stop(NIGHT, 1, 1))?.state).toBe("accepted");
+    expect((table.get(keys.stop(NIGHT, 1, 1))?.history as { step: string }[]).at(-1)?.step).toBe(
+      "shelter full",
+    );
+    expect(table.get(keys.freeBeds("050", NIGHT))?.freeBeds).toBe(1);
   });
 
   it("needs a reason for a refusal and keeps it on the stop", async () => {
@@ -147,10 +164,10 @@ describe("decision API", () => {
     expect(table.get(keys.freeBeds("050", NIGHT))?.freeBeds).toBe(1);
   });
 
-  it("takes one free bed per bed given and never goes below zero", async () => {
+  it("takes one free bed per drop and never goes below zero", async () => {
     const { deps, table, wait, steps } = setup();
     const { key } = await wait("confirm");
-    await route(deps, as("caretaker1", "caretaker", { key, outcome: "bed_given" }));
+    await route(deps, as("crew1", "crew", { key, outcome: "bed_given" }));
     expect(table.get(keys.freeBeds("050", NIGHT))?.freeBeds).toBe(0);
     expect(table.get(keys.stop(NIGHT, 1, 1))?.state).toBe("sheltered");
 
@@ -168,7 +185,7 @@ describe("decision API", () => {
       },
       "token-2",
     );
-    await route(deps, as("caretaker1", "caretaker", { key: next.key, outcome: "bed_given" }));
+    await route(deps, as("crew1", "crew", { key: next.key, outcome: "bed_given" }));
     expect(table.get(keys.freeBeds("050", NIGHT))?.freeBeds).toBe(0);
   });
 
@@ -177,7 +194,7 @@ describe("decision API", () => {
     table.put({ ...table.get(keys.stop(NIGHT, 1, 1))!, people: 3 });
     table.put({ ...table.get(keys.freeBeds("050", NIGHT))!, freeBeds: 10 });
     const { key } = await wait("confirm");
-    await route(deps, as("caretaker1", "caretaker", { key, outcome: "bed_given" }));
+    await route(deps, as("crew1", "crew", { key, outcome: "bed_given" }));
     expect(table.get(keys.freeBeds("050", NIGHT))?.freeBeds).toBe(7);
   });
 
@@ -186,7 +203,7 @@ describe("decision API", () => {
     table.put({ ...table.get(keys.stop(NIGHT, 1, 1))!, people: 3 });
     table.put({ ...table.get(keys.freeBeds("050", NIGHT))!, freeBeds: 2 });
     const { key } = await wait("confirm");
-    await route(deps, as("caretaker1", "caretaker", { key, outcome: "bed_given" }));
+    await route(deps, as("crew1", "crew", { key, outcome: "bed_given" }));
     expect(table.get(keys.freeBeds("050", NIGHT))?.freeBeds).toBe(0);
   });
 });
@@ -220,7 +237,7 @@ describe("the deadline on a wait", () => {
     );
     // One second before the workflow times out is already too late here.
     clock = new Date(clock.getTime() + 29_000);
-    const res = await route(deps, as("caretaker1", "caretaker", { key, outcome: "bed_given" }));
+    const res = await route(deps, as("crew1", "crew", { key, outcome: "bed_given" }));
     expect(res.statusCode).toBe(410);
     expect(sent).toHaveLength(0);
   });

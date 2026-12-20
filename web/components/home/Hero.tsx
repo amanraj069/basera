@@ -221,8 +221,8 @@ export function Hero() {
           <Rise i={0}>
             <p className="type-lead mx-auto mt-[clamp(16px,2.6svh,28px)] max-w-[36em] text-on-frame-2 max-sm:text-[14px] max-sm:leading-[22px]">
               <T
-                en="A passerby shares where someone sleeps. Basera sends the nearest van to the nearest free bed, and counts them sheltered only when the caretaker confirms."
-                hi="कोई राहगीर बताता है कि कोई कहाँ सो रहा है। बसेरा सबसे पास की वैन को सबसे पास के खाली बिस्तर तक भेजता है, और आश्रय में तभी गिनता है जब देखभालकर्ता पुष्टि करे।"
+                en="A passerby shares where someone sleeps. Basera sends the nearest van to the nearest free bed, and counts them sheltered only when the crew drops them there."
+                hi="कोई राहगीर बताता है कि कोई कहाँ सो रहा है। बसेरा सबसे पास की वैन को सबसे पास के खाली बिस्तर तक भेजता है, और आश्रय में तभी गिनता है जब क्रू उन्हें वहाँ पहुँचा दे।"
               />
             </p>
           </Rise>

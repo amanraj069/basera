@@ -10,14 +10,15 @@ const OPTIONS: { id: Lang; label: string; short: string; name: string }[] = [
 ];
 
 // English or Hindi for the whole site. Each label is written in its own language.
-export function LangToggle({ onInk = false }: { onInk?: boolean }) {
+// Full spells out both names, from a tablet up. A phone keeps the short ones.
+export function LangToggle({ onInk = false, full = false }: { onInk?: boolean; full?: boolean }) {
   const lang = useLang();
   const id = useId();
   return (
     <div
       role="group"
       aria-label="Language"
-      className={`type-label inline-grid h-8 w-[76px] grid-cols-2 rounded-control p-0.5 ${onInk ? "bg-on-frame/[0.06]" : "bg-surface-sunken"}`}
+      className={`type-label inline-grid h-8 grid-cols-2 rounded-control p-0.5 ${full ? "w-[76px] sm:w-[148px]" : "w-[76px]"} ${onInk ? "bg-on-frame/[0.06]" : "bg-surface-sunken"}`}
       data-testid="lang-toggle"
     >
       {OPTIONS.map((o) => {
@@ -46,7 +47,14 @@ export function LangToggle({ onInk = false }: { onInk?: boolean }) {
                 transition={{ type: "spring", stiffness: 500, damping: 38 }}
               />
             )}
-            <span className="relative">{o.short}</span>
+            {full ? (
+              <>
+                <span className="relative sm:hidden">{o.short}</span>
+                <span className="relative max-sm:hidden">{o.label}</span>
+              </>
+            ) : (
+              <span className="relative">{o.short}</span>
+            )}
           </button>
         );
       })}

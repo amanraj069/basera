@@ -371,6 +371,12 @@ const ICONS = {
   // Interface.
   // A paper plane, for sending a report.
   send: { body: <path d="M20.5 3.5 3.5 10.6l6.8 3.1 3.1 6.8Zm0 0-10.2 10.2" /> },
+  // A pencil, for correcting a number.
+  edit: {
+    body: (
+      <path d="M14.5 5.5 18.5 9.5M4 20l1-4.5L15.8 4.7a1.5 1.5 0 0 1 2.1 0l1.4 1.4a1.5 1.5 0 0 1 0 2.1L8.5 19Z" />
+    ),
+  },
   // A door with an arrow leaving it, for signing out.
   "sign-out": {
     body: <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14.5 8 19 12l-4.5 4M19 12H9" />,

@@ -119,13 +119,20 @@ test("one night through officer, crew and caretaker", async ({ browser }, info) 
   await shot(p, "crew", theme);
   await p.getByRole("button", { name: /Picked up/ }).click();
 
-  // The caretaker gives the bed and free beds drop by one.
+  // On the way, the shelter sees who is coming. It has nothing to confirm.
   await signIn(p, "Caretaker");
   await expect(p.getByTestId("arrival")).toBeVisible({ timeout: 30_000 });
+  await expect(p.getByRole("button", { name: /Bed given/ })).toHaveCount(0);
   await axe(p);
   await shot(p, "shelter-arrival", theme);
-  await p.getByRole("button", { name: /Bed given/ }).click();
-  await expect(p.getByTestId("shelter-free-beds")).toHaveText("9");
+
+  // The crew drops them at the shelter, which takes one free bed.
+  await signIn(p, "Crew");
+  await expect(p.getByTestId("drop-decisions")).toBeVisible({ timeout: 30_000 });
+  await p.getByRole("button", { name: /Dropped at shelter/ }).click();
+  await signIn(p, "Caretaker");
+  await expect(p.getByTestId("shelter-free-beds")).toHaveText("9", { timeout: 15_000 });
+  await expect(p.getByTestId("arrived")).toBeVisible();
 
   // Stop 2 refuses with a reason. Stop 3 needs a doctor.
   await signIn(p, "Crew");
@@ -154,8 +161,12 @@ test("one night through officer, crew and caretaker", async ({ browser }, info) 
     { timeout: 15_000 },
   );
 
-  // The night closes with the tally. A medical handoff is never sheltered.
-  await expect(officer.getByTestId("tally-card")).toBeVisible({ timeout: 60_000 });
+  // The night closes with the tally, folded under the previous run until the
+  // officer opens it. A medical handoff is never sheltered.
+  const previous = officer.getByTestId("previous-run");
+  await expect(previous).toBeVisible({ timeout: 60_000 });
+  await previous.getByRole("button", { expanded: false }).click();
+  await expect(officer.getByTestId("tally-card")).toBeVisible();
   await expect(officer.getByTestId("tally-sheltered")).toHaveText("1");
   await expect(officer.getByTestId("tally-refused")).toHaveText("1");
   await expect(officer.getByTestId("tally-medical")).toHaveText("2");

@@ -2,6 +2,7 @@
 //   GET  /night          officer   tonight's run, vans, stops, shelters, reports (rounded)
 //   GET  /night/reports/{id}/photo  officer  a short lived link to a report's photo of the spot
 //   POST /night/start    officer   starts a run, or a demo run with short waits
+//   POST /night/reports/{id}/delete  officer  removes a report and its photo for good
 //   POST /night/cancel   officer   stops a run before approval, and drops its plan
 //   GET  /crew/run       crew      the van this crew is on and its stops
 //   GET  /shelter/me     caretaker this caretaker's shelter, free beds and arrivals
@@ -34,6 +35,8 @@ export interface Deps {
   sign?: (key: string) => Promise<string>;
   // Makes a 15 minute link to a report photo. Without it no photo is shown.
   signPhoto?: (key: string) => Promise<string>;
+  // Deletes a report photo from the bucket.
+  deletePhoto?: (key: string) => Promise<void>;
 }
 
 export interface NightEvent {
@@ -492,6 +495,36 @@ async function reportPhoto(deps: Deps, night: string, id: string) {
   return json(200, { url: await deps.signPhoto(key) });
 }
 
+// The officer removes a report that should not be acted on: a mistake, a
+// double or a test. The item and its photo both go, so nothing of it is
+// left anywhere. A report inside a run that is still going is kept, because
+// a crew may be on its way to that spot.
+async function deleteReport(deps: Deps, night: string, id: string) {
+  const [got, meta] = await Promise.all([
+    deps.ddb.send(new GetCommand({ TableName: deps.table, Key: keys.report(night, id) })),
+    deps.ddb.send(new GetCommand({ TableName: deps.table, Key: keys.nightRun(night) })),
+  ]);
+  const report = got.Item;
+  if (!report) return json(404, { error: "no report" });
+  const run = meta.Item;
+  const running = run?.planState && run.planState !== "closed";
+  if (running && report.plannedIn && report.plannedIn === run?.runId) {
+    return json(409, { error: "in a running plan" });
+  }
+  const photo = report.photoKey as string | undefined;
+  if (photo && deps.deletePhoto) {
+    try {
+      await deps.deletePhoto(photo);
+    } catch (err) {
+      // The report still goes. With it gone nothing links to the photo, and
+      // the bucket removes the file itself after 2 days.
+      console.error("photo delete failed", (err as Error).name);
+    }
+  }
+  await deps.ddb.send(new DeleteCommand({ TableName: deps.table, Key: keys.report(night, id) }));
+  return json(200, { deleted: true });
+}
+
 export async function route(deps: Deps, event: NightEvent) {
   const claims = event.requestContext.authorizer?.jwt?.claims;
   const username = (claims?.username ?? claims?.["cognito:username"]) as string | undefined;
@@ -515,6 +548,8 @@ export async function route(deps: Deps, event: NightEvent) {
     return need("officer") ?? json(200, await officerNight(deps, night));
   const photo = path.match(/^\/night\/reports\/([0-9a-f-]{8,40})\/photo$/);
   if (method === "GET" && photo) return need("officer") ?? reportPhoto(deps, night, photo[1]!);
+  const gone = path.match(/^\/night\/reports\/([0-9a-f-]{8,40})\/delete$/);
+  if (method === "POST" && gone) return need("officer") ?? deleteReport(deps, night, gone[1]!);
   if (method === "POST" && path === "/night/start")
     return need("officer") ?? startRun(deps, night, body);
   if (method === "POST" && path === "/night/cancel")

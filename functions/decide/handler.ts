@@ -6,7 +6,8 @@
 //   approval  officer
 //   accept    the crew on that van
 //   atstop    the crew on that van
-//   confirm   the caretaker of the shelter the stop is going to
+//   confirm   the crew on that van, at the shelter: dropped there, or the
+//             shelter is full and the van goes on to the next one
 
 import { SendTaskSuccessCommand, type SFNClient } from "@aws-sdk/client-sfn";
 import {
@@ -47,6 +48,8 @@ const OUTCOMES: Record<AwaitKind, string[]> = {
   approval: ["approved"],
   accept: ["accepted"],
   atstop: ["picked_up", "refused", "medical"],
+  // The workflow reads bed_given as dropped at the shelter. Anything else
+  // reroutes the van to the next shelter, then escalates.
   confirm: ["bed_given", "not_arrived"],
 };
 
@@ -80,20 +83,13 @@ async function get(deps: Deps, key: Key) {
 // Who may answer this wait.
 async function allowed(deps: Deps, t: Token, username: string, groups: string[]) {
   if (t.kind === "approval") return groups.includes("officer");
-  if (t.kind === "accept" || t.kind === "atstop") {
-    if (!groups.includes("crew")) return false;
-    const owner =
-      t.kind === "accept"
-        ? await get(deps, keys.van(t.night, t.van!))
-        : await get(deps, stopKey(t.night, t.van!, t.stop!, t.revisit));
-    return owner?.crew === username;
-  }
-  if (!groups.includes("caretaker")) return false;
-  const [user, stop] = await Promise.all([
-    get(deps, keys.user(username)),
-    get(deps, stopKey(t.night, t.van!, t.stop!, t.revisit)),
-  ]);
-  return Boolean(user?.shelter) && user?.shelter === (stop?.shelter as { code?: string })?.code;
+  // Every other wait belongs to the crew on that van.
+  if (!groups.includes("crew")) return false;
+  const owner =
+    t.kind === "accept"
+      ? await get(deps, keys.van(t.night, t.van!))
+      : await get(deps, stopKey(t.night, t.van!, t.stop!, t.revisit));
+  return owner?.crew === username;
 }
 
 async function note(deps: Deps, key: Key, state: string | null, step: string, extra = {}) {
@@ -174,14 +170,16 @@ async function apply(deps: Deps, t: Token, outcome: string, reason?: string) {
     return;
   }
 
-  // confirm
+  // confirm: the crew at the shelter.
   if (outcome === "not_arrived") {
-    await note(deps, key, null, "not arrived");
+    await note(deps, key, null, "shelter full");
     return;
   }
   const stop = await get(deps, key);
   const code = (stop?.shelter as { code: string }).code;
-  await note(deps, key, "sheltered", "bed given");
+  // The shelter already said how many beds it has free tonight, so the crew
+  // dropping the person there is what counts them as sheltered.
+  await note(deps, key, "sheltered", "dropped at shelter");
   // One bed less for each person at the stop, never below zero. The plan
   // held this many beds and the tally counts this many people as sheltered.
   const people = Math.max(1, Number(stop?.people) || 1);
