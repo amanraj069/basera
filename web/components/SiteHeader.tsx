@@ -68,9 +68,10 @@ export function SiteHeader() {
             </Link>
             <Link
               href="/report"
-              className={`${buttonClass("primary", "sm")} w-[148px] max-[480px]:hidden`}
+              className={`${buttonClass("primary", "sm")} gap-1.5 max-[480px]:hidden`}
             >
-              <T fixed en="Share a location" hi="जगह बताइए" />
+              <T fixed en="Found homeless?" hi="बेघर देखा?" />
+              <Icon name="pin" size={16} />
             </Link>
             <button
               type="button"
@@ -123,7 +124,7 @@ export function SiteHeader() {
             onClick={() => setMenu(false)}
             className={buttonClass("primary", "lg")}
           >
-            <T en="Found someone homeless?" hi="किसी बेघर को देखा?" />
+            <T en="Found homeless?" hi="बेघर देखा?" />
           </Link>
         </Sheet>
       </div>

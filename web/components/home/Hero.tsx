@@ -234,8 +234,8 @@ export function Hero() {
               href="/report"
               className={`${buttonClass("frame-primary", "lg")} max-sm:h-11 max-sm:px-5 hover:shadow-[0_0_0_4px_rgba(191,224,245,0.16),0_10px_30px_-8px_rgba(140,192,224,0.5)]`}
             >
-              <T en="Found someone homeless?" hi="किसी बेघर को देखा?" />
-              <Arrow />
+              <T en="Found homeless?" hi="बेघर देखा?" />
+              <Icon name="pin" size={20} />
             </Link>
             {/* Phones keep one button here. */}
             <Link
@@ -278,7 +278,7 @@ export function Hero() {
                 href="/report"
                 className={`${buttonClass("primary", "lg")} max-sm:h-11 max-sm:px-4`}
               >
-                <T fixed en="Found someone homeless?" hi="किसी बेघर को देखा?" />
+                <T fixed en="Found homeless?" hi="बेघर देखा?" />
                 <Arrow />
               </Link>
               <a

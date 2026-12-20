@@ -197,7 +197,7 @@ export default function AboutPage() {
               </h2>
               <div className="flex flex-wrap gap-3">
                 <PrimaryLink href="/report">
-                  <T fixed en="Found someone homeless?" hi="किसी बेघर को देखा?" />
+                  <T fixed en="Found homeless?" hi="बेघर देखा?" />
                   <Arrow />
                 </PrimaryLink>
                 <SecondaryLink href="/tonight">

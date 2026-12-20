@@ -1,9 +1,8 @@
+import type { ReactNode } from "react";
 import { CONTAINER, SHELL } from "./Page";
 import { SiteHeader } from "./SiteHeader";
 import { TopBar } from "./TopBar";
 import { Skeleton } from "./States";
-import { ScreenHeadSkeleton } from "./field/Screen";
-import { roleOf } from "./dash/role";
 
 const BAR = "rounded-control";
 const EDGE_L = "pl-[max(24px,calc((100vw-1200px)/2+24px))]";
@@ -22,26 +21,72 @@ function Head({ wide = false }: { wide?: boolean }) {
   );
 }
 
-// The dark hero band, then the two cards under it.
-function HomeShape() {
+// A bar on the night frame, for the hero outline.
+const ON_FRAME = `animate-pulse motion-reduce:animate-none bg-on-frame/10 ${BAR}`;
+
+// One of the two help cards: the drawing well, a two line title, the body and the buttons.
+function HelpCardShape() {
   return (
-    <div className="px-3 pt-3">
-      <div className="mx-auto flex min-h-[calc(100svh-90px)] max-w-[1440px] flex-col items-center justify-center gap-5 rounded-band border border-frame-line bg-frame px-6 max-sm:min-h-[420px]">
-        <div
-          className={`h-14 w-[min(620px,82%)] animate-pulse motion-reduce:animate-none bg-on-frame/10 max-sm:h-10 ${BAR}`}
-        />
-        <div
-          className={`h-14 w-[min(460px,64%)] animate-pulse motion-reduce:animate-none bg-on-frame/10 max-sm:h-10 ${BAR}`}
-        />
-        <div
-          className={`mt-3 h-5 w-[min(420px,70%)] animate-pulse motion-reduce:animate-none bg-on-frame/10 ${BAR}`}
-        />
-        <div className="mt-4 flex gap-3">
-          <div className="h-12 w-40 animate-pulse motion-reduce:animate-none rounded-control bg-on-frame/15" />
-          <div className="h-12 w-36 animate-pulse motion-reduce:animate-none rounded-control bg-on-frame/10" />
+    <div className="flex flex-col rounded-window bg-surface p-3 shadow-[var(--highlight),0_32px_64px_-36px_rgba(4,8,11,0.5)] max-sm:p-2">
+      <Skeleton className="h-[clamp(220px,34svh,300px)] w-full rounded-[calc(var(--radius-window)-10px)] max-sm:h-[172px]" />
+      <div className="flex flex-1 flex-col px-6 pt-6 pb-5 max-lg:px-4 max-sm:px-3.5 max-sm:pt-5 max-sm:pb-3.5">
+        <Skeleton className={`h-8 w-[min(320px,85%)] max-lg:h-7 max-sm:h-5 ${BAR}`} />
+        <Skeleton className={`mt-2 h-8 w-[min(220px,55%)] max-lg:h-7 max-sm:h-5 ${BAR}`} />
+        <Skeleton className={`mt-4 h-4 w-[min(440px,100%)] max-sm:mt-3 max-sm:h-3.5 ${BAR}`} />
+        <Skeleton className={`mt-2 h-4 w-[min(320px,75%)] max-sm:h-3.5 ${BAR}`} />
+        <div className="mt-auto flex items-center justify-between gap-4 pt-7 max-sm:flex-col max-sm:items-stretch max-sm:pt-5">
+          <Skeleton className="h-12 w-[184px] rounded-control max-sm:h-11 max-sm:w-full" />
+          <Skeleton className="h-11 w-[120px] rounded-control max-sm:hidden" />
         </div>
       </div>
     </div>
+  );
+}
+
+// The same shape as the home page: the night frame with a centred headline,
+// lead and buttons, the two help cards rising out of it, then the start of
+// the light band that holds one night by the clock.
+function HomeShape() {
+  return (
+    <>
+      <div className="px-3 pt-3">
+        <div className="mx-auto max-w-[1440px] overflow-hidden rounded-band border border-frame-line bg-frame">
+          <div className="mx-auto flex min-h-[calc(100svh+44px)] max-w-[1000px] flex-col items-center justify-center px-6 pt-10 pb-[216px] max-sm:min-h-0 max-sm:pt-12 max-sm:pb-[196px]">
+            {/* Sized in em of the real headline, so the bars match its two lines. */}
+            <div className="flex w-full flex-col items-center gap-[0.22em] py-[0.1em] text-[clamp(40px,min(6vw,8.4svh),80px)]">
+              <div className={`h-[0.84em] w-[7em] max-w-full ${ON_FRAME}`} />
+              <div className={`h-[0.84em] w-[6.2em] max-w-full ${ON_FRAME}`} />
+              <div className={`h-[0.84em] w-[4.6em] max-w-full ${ON_FRAME}`} />
+            </div>
+            <div className="mt-[clamp(16px,2.6svh,28px)] flex w-full flex-col items-center gap-2.5 max-sm:mt-5">
+              <div className={`h-[18px] w-[min(620px,100%)] max-sm:h-3.5 ${ON_FRAME}`} />
+              <div className={`h-[18px] w-[min(560px,92%)] max-sm:h-3.5 ${ON_FRAME}`} />
+              <div className={`h-[18px] w-[min(300px,60%)] max-sm:h-3.5 ${ON_FRAME}`} />
+            </div>
+            <div className="mt-[clamp(20px,3.6svh,36px)] flex justify-center gap-3 max-sm:mt-8">
+              <div className="h-12 w-[188px] animate-pulse rounded-control bg-on-frame/20 motion-reduce:animate-none max-sm:h-11" />
+              <div className="h-12 w-[92px] animate-pulse rounded-control bg-on-frame/10 motion-reduce:animate-none max-sm:hidden" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className={`${CONTAINER} relative z-10 -mt-[200px] max-sm:-mt-[150px]`}>
+        <div className="grid grid-cols-2 gap-6 max-md:grid-cols-1 max-sm:gap-5">
+          <HelpCardShape />
+          <HelpCardShape />
+        </div>
+      </div>
+      <div className="mt-[calc(var(--space-section)*0.8)] max-sm:mt-[calc(var(--space-section)*1.25)] sm:px-3">
+        <div className="mx-auto max-w-[1440px] sm:rounded-band sm:bg-brand-tint sm:py-[calc(var(--space-section)*0.6)]">
+          <div className={`${CONTAINER} flex flex-col items-center max-sm:pb-10`}>
+            <Skeleton className={`h-10 w-[min(420px,80%)] max-sm:h-8 ${BAR}`} />
+            <Skeleton className={`mt-4 h-5 w-[min(520px,100%)] ${BAR}`} />
+            <Skeleton className="mt-8 h-11 w-[min(640px,100%)] rounded-panel" />
+            <Skeleton className="mt-6 h-[min(52dvh,460px)] w-full rounded-panel" />
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -214,31 +259,32 @@ function AboutShape() {
   );
 }
 
+// The team screens. Each outline copies the loading state its page draws
+// while its data comes in, so the outline never jumps to another shape.
+interface ScreenShape {
+  // Classes of the frame around the bar and the page, when the page has one.
+  frame?: string;
+  // Classes of the page's main element.
+  main: string;
+  body: ReactNode;
+}
+
+const FIELD_MAIN = `${SHELL} flex min-h-[calc(100dvh-56px)] flex-col gap-6 pt-6 pb-6`;
+const DASH_MAIN = `${SHELL} flex min-h-[calc(100dvh-56px)] flex-col gap-5 pt-7 pb-8 max-sm:pt-5`;
+const PANEL_BOX = "rounded-panel border border-line bg-surface";
+
+// The control room: the map on the left and the run panel on the right.
 function ControlShape() {
   return (
-    <div className="mx-auto grid w-full max-w-[1440px] gap-3 p-3 lg:min-h-[calc(100svh-56px)] lg:grid-cols-[minmax(0,1fr)_372px] xl:grid-cols-[minmax(0,1fr)_400px]">
-      <div className="flex min-h-0 min-w-0 flex-col gap-3">
-        <Skeleton className="min-h-[300px] flex-[1.1] rounded-panel max-lg:order-last" />
-        <div className="flex min-h-[180px] flex-1 flex-col gap-2 rounded-panel border border-line bg-surface p-4 max-lg:max-h-[420px]">
-          <div className="flex items-center justify-between border-b border-line pb-3">
-            <Skeleton className="h-5 w-36" />
-            <Skeleton className="h-8 w-24" />
-          </div>
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-9 w-full" />
-          ))}
-        </div>
-      </div>
-      <div className="flex min-h-[300px] flex-col overflow-hidden rounded-panel border border-line bg-surface">
-        <div className="flex items-center gap-4 border-b border-line p-4">
-          <Skeleton className="h-[72px] w-[128px] shrink-0 rounded-tile" />
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <Skeleton className="h-3 w-20" />
-            <Skeleton className="h-6 w-full max-w-40" />
-          </div>
+    <div className="mx-auto grid w-full gap-3 p-3 max-lg:grid-cols-1 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)] lg:px-6 lg:py-4">
+      <Skeleton className="rounded-panel max-lg:h-[300px] lg:min-h-0" />
+      <div className={`${PANEL_BOX} flex min-h-0 flex-col overflow-hidden`}>
+        <div className="flex flex-col gap-2 border-b border-line p-4">
+          <Skeleton className="h-3 w-20" />
+          <Skeleton className="h-6 w-48" />
         </div>
         <div className="flex flex-1 flex-col gap-3 p-4">
-          {[0, 1, 2].map((i) => (
+          {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-12 w-full" />
           ))}
         </div>
@@ -250,31 +296,19 @@ function ControlShape() {
   );
 }
 
-function CrewShape() {
+// Crew and shelter: a small label and the title, then the main card and the side card.
+function FieldShape({ title, main, side }: { title: string; main: string; side: string }) {
   return (
-    <>
-      <ScreenHeadSkeleton />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="flex flex-col gap-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-[140px] w-full rounded-panel" />
-          ))}
-        </div>
-        <div className="flex flex-col gap-4 max-lg:order-first">
-          <Skeleton className="h-[220px] w-full rounded-panel max-lg:h-[120px]" />
-          <Skeleton className="h-[160px] w-full rounded-panel max-lg:hidden" />
-        </div>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-4 w-20" />
+        <Skeleton className={`h-7 ${title}`} />
       </div>
-    </>
-  );
-}
-
-function ShelterShape() {
-  return (
-    <>
-      <ScreenHeadSkeleton />
-      <Skeleton className="h-[300px] w-full rounded-panel" />
-    </>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <Skeleton className={`w-full rounded-panel ${main}`} />
+        <Skeleton className={`w-full rounded-panel ${side}`} />
+      </div>
+    </div>
   );
 }
 
@@ -287,36 +321,109 @@ function VolunteerShape() {
   );
 }
 
+// The replay: the deck, the line under it, then the three panels.
 function NightShape() {
   return (
-    <>
+    <div className={`${SHELL} flex flex-col gap-3 pt-4 pb-4`}>
       <Skeleton className="h-[136px] w-full rounded-panel" />
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,372px)_minmax(0,1fr)] min-[1120px]:h-[calc(100dvh-266px)] min-[1120px]:max-h-[640px] min-[1120px]:min-h-[400px] min-[1120px]:grid-cols-[372px_minmax(0,1fr)_300px]">
-        {[0, 1, 2].map((i) => (
-          <Skeleton
-            key={i}
-            className="h-full min-h-[300px] rounded-panel max-[1119px]:md:col-span-2"
-          />
-        ))}
+      <Skeleton className={`mx-auto h-4 w-48 ${BAR}`} />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,372px)_minmax(0,1fr)] min-[1120px]:h-[calc(100dvh-266px)] min-[1120px]:max-h-[640px] min-[1120px]:min-h-[400px] min-[1120px]:grid-cols-[372px_minmax(0,1fr)_300px] xl:grid-cols-[420px_minmax(0,1fr)_360px]">
+        <Skeleton className="h-full min-h-[300px] rounded-panel" />
+        <Skeleton className="h-full min-h-[300px] rounded-panel" />
+        <Skeleton className="h-full min-h-[300px] rounded-panel max-[1119px]:md:col-span-2" />
       </div>
+    </div>
+  );
+}
+
+// A team page that is not the live screen: its title and line, then its list.
+function DashShape({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <div>
+        <Skeleton className={`h-11 w-[min(280px,70%)] max-sm:h-8 ${BAR}`} />
+        <Skeleton className={`mt-2.5 h-4 w-[min(540px,95%)] ${BAR}`} />
+        <Skeleton className={`mt-2 h-4 w-[min(220px,45%)] ${BAR}`} />
+      </div>
+      {children}
     </>
   );
 }
 
-function screenShapeFor(path: string) {
-  switch (path) {
+function screenShapeFor(p: string): ScreenShape {
+  switch (p) {
     case "/control":
-      return <ControlShape />;
+      return {
+        frame: "flex min-h-dvh flex-col lg:h-dvh",
+        main: "w-full lg:flex lg:min-h-0 lg:flex-1 lg:flex-col max-sm:pb-[60px]",
+        body: <ControlShape />,
+      };
     case "/crew":
-      return <CrewShape />;
+      return {
+        main: FIELD_MAIN,
+        body: <FieldShape title="w-56" main="h-[420px] max-lg:h-[320px]" side="h-[220px]" />,
+      };
     case "/shelter":
-      return <ShelterShape />;
+      return {
+        main: FIELD_MAIN,
+        body: <FieldShape title="w-64" main="h-[300px]" side="h-[240px]" />,
+      };
     case "/volunteer":
-      return <VolunteerShape />;
+      return { main: `${SHELL} pt-6 pb-24 lg:pb-6`, body: <VolunteerShape /> };
     case "/night":
-      return <NightShape />;
+      return { main: "", body: <NightShape /> };
+    case "/control/history":
+    case "/crew/history":
+    case "/shelter/history":
+      return {
+        main: DASH_MAIN,
+        body: (
+          <DashShape>
+            <div className="flex flex-col gap-4">
+              <Skeleton className="h-[84px] w-full rounded-panel" />
+              <Skeleton className="h-14 w-full rounded-panel" />
+              <Skeleton className="h-[132px] w-full rounded-panel" />
+              <Skeleton className="h-[132px] w-full rounded-panel" />
+            </div>
+          </DashShape>
+        ),
+      };
+    case "/control/shelters":
+      return {
+        main: DASH_MAIN,
+        body: (
+          <DashShape>
+            <div className="flex flex-col gap-4">
+              <Skeleton className="h-[84px] w-full rounded-panel" />
+              <Skeleton className="h-[420px] w-full rounded-panel" />
+            </div>
+          </DashShape>
+        ),
+      };
+    case "/shelter/blankets":
+      return {
+        main: DASH_MAIN,
+        body: (
+          <DashShape>
+            <div className={`${PANEL_BOX} flex flex-col gap-5 p-5`}>
+              <div>
+                <Skeleton className={`h-4 w-[min(280px,80%)] ${BAR}`} />
+                <Skeleton className={`mt-2 h-3.5 w-[min(320px,90%)] ${BAR}`} />
+              </div>
+              <Skeleton className="h-[120px] w-full rounded-control" />
+            </div>
+          </DashShape>
+        ),
+      };
     default:
-      return null;
+      return {
+        main: FIELD_MAIN,
+        body: (
+          <DashShape>
+            <Skeleton className="h-[min(56dvh,460px)] w-full rounded-panel" />
+          </DashShape>
+        ),
+      };
   }
 }
 
@@ -351,46 +458,33 @@ export function PublicSkeleton({ path = "" }: { path?: string }) {
   );
 }
 
+// Team screens and the replay use the top bar and the wider shell.
+const SCREENS = ["/control", "/crew", "/shelter", "/volunteer", "/night"];
+export function isScreen(path: string) {
+  return SCREENS.some((p) => path === p || path.startsWith(`${p}/`));
+}
+
 // The same for the working screens: control room, crew, shelter, volunteer, replay.
-// A team screen shows its side menu at once. The click overlay passes the page
-// being opened and sits above the body, so it makes its own room for the menu.
-export function ScreenSkeleton({ path, overlay = false }: { path?: string; overlay?: boolean }) {
+// A team screen shows its side menu at once, from the page being opened.
+export function ScreenSkeleton({ path }: { path?: string }) {
   const p = path?.replace(/\/+$/, "") || "";
-  const team = p ? roleOf(p) !== null : false;
-  const list = /\/(history|shelters|blankets)$/.test(p);
   const shape = screenShapeFor(p);
   return (
-    <div className={overlay && team ? "lg:pl-[272px]" : ""}>
-      <TopBar path={path} />
+    <div className={shape.frame}>
+      <TopBar path={p || undefined} />
       <main
         aria-busy="true"
         data-testid="page-loading"
         data-shape={p || "other"}
-        className={`${SHELL} flex flex-col gap-6 pt-6 ${team ? "lg:max-w-[1152px]" : ""}`}
+        className={shape.main}
       >
-        {list ? (
-          <>
-            <div>
-              <Skeleton className="h-9 w-[240px] rounded-control" />
-              <Skeleton className="mt-3 h-4 w-[min(460px,90%)] rounded-control" />
-            </div>
-            <Skeleton className="h-[84px] w-full rounded-panel" />
-            <Skeleton className="h-14 w-full rounded-panel" />
-            <Skeleton className="h-[132px] w-full rounded-panel" />
-            <Skeleton className="h-[132px] w-full rounded-panel" />
-          </>
-        ) : shape ? (
-          shape
-        ) : (
-          <>
-            <ScreenHeadSkeleton />
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-              <Skeleton className="h-[min(56dvh,460px)] w-full rounded-panel" />
-              <Skeleton className="h-[min(56dvh,460px)] w-full rounded-panel max-lg:h-[160px]" />
-            </div>
-          </>
-        )}
+        {shape.body}
       </main>
     </div>
   );
+}
+
+// Picks the outline for any address: a team screen or a public page.
+export function SkeletonFor({ path }: { path: string }) {
+  return isScreen(path) ? <ScreenSkeleton path={path} /> : <PublicSkeleton path={path} />;
 }
