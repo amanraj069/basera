@@ -194,17 +194,17 @@ function HelpCard({
         {art}
         {corner}
       </div>
-      <div className="flex flex-1 flex-col px-6 pt-6 pb-5 max-lg:px-4 max-sm:px-3.5 max-sm:pt-4 max-sm:pb-2.5">
+      <div className="flex flex-1 flex-col px-6 pt-6 pb-5 max-lg:px-4 max-sm:px-3.5 max-sm:pt-5 max-sm:pb-3.5">
         <h2
           id={id}
           className="type-display max-w-[14em] text-[32px] leading-[38px] max-lg:text-[28px] max-lg:leading-[34px] max-sm:!text-[20px] max-sm:!leading-[25px]"
         >
           {title}
         </h2>
-        <p className="type-body mt-2.5 max-w-[32em] text-[15px] leading-[24px] text-text-2 max-sm:mt-1.5 max-sm:text-[13px] max-sm:leading-[20px]">
+        <p className="type-body mt-2.5 max-w-[32em] text-[15px] leading-[24px] text-text-2 max-sm:mt-2 max-sm:text-[13px] max-sm:leading-[20px]">
           {body}
         </p>
-        <div className="mt-auto flex items-center justify-between gap-4 pt-7 max-sm:flex-col max-sm:items-stretch max-sm:gap-1 max-sm:pt-4 max-sm:[&>a]:justify-center">
+        <div className="mt-auto flex items-center justify-between gap-4 pt-7 max-sm:flex-col max-sm:items-stretch max-sm:gap-1 max-sm:pt-5 max-sm:[&>a]:justify-center">
           {children}
         </div>
       </div>
@@ -216,22 +216,22 @@ export function Hero() {
   return (
     <>
       <NightSky>
-        <div className="mx-auto flex min-h-[calc(100svh+44px)] max-w-[1000px] flex-col items-center justify-center px-6 pt-10 pb-[216px] text-center max-sm:min-h-0 max-sm:px-6 max-sm:pt-10 max-sm:pb-[176px]">
+        <div className="mx-auto flex min-h-[calc(100svh+44px)] max-w-[1000px] flex-col items-center justify-center px-6 pt-10 pb-[216px] text-center max-sm:min-h-0 max-sm:px-6 max-sm:pt-12 max-sm:pb-[196px]">
           <Headline />
           <Rise i={0}>
-            <p className="type-lead mx-auto mt-[clamp(16px,2.6svh,28px)] max-w-[36em] text-on-frame-2 max-sm:text-[14px] max-sm:leading-[22px]">
+            <p className="type-lead mx-auto mt-[clamp(16px,2.6svh,28px)] max-w-[36em] text-on-frame-2 max-sm:mt-5 max-sm:text-[14px] max-sm:leading-[22px]">
               <T
                 en="A passerby shares where someone sleeps. Basera sends the nearest van to the nearest free bed, and counts them sheltered only when the crew drops them there."
                 hi="कोई राहगीर बताता है कि कोई कहाँ सो रहा है। बसेरा सबसे पास की वैन को सबसे पास के खाली बिस्तर तक भेजता है, और आश्रय में तभी गिनता है जब क्रू उन्हें वहाँ पहुँचा दे।"
               />
             </p>
           </Rise>
-          <Rise i={1} className="mt-[clamp(20px,3.6svh,36px)] flex flex-wrap justify-center gap-3">
+          <Rise i={1} className="mt-[clamp(20px,3.6svh,36px)] flex flex-wrap justify-center gap-3 max-sm:mt-8">
             <Link
               href="/report"
               className={`${buttonClass("frame-primary", "lg")} max-sm:h-11 max-sm:px-5 hover:shadow-[0_0_0_4px_rgba(191,224,245,0.16),0_10px_30px_-8px_rgba(140,192,224,0.5)]`}
             >
-              <T en="Share where someone sleeps" hi="बताइए कोई कहाँ सो रहा है" />
+              <T en="Found someone homeless?" hi="किसी बेघर को देखा?" />
               <Arrow />
             </Link>
             {/* Phones keep one button here. */}
@@ -248,7 +248,7 @@ export function Hero() {
       {/* The two ways to help, rising out of the hero. */}
       <div className={`${CONTAINER} relative z-10 -mt-[200px] max-sm:-mt-[150px]`}>
         <TiltIn>
-          <div className="grid grid-cols-2 gap-6 max-md:grid-cols-1 max-sm:gap-3">
+          <div className="grid grid-cols-2 gap-6 max-md:grid-cols-1 max-sm:gap-5">
             <HelpCard
               id="closing-title"
               art={<ColdNight className="block h-full w-auto max-w-full scale-[1.32]" />}
@@ -275,7 +275,7 @@ export function Hero() {
                 href="/report"
                 className={`${buttonClass("primary", "lg")} max-sm:h-11 max-sm:px-4`}
               >
-                <T fixed en="Share where someone sleeps" hi="बताइए कोई कहाँ सो रहा है" />
+                <T fixed en="Found someone homeless?" hi="किसी बेघर को देखा?" />
                 <Arrow />
               </Link>
               <a
