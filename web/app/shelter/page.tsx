@@ -307,42 +307,45 @@ function BedsCard({
             <T en="Correct the count" hi="संख्या ठीक करें" />
           </SecondaryButton>
         ) : (
-          <div className="row-in flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              aria-label={lang === "hi" ? "एक बिस्तर कम" : "One bed fewer"}
-              onClick={() => setN((v) => Math.max(0, v - 1))}
-              disabled={n <= 0 || busy}
-              className={stepper}
-            >
-              <Icon name="minus" size={20} />
-            </button>
-            <label className="sr-only" htmlFor="fix-beds">
-              <T en="Free beds now" hi="अभी खाली बिस्तर" />
-            </label>
-            <input
-              id="fix-beds"
-              inputMode="numeric"
-              value={n}
-              onChange={(e) => {
-                const v = Number(e.target.value.replace(/\D/g, ""));
-                setN(Math.min(max, Number.isFinite(v) ? v : 0));
-              }}
-              className="type-title h-11 w-20 rounded-control border border-line-strong bg-surface text-center tabular-nums"
-            />
-            <button
-              type="button"
-              aria-label={lang === "hi" ? "एक बिस्तर ज़्यादा" : "One bed more"}
-              onClick={() => setN((v) => Math.min(max, v + 1))}
-              disabled={n >= max || busy}
-              className={stepper}
-            >
-              <Icon name="plus" size={20} />
-            </button>
+          // The count on the left, its two choices on the right edge.
+          <div className="row-in flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label={lang === "hi" ? "एक बिस्तर कम" : "One bed fewer"}
+                onClick={() => setN((v) => Math.max(0, v - 1))}
+                disabled={n <= 0 || busy}
+                className={stepper}
+              >
+                <Icon name="minus" size={20} />
+              </button>
+              <label className="sr-only" htmlFor="fix-beds">
+                <T en="Free beds now" hi="अभी खाली बिस्तर" />
+              </label>
+              <input
+                id="fix-beds"
+                inputMode="numeric"
+                value={n}
+                onChange={(e) => {
+                  const v = Number(e.target.value.replace(/\D/g, ""));
+                  setN(Math.min(max, Number.isFinite(v) ? v : 0));
+                }}
+                className="type-title h-11 w-20 rounded-control border border-line-strong bg-surface text-center tabular-nums"
+              />
+              <button
+                type="button"
+                aria-label={lang === "hi" ? "एक बिस्तर ज़्यादा" : "One bed more"}
+                onClick={() => setN((v) => Math.min(max, v + 1))}
+                disabled={n >= max || busy}
+                className={stepper}
+              >
+                <Icon name="plus" size={20} />
+              </button>
+            </div>
             <div className="flex gap-2 max-sm:w-full">
               <SecondaryButton
                 type="button"
-                className="max-sm:flex-1"
+                className="h-11 max-sm:flex-1"
                 onClick={() => {
                   setN(free);
                   setOpen(false);

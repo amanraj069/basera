@@ -77,7 +77,7 @@ export function prompts(f: BriefingFacts) {
     f.severity === "severe" && f.revisits
       ? "Say that people who refuse get a blanket and the crew goes back to them at 2 बजे रात."
       : "Say that people who refuse get a blanket and their reason is recorded. Do not mention any return visit.",
-    "End by saying a bed counts only when the shelter confirms it.",
+    "End by saying a person counts only once the crew drops them at the shelter.",
   ].join(" ");
   const user = JSON.stringify({
     van: f.van,

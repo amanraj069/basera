@@ -16,7 +16,7 @@ export function AskCard() {
     refreshInterval: 5000,
   });
   const [draft, setDraft] = useState<Partial<Record<Item, number>>>({});
-  const [busy, setBusy] = useState<Item | null>(null);
+  const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<"saved" | "moved" | "failed" | null>(null);
   useEffect(() => {
     if (!note) return;
@@ -24,24 +24,36 @@ export function AskCard() {
     return () => clearTimeout(id);
   }, [note]);
 
-  async function save(item: Item, asked: number) {
-    setBusy(item);
+  // One save for both items: every changed count is sent, one after the other.
+  const changes = (data?.asks ?? []).flatMap((a) => {
+    const asked = draft[a.item];
+    return asked !== undefined && asked !== a.asked ? [{ item: a.item, asked }] : [];
+  });
+  async function save() {
+    setBusy(true);
     setNote(null);
     try {
-      const out = await postAuthed<AskView>("/blankets/ask", { item, asked });
-      await mutate(out, { revalidate: false });
-      setDraft((d) => ({ ...d, [item]: undefined }));
-      setNote((out.moved ?? 0) > 0 ? "moved" : "saved");
+      let moved = 0;
+      let out: AskView | undefined;
+      for (const c of changes) {
+        out = await postAuthed<AskView>("/blankets/ask", c);
+        moved += out.moved ?? 0;
+      }
+      if (out) await mutate(out, { revalidate: false });
+      setDraft({});
+      setNote(moved > 0 ? "moved" : "saved");
     } catch {
+      // A count that did save shows as saved on the next refresh.
+      void mutate();
       setNote("failed");
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   }
 
   return (
     <section
-      className="flex flex-col gap-4 border-t border-line p-5"
+      className="flex flex-col gap-5 border-t border-line p-5"
       aria-labelledby="ask-label"
       data-testid="ask-card"
     >
@@ -68,9 +80,12 @@ export function AskCard() {
       ) : (
         data.asks.map((a) => {
           const value = draft[a.item] ?? a.asked;
-          const changed = value !== a.asked;
           return (
-            <div key={a.item} className="flex flex-col gap-2" data-testid={`ask-${a.item}`}>
+            <div
+              key={a.item}
+              className="flex flex-col gap-3 rounded-tile border border-line bg-surface-sunken p-4"
+              data-testid={`ask-${a.item}`}
+            >
               <div className="flex items-center gap-3">
                 <ItemGlyph item={a.item} />
                 <span className="type-body-sm min-w-0 flex-1 font-[500]">
@@ -82,48 +97,47 @@ export function AskCard() {
                   max={MAX_ASK}
                   step={5}
                   onChange={(n) => setDraft((d) => ({ ...d, [a.item]: n }))}
-                  disabled={busy !== null}
+                  disabled={busy}
                   label={ITEM_NAME[a.item]}
                 />
               </div>
-              <div className="flex min-h-9 items-center justify-between gap-3">
-                <p className="type-caption text-text-3">
-                  <T
-                    en={
-                      <>
-                        <span className="text-text tabular-nums">{a.received}</span> received,{" "}
-                        <span className="text-text tabular-nums">{a.onTheWay}</span> on the way
-                      </>
-                    }
-                    hi={
-                      <>
-                        <span className="text-text tabular-nums">{a.received}</span> मिले,{" "}
-                        <span className="text-text tabular-nums">{a.onTheWay}</span> रास्ते में
-                      </>
-                    }
-                  />
-                  <DataTag
-                    tag="LIVE"
-                    source={{
-                      en: "Counted from bundles delivered to this shelter tonight",
-                      hi: "आज रात इस रैन बसेरे पर पहुँचे बंडलों से गिना गया",
-                    }}
-                  />
-                </p>
-                {changed && (
-                  <Button
-                    size="sm"
-                    disabled={busy !== null}
-                    onClick={() => void save(a.item, value)}
-                  >
-                    {busy === a.item && <Spinner />}
-                    <T fixed en="Save" hi="सेव करें" />
-                  </Button>
-                )}
-              </div>
+              <p className="type-caption text-text-3">
+                <T
+                  en={
+                    <>
+                      <span className="text-text tabular-nums">{a.received}</span> received,{" "}
+                      <span className="text-text tabular-nums">{a.onTheWay}</span> on the way
+                    </>
+                  }
+                  hi={
+                    <>
+                      <span className="text-text tabular-nums">{a.received}</span> मिले,{" "}
+                      <span className="text-text tabular-nums">{a.onTheWay}</span> रास्ते में
+                    </>
+                  }
+                />
+                <DataTag
+                  tag="LIVE"
+                  source={{
+                    en: "Counted from bundles delivered to this shelter tonight",
+                    hi: "आज रात इस रैन बसेरे पर पहुँचे बंडलों से गिना गया",
+                  }}
+                />
+              </p>
             </div>
           );
         })
+      )}
+      {data && (
+        <Button
+          className="w-full"
+          disabled={busy || changes.length === 0}
+          onClick={() => void save()}
+          data-testid="ask-save"
+        >
+          {busy && <Spinner />}
+          <T fixed en="Save" hi="सेव करें" />
+        </Button>
       )}
       {note && (
         <p role="status" className="type-caption row-in text-text-2">

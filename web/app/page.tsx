@@ -15,7 +15,7 @@ export default function Home() {
         <section
           id="how"
           aria-labelledby="how-title"
-          className={`${CONTAINER} mt-[calc(var(--space-section)*0.8)]`}
+          className={`${CONTAINER} mt-[calc(var(--space-section)*0.8)] max-sm:mt-[calc(var(--space-section)*1.25)] max-sm:pb-10`}
         >
           <span id="privacy" className="block" aria-hidden="true" />
           <HowItWorks />
