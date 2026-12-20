@@ -49,8 +49,13 @@ async function main() {
     AWAIT_ACTIVITY_ARN: flow.AwaitActivityArn!,
     GUARDRAIL_ID: flow.GuardrailId ?? "",
     GUARDRAIL_VERSION: flow.GuardrailVersion ?? "",
-    // Kept from the existing .env: where escalation emails go.
-    ...(process.env.ALERT_EMAIL ? { ALERT_EMAIL: process.env.ALERT_EMAIL } : {}),
+    // Kept from the existing .env: where escalation emails go, the hosted
+    // sites and the optional second briefing writer.
+    ...Object.fromEntries(
+      ["ALERT_EMAIL", "WEB_ORIGIN", "WRITER_URL", "WRITER_KEY", "WRITER_MODEL"]
+        .filter((k) => process.env[k])
+        .map((k) => [k, process.env[k]!]),
+    ),
   };
   const web = {
     NEXT_PUBLIC_API_URL: "http://localhost:4000",
