@@ -52,10 +52,10 @@ const STEPS: {
   },
   {
     at: "23:40",
-    title: { en: "A bed is confirmed", hi: "बिस्तर पक्का होता है" },
+    title: { en: "Dropped at the shelter", hi: "आश्रय पहुँचाया" },
     scene: "bed",
-    en: "The caretaker taps Bed given. Only then does the person count as sheltered. Silence reroutes the van, then escalates.",
-    hi: "देखभालकर्ता बिस्तर दिया दबाते हैं। तभी वह व्यक्ति आश्रय में गिना जाता है। जवाब न आए तो वैन आगे भेजी जाती है, फिर मामला ऊपर जाता है।",
+    en: "At the shelter the crew taps Dropped at shelter, which takes one of the free beds the shelter set tonight. Only then does the person count as sheltered. A full shelter or no answer sends the van on, then escalates.",
+    hi: "आश्रय पर क्रू आश्रय पहुँचाया दबाती है, जिससे आश्रय के आज रात के खाली बिस्तरों में से एक लगता है। तभी वह व्यक्ति आश्रय में गिना जाता है। आश्रय भरा हो या जवाब न आए तो वैन आगे भेजी जाती है, फिर मामला ऊपर जाता है।",
   },
   {
     at: "02:00",
@@ -109,8 +109,8 @@ export default function AboutPage() {
             </h1>
             <p className="type-lead mt-3 max-w-[34em] text-text-2">
               <T
-                en="Basera gets people sleeping outside on cold Delhi nights into a free shelter bed. It counts someone as sheltered only when the shelter's caretaker confirms the bed."
-                hi="बसेरा दिल्ली की ठंडी रातों में बाहर सो रहे लोगों को आश्रय के खाली बिस्तर तक पहुँचाता है। कोई तभी आश्रय में गिना जाता है जब आश्रय के देखभालकर्ता बिस्तर पक्का करते हैं।"
+                en="Basera gets people sleeping outside on cold Delhi nights into a free shelter bed. It counts someone as sheltered only when their crew drops them at the shelter."
+                hi="बसेरा दिल्ली की ठंडी रातों में बाहर सो रहे लोगों को आश्रय के खाली बिस्तर तक पहुँचाता है। कोई तभी आश्रय में गिना जाता है जब उसकी क्रू उसे आश्रय पहुँचा देती है।"
               />
             </p>
             <div className="mt-8 border-t border-line pt-6">

@@ -4,26 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import { Map as MapLibre, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { T } from "@/components/T";
+import { followTheme, hasMapKey, mapStyle } from "@/lib/map-style";
 
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
-
-const KEY = process.env.NEXT_PUBLIC_MAP_KEY ?? "";
-const REGION = process.env.NEXT_PUBLIC_REGION ?? "ap-south-1";
-
-const isDark = () =>
-  document.documentElement.dataset.theme === "dark" ||
-  (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
 
 // A small map with the exact pin of one report, for the assigned crew only.
 export default function SpotMap({ lat, lng }: { lat: number; lng: number }) {
   const box = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(!KEY);
+  const [failed, setFailed] = useState(!hasMapKey);
 
   useEffect(() => {
-    if (!box.current || !KEY) return;
+    if (!box.current || !hasMapKey) return;
     const m = new MapLibre({
       container: box.current,
-      style: `https://maps.geo.${REGION}.amazonaws.com/v2/styles/Monochrome/descriptor?key=${KEY}&color-scheme=${isDark() ? "Dark" : "Light"}`,
+      style: mapStyle(),
       center: [lng, lat],
       zoom: 16,
       attributionControl: { compact: true },
@@ -37,7 +31,11 @@ export default function SpotMap({ lat, lng }: { lat: number; lng: number }) {
     pin.style.cssText =
       "width:18px;height:18px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 3px var(--surface),0 0 0 9px color-mix(in srgb,var(--brand) 22%,transparent)";
     new Marker({ element: pin }).setLngLat([lng, lat]).addTo(m);
-    return () => m.remove();
+    const stop = followTheme(m);
+    return () => {
+      stop();
+      m.remove();
+    };
   }, [lat, lng]);
 
   return (

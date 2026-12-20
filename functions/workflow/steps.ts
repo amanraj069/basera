@@ -213,7 +213,7 @@ export async function record(deps: StepDeps, input: RecordInput) {
     const next = alternatives[tries - 2];
     if (tries > MAX_SHELTER_TRIES || !next) {
       await appendState(deps, table, key, "escalated", "escalated", {
-        escalatedBecause: "no shelter confirmed the bed",
+        escalatedBecause: "not dropped at a shelter in time",
       });
       return { escalated: true, tries };
     }

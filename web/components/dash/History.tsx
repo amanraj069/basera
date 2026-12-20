@@ -19,7 +19,7 @@ import { Switcher } from "../Switcher";
 const NIGHTS = 12;
 
 const STATE: Record<Display, { w: Words; tone: string }> = {
-  sheltered: { w: { en: "Bed confirmed", hi: "बिस्तर की पुष्टि" }, tone: "var(--sheltered)" },
+  sheltered: { w: { en: "Sheltered", hi: "आश्रय में" }, tone: "var(--sheltered)" },
   waiting: { w: { en: "Waiting", hi: "इंतज़ार" }, tone: "var(--waiting)" },
   escalated: { w: { en: "Escalated", hi: "ऊपर भेजा गया" }, tone: "var(--escalated)" },
   refused: { w: { en: "Said no", hi: "मना किया" }, tone: "var(--refused)" },
@@ -165,7 +165,7 @@ function NightCard({ r, stops, lens }: { r: Replay; stops: ReplayStop[]; lens: L
                         <T en="to" hi="गंतव्य" /> {s.shelter.name}
                       </>
                     ) : (
-                      <T en="No shelter confirmed a bed" hi="किसी रैन बसेरे ने बिस्तर की पुष्टि नहीं की" />
+                      <T en="No shelter had a bed" hi="किसी रैन बसेरे में बिस्तर नहीं था" />
                     )}
                   </span>
                 </span>

@@ -19,7 +19,7 @@ const ROW =
 const SHORT: Record<string, Words> = {
   officer1: { en: "Runs the night", hi: "रात चलाते हैं" },
   crew1: { en: "Drives to each stop", hi: "हर स्टॉप तक जाते हैं" },
-  caretaker1: { en: "Confirms each bed", hi: "हर बिस्तर पक्का करते हैं" },
+  caretaker1: { en: "Sets tonight's free beds", hi: "आज रात के खाली बिस्तर दर्ज करते हैं" },
   volunteer1: { en: "Carries blankets", hi: "कंबल पहुँचाते हैं" },
 };
 

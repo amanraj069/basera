@@ -51,6 +51,8 @@ export class HostStack extends Stack {
       allow(["states:SendTaskSuccess", "states:SendTaskFailure"], ["*"]),
       allow(["s3:GetObject", "s3:PutObject"], [`arn:aws:s3:::${props.rawBucketName}/*`]),
       allow(["s3:ListBucket"], [`arn:aws:s3:::${props.rawBucketName}`]),
+      // The officer may delete a report. Its photo goes with it, and only photos.
+      allow(["s3:DeleteObject"], [`arn:aws:s3:::${props.rawBucketName}/photos/*`]),
       // Speech has no resource to name.
       allow(["polly:SynthesizeSpeech"], ["*"]),
       // Finds faces in a report photo so they can be covered. No resource to name.

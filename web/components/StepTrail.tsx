@@ -36,7 +36,7 @@ export function stepsOf(stop: Stop, revisit?: Stop): Step[] {
     {
       name: { en: "Sheltered", hi: "आश्रय में" },
       kind: s === "sheltered" ? "sheltered" : kindAt(3),
-      at: timeOf(h, "bed given"),
+      at: timeOf(h, "dropped at shelter") ?? timeOf(h, "bed given"),
     },
   ];
   if (s === "planned") steps[0]!.kind = "current";

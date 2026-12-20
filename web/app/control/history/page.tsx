@@ -10,8 +10,8 @@ export default function OfficerHistory() {
       title={<T en="Past nights" hi="पिछली रातें" />}
       sub={
         <T
-          en="Every saved night with its stops. Only a caretaker's confirmation counts as a bed."
-          hi="हर सहेजी गई रात और उसके स्टॉप। बिस्तर तभी गिना जाता है जब देखभालकर्ता पुष्टि करे।"
+          en="Every saved night with its stops. A person counts as sheltered once their crew drops them at the shelter."
+          hi="हर सहेजी गई रात और उसके स्टॉप। कोई तभी आश्रय में गिना जाता है जब क्रू उसे आश्रय पहुँचा दे।"
         />
       }
     >

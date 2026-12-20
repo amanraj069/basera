@@ -40,9 +40,10 @@ export interface Timeouts {
 }
 
 // Seconds.
+// The crew has 2 minutes to accept a run, then it goes to the backup crew.
 export const TIMEOUTS: Timeouts = {
   approval: 20 * 60,
-  accept: 10 * 60,
+  accept: 2 * 60,
   atStop: 30 * 60,
   confirm: 45 * 60,
   revisitWait: 0,
@@ -50,13 +51,13 @@ export const TIMEOUTS: Timeouts = {
 
 export const DEMO_TIMEOUTS: Timeouts = {
   approval: 30,
-  accept: 30,
+  accept: 2 * 60,
   atStop: 30,
   confirm: 45,
   revisitWait: 60,
 };
 
-// Caretaker confirmations that may fail before a stop is escalated.
+// Shelters a van may try (the first, then one reroute) before the stop escalates.
 export const MAX_SHELTER_TRIES = 2;
 
 // The vans that go out each night and the crew account on each.

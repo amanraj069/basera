@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Map as MapLibre, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { MapLoadingChip } from "@/components/report/MapChips";
+import { followTheme, hasMapKey, mapStyle } from "@/lib/map-style";
 
 export interface Centre {
   lat: number;
@@ -12,18 +13,6 @@ export interface Centre {
 
 // The bundler copies the worker file and gives back its URL.
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
-
-const KEY = process.env.NEXT_PUBLIC_MAP_KEY ?? "";
-const REGION = process.env.NEXT_PUBLIC_REGION ?? "ap-south-1";
-
-function styleUrl(dark: boolean) {
-  const scheme = dark ? "Dark" : "Light";
-  return `https://maps.geo.${REGION}.amazonaws.com/v2/styles/Monochrome/descriptor?key=${KEY}&color-scheme=${scheme}`;
-}
-
-const isDark = () =>
-  document.documentElement.dataset.theme === "dark" ||
-  (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
 
 // Map with a fixed pin in the centre. The visitor moves the map under it.
 export function ReportMap({
@@ -48,13 +37,13 @@ export function ReportMap({
 
   useEffect(() => {
     if (!box.current || map.current) return;
-    if (!KEY) {
+    if (!hasMapKey) {
       onStatus("error");
       return;
     }
     const m = new MapLibre({
       container: box.current,
-      style: styleUrl(isDark()),
+      style: mapStyle(),
       center: [start.lng, start.lat],
       zoom: 15,
       // The page draws the map credit itself, bottom right.
@@ -81,7 +70,9 @@ export function ReportMap({
       const c = m.getCenter();
       onMove({ lat: c.lat, lng: c.lng });
     });
+    const stop = followTheme(m);
     return () => {
+      stop();
       m.remove();
       map.current = null;
     };

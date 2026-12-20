@@ -820,19 +820,19 @@ export function BriefingMock({ stage }: { stage: number }) {
   );
 }
 
-/* Bed given: the van arrives, the clock runs, the caretaker taps. */
+/* Dropped at shelter: the van arrives, the clock runs, the crew taps. */
 
 export const BED_BEATS: Beat[] = [{ hold: 1500 }, { target: "bed", hold: 3000 }];
 
 type Row = [Display, string, string, string];
 const EARLIER: Row[] = [
-  ["sheltered", "Bed given, 1 person", "बिस्तर दिया, 1 व्यक्ति", "+0:52"],
-  ["escalated", "No answer in 45 min, rerouted", "45 मिनट जवाब नहीं, आगे भेजा", "+1:44"],
+  ["sheltered", "Dropped, 1 person", "पहुँचाया, 1 व्यक्ति", "+0:52"],
+  ["escalated", "Shelter full, sent on", "आश्रय भरा था, आगे भेजा", "+1:44"],
 ];
-const NOW: Row = ["sheltered", "Bed given, 2 people", "बिस्तर दिया, 2 लोग", "+1:52"];
+const NOW: Row = ["sheltered", "Dropped, 2 people", "पहुँचाया, 2 लोग", "+1:52"];
 const FREE = 12;
 
-export function CaretakerMock({ stage }: { stage: number }) {
+export function DropMock({ stage }: { stage: number }) {
   const saving = stage >= 2;
   const given = useAfter(saving, 550);
   const rows = given ? [NOW, ...EARLIER] : EARLIER;
@@ -847,7 +847,7 @@ export function CaretakerMock({ stage }: { stage: number }) {
           </span>
         </span>
       </div>
-      {/* Tonight's free beds. Two fill when the caretaker confirms. */}
+      {/* Tonight's free beds. Two fill when the crew drops two people. */}
       <div className="grid grid-cols-12 gap-1.5" aria-hidden="true">
         {Array.from({ length: FREE }, (_, i) => {
           const taken = given && i < 2;
@@ -887,8 +887,8 @@ export function CaretakerMock({ stage }: { stage: number }) {
             <p className="type-caption text-text-2">
               {given ? (
                 <T
-                  en="Counted now, because the caretaker confirmed."
-                  hi="अब गिने गए, क्योंकि देखभालकर्ता ने पुष्टि की।"
+                  en="Counted now, because the crew dropped them here."
+                  hi="अब गिने गए, क्योंकि क्रू ने उन्हें यहाँ पहुँचाया।"
                 />
               ) : stage >= 1 ? (
                 <>
@@ -917,15 +917,15 @@ export function CaretakerMock({ stage }: { stage: number }) {
             }`}
           >
             {given ? (
-              <Done en="Bed given" hi="बिस्तर दिया" />
+              <Done en="Dropped" hi="पहुँचाया" />
             ) : saving ? (
               <Busy en="Saving" hi="सहेज रहे हैं" />
             ) : (
-              <T fixed en="Bed given" hi="बिस्तर दिया" />
+              <T fixed en="Dropped at shelter" hi="आश्रय पहुँचाया" />
             )}
           </span>
           <span className="type-label flex h-10 items-center justify-center rounded-control bg-surface text-text shadow-[0_0_0_1px_var(--line)]">
-            <T fixed en="Not arrived" hi="नहीं पहुँचे" />
+            <T fixed en="Shelter full" hi="आश्रय भरा है" />
           </span>
         </div>
       </div>

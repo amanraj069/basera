@@ -14,8 +14,8 @@ export default function ShelterHistory() {
       title={<T en="Past nights" hi="पिछली रातें" />}
       sub={
         <T
-          en="The people vans brought to your shelter on each saved night, and the beds you confirmed."
-          hi="हर सहेजी गई रात में वैन आपके रैन बसेरे तक जिन लोगों को लाईं, और जिन बिस्तरों की आपने पुष्टि की।"
+          en="The people vans brought to your shelter on each saved night."
+          hi="हर सहेजी गई रात में वैन आपके रैन बसेरे तक जिन लोगों को लाईं।"
         />
       }
     >

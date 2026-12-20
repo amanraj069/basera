@@ -35,7 +35,10 @@ const STATE_AFTER: Record<string, string> = {
   "picked up": "picked_up",
   rerouted: "picked_up",
   "not arrived": "picked_up",
+  "shelter full": "picked_up",
+  // Saved nights before 20 Dec say "bed given", later ones "dropped at shelter".
   "bed given": "sheltered",
+  "dropped at shelter": "sheltered",
   refused: "refused",
   "medical handoff": "medical",
   escalated: "escalated",

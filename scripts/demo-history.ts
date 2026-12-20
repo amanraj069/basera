@@ -1,9 +1,9 @@
 // Plays SIMULATED nights for past dates on the real state machine, so the
 // history pages and the replay have something to show in a demo. Every report
 // it files is tagged SIMULATED and sits at a public place in Delhi. The script
-// answers as the seeded officer, crews and caretaker through the decision API,
-// the same path the screens use, so nobody counts as sheltered without a
-// caretaker's bed given. It never touches a night that already has a run, and
+// answers as the seeded officer and crews through the decision API, the same
+// path the screens use, so nobody counts as sheltered until their crew drops
+// them at a shelter. It never touches a night that already has a run, and
 // never tonight. Needs `pnpm worker` running.
 //
 // Usage: pnpm demo:history 2026-12-15 2026-12-16
@@ -217,12 +217,8 @@ async function play(night: string, n: number) {
           await answer(i.crew as string, "crew", key, "refused", who.reason ?? "theft_fear");
         // A silent stop is left for the timeout, which escalates it.
       } else if (i.awaitKind === "confirm") {
-        // The one seeded caretaker stands in at whichever shelter was planned.
-        const code = (i.shelter as { code: string }).code;
-        await ddb.send(
-          new PutCommand({ TableName: table, Item: { ...keys.user("caretaker1"), shelter: code } }),
-        );
-        await answer("caretaker1", "caretaker", key, "bed_given");
+        // The crew drops the person at the shelter.
+        await answer(i.crew as string, "crew", key, "bed_given");
       }
     }
   }
@@ -236,16 +232,7 @@ async function main() {
   const tonight = nightOf(new Date());
   if (nights.length === 0) throw new Error("give one or more past dates, like 2026-12-15");
   if (nights.some((n) => n >= tonight)) throw new Error("past dates only, tonight is left alone");
-  // The caretaker account is moved between shelters while the nights play.
-  const caretaker = (
-    await ddb.send(new GetCommand({ TableName: table, Key: keys.user("caretaker1") }))
-  ).Item;
-  try {
-    for (const [n, night] of nights.entries()) await play(night, n);
-  } finally {
-    if (caretaker) await ddb.send(new PutCommand({ TableName: table, Item: caretaker }));
-    say("caretaker1 is back at its own shelter");
-  }
+  for (const [n, night] of nights.entries()) await play(night, n);
 }
 
 main().catch((err) => {
