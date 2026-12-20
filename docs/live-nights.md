@@ -9,7 +9,7 @@ These rows are copied from the night items the check wrote to the table. Nothing
 | 17 Dec 2026 | 17:59         | 9.6 °C           | 9.0 °C              | +0.6 °C   | mild     | off            |
 | 18 Dec 2026 | not run       |                  |                     |           |          |                |
 | 19 Dec 2026 | 18:00         | 10.8 °C          | 8.9 °C              | +1.9 °C   | mild     | off            |
-| 20 Dec 2026 | pending       |                  |                     |           |          |                |
+| 20 Dec 2026 | 20:21         | 10.9 °C          | 8.8 °C              | +2.1 °C   | mild     | off            |
 
 ## Notes
 
