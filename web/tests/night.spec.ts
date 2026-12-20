@@ -104,9 +104,9 @@ test("one night through officer, crew and caretaker", async ({ browser }, info) 
   await expect(
     briefing.getByText(source === "model" ? "AI WRITTEN" : "SIMULATED", { exact: true }),
   ).toBeVisible();
-  await expect(
-    p.getByTestId(source === "model" ? "briefing-checked" : "briefing-template"),
-  ).toBeVisible();
+  // The template note is for screen readers only.
+  if (source === "model") await expect(p.getByTestId("briefing-checked")).toBeVisible();
+  else await expect(p.getByTestId("briefing-template")).toBeAttached();
   await briefing.getByRole("button", { name: /Play briefing/ }).click();
   const audio = p.getByTestId("briefing-audio");
   await expect

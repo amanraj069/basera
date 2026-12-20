@@ -382,7 +382,10 @@ export function ReportMock({ stage }: { stage: number }) {
           ) : sending ? (
             <Busy en="Sending" hi="भेज रहे हैं" />
           ) : (
-            <T fixed en="Send report" hi="सूचना भेजें" />
+            <>
+              <T fixed en="Send report" hi="सूचना भेजें" />
+              <Icon name="send" size={16} />
+            </>
           )}
         </span>
       </div>
@@ -519,11 +522,11 @@ export function PlanMock({ stage }: { stage: number }) {
             />
           )}
           {approved ? (
-            <T fixed en="Vans running" hi="वैन चल रही हैं" />
+            <T fixed start en="Vans running" hi="वैन चल रही हैं" />
           ) : stage >= 2 ? (
-            <T fixed en="Waiting for approval" hi="मंज़ूरी का इंतज़ार" />
+            <T fixed start en="Waiting for approval" hi="मंज़ूरी का इंतज़ार" />
           ) : (
-            <T fixed en="Working out drive times" hi="गाड़ी का समय निकाल रहे हैं" />
+            <T fixed start en="Working out drive times" hi="गाड़ी का समय निकाल रहे हैं" />
           )}
         </span>
       </div>

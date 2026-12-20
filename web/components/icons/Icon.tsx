@@ -247,6 +247,12 @@ const ICONS = {
       </>
     ),
   },
+  // A handset, for calling 112.
+  phone: {
+    body: (
+      <path d="M5.2 4h3l1.6 4-2.1 1.4a11 11 0 0 0 6.9 6.9l1.4-2.1 4 1.6v3a1.6 1.6 0 0 1-1.7 1.6A16 16 0 0 1 3.6 5.7 1.6 1.6 0 0 1 5.2 4Z" />
+    ),
+  },
   medical: {
     body: (
       <>
@@ -363,6 +369,12 @@ const ICONS = {
   },
 
   // Interface.
+  // A paper plane, for sending a report.
+  send: { body: <path d="M20.5 3.5 3.5 10.6l6.8 3.1 3.1 6.8Zm0 0-10.2 10.2" /> },
+  // A door with an arrow leaving it, for signing out.
+  "sign-out": {
+    body: <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14.5 8 19 12l-4.5 4M19 12H9" />,
+  },
   "arrow-right": { body: <path d="M5 12h14M14.5 7.5 19 12l-4.5 4.5" /> },
   "arrow-up-right": { body: <path d="M7 17 17 7M9 7h8v8" /> },
   "chevron-down": { body: <path d="m7 10 5 5 5-5" /> },

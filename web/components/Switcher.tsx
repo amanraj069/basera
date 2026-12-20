@@ -11,6 +11,7 @@ export function Switcher<V extends string>({
   onChange,
   label,
   size = "md",
+  slide,
   className = "",
 }: {
   options: { value: V; label: ReactNode }[];
@@ -19,9 +20,14 @@ export function Switcher<V extends string>({
   // What the choice is about, for screen readers.
   label: string;
   size?: "sm" | "md";
+  // A fixed name for the sliding pill. Give one when picking an option swaps
+  // the part of the page that holds the switcher, so the pill still slides
+  // from the old option to the new one.
+  slide?: string;
   className?: string;
 }) {
-  const id = useId();
+  const auto = useId();
+  const id = slide ?? auto;
   const still = useReducedMotion();
   return (
     <div

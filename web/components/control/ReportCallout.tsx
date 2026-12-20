@@ -19,7 +19,7 @@ export function ReportCallout({ report, onClose }: { report: OfficerReport; onCl
       role="dialog"
       aria-label="Report"
       data-testid="report-callout"
-      className="callout-in relative w-[288px] cursor-default rounded-panel bg-panel text-left shadow-[0_0_0_1px_var(--line-strong),var(--sh-md)] max-sm:w-[248px]"
+      className="callout-in relative w-[272px] cursor-default rounded-panel bg-panel text-left shadow-[0_0_0_1px_var(--line-strong),var(--sh-md)] max-sm:w-[248px]"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex items-center gap-2 py-2 pr-2 pl-3.5">
@@ -55,17 +55,17 @@ export function ReportCallout({ report, onClose }: { report: OfficerReport; onCl
 
       {report.note && (
         <p
-          className="type-body-sm mx-3.5 mt-2.5 flex items-start gap-2 text-text"
+          className="type-body-sm mx-3.5 mt-2 flex items-start gap-2 text-text"
           data-testid="callout-note"
         >
           <span className="mt-0.5 shrink-0 text-text-2">
             <Icon name="pin" size={16} />
           </span>
-          {report.note}
+          <span className="line-clamp-2">{report.note}</span>
         </p>
       )}
 
-      <dl className="type-caption grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-3.5 pt-2.5 pb-3 text-text-2">
+      <dl className="type-caption grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 px-3.5 pt-2 pb-2.5 text-text-2">
         <dt>
           <T en="People" hi="लोग" />
         </dt>
@@ -81,7 +81,7 @@ export function ReportCallout({ report, onClose }: { report: OfficerReport; onCl
       {/* The small tail that points at the spot. */}
       <span
         aria-hidden="true"
-        className="absolute -bottom-[6px] left-1/2 size-3 -translate-x-1/2 rotate-45 rounded-[2px] bg-panel shadow-[1px_1px_0_var(--line-strong)]"
+        className="absolute -bottom-[6px] left-[var(--tail,50%)] size-3 -translate-x-1/2 rotate-45 rounded-[2px] bg-panel shadow-[1px_1px_0_var(--line-strong)] group-data-[tail=off]:hidden"
       />
     </div>
   );
@@ -111,7 +111,7 @@ function CalloutPhoto({ id }: { id: string }) {
 
   return (
     <figure className="mx-2" data-testid="report-photo">
-      <div className="relative aspect-[16/10] overflow-hidden rounded-tile bg-surface-sunken shadow-[inset_0_0_0_1px_var(--line)]">
+      <div className="relative h-[136px] overflow-hidden rounded-tile bg-surface-sunken shadow-[inset_0_0_0_1px_var(--line)]">
         {!ready && (
           <p
             role="status"

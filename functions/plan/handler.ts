@@ -3,7 +3,11 @@
 // is quickest to drive to for each stop, splits the stops between the vans
 // and writes the plan. Code decides every shelter and every number here.
 
-import { CalculateRouteMatrixCommand, type GeoRoutesClient } from "@aws-sdk/client-geo-routes";
+import {
+  CalculateRouteMatrixCommand,
+  CalculateRoutesCommand,
+  type GeoRoutesClient,
+} from "@aws-sdk/client-geo-routes";
 import {
   PutCommand,
   QueryCommand,
@@ -167,6 +171,108 @@ export async function planNight(input: {
   return planned;
 }
 
+// ---------- each van's road route ----------
+
+// The road a van drives, in order through the points given, as [lng, lat]
+// pairs. Null when no route comes back.
+export type RoadLine = (points: Point[]) => Promise<{
+  line: [number, number][];
+  minutes: number;
+  km: number;
+} | null>;
+
+export interface VanRoute {
+  base: { code: string; name: string };
+  line: [number, number][];
+  minutes: number;
+  km: number;
+}
+
+// A van is parked at a shelter for the night, so each van leaves from the
+// General shelter nearest its first stop. It then drives to each stop and
+// on to that stop's shelter before the next one. Stops are drawn at their
+// rounded spot, so the line never shows an exact pin to the officer.
+export function routePoints(
+  stops: Pick<PlannedStop, "centre" | "shelter">[],
+  shelters: ShelterIn[],
+): { base: ShelterIn; points: Point[] } | null {
+  const first = stops[0];
+  const general = shelters.filter(takesReports);
+  if (!first || general.length === 0) return null;
+  const from = roundPoint(first.centre);
+  const base = general.reduce((best, s) =>
+    distanceKm(from, s) < distanceKm(from, best) ? s : best,
+  );
+  const byCode = new Map(shelters.map((s) => [s.code, s]));
+  const points: Point[] = [{ lat: base.lat, lng: base.lng }];
+  for (const s of stops) {
+    points.push(roundPoint(s.centre));
+    const bed = s.shelter ? byCode.get(s.shelter.code) : undefined;
+    if (bed) points.push({ lat: bed.lat, lng: bed.lng });
+  }
+  return { base, points };
+}
+
+// Keeps a long line small enough to store: every nth point, ends kept, and
+// five decimals (about a metre).
+export function thinLine(line: number[][], max = 400): [number, number][] {
+  const step = Math.max(1, Math.ceil(line.length / max));
+  const kept = line.filter((_, i) => i % step === 0 || i === line.length - 1);
+  return kept.map(([lng, lat]) => [
+    Math.round((lng ?? 0) * 1e5) / 1e5,
+    Math.round((lat ?? 0) * 1e5) / 1e5,
+  ]);
+}
+
+export function routesRoad(routes: PlanDeps["routes"]): RoadLine {
+  return async (points) => {
+    const [origin, ...rest] = points;
+    const destination = rest.at(-1);
+    if (!origin || !destination) return null;
+    const out = await routes.send(
+      new CalculateRoutesCommand({
+        Origin: [origin.lng, origin.lat],
+        Destination: [destination.lng, destination.lat],
+        Waypoints: rest.slice(0, -1).map((p) => ({ Position: [p.lng, p.lat] })),
+        TravelMode: "Car",
+        LegGeometryFormat: "Simple",
+      }),
+    );
+    const route = out.Routes?.[0];
+    if (!route) return null;
+    const line = (route.Legs ?? []).flatMap((l) => l.Geometry?.LineString ?? []);
+    if (line.length < 2) return null;
+    return {
+      line: thinLine(line),
+      minutes: Math.round((route.Summary?.Duration ?? 0) / 60),
+      km: Math.round((route.Summary?.Distance ?? 0) / 100) / 10,
+    };
+  };
+}
+
+// The route for each van. A van whose route cannot be fetched keeps its
+// plan and simply has no line on the map.
+export async function vanRoutes(
+  stops: PlannedStop[],
+  shelters: ShelterIn[],
+  road: RoadLine,
+): Promise<Map<number, VanRoute>> {
+  const out = new Map<number, VanRoute>();
+  const vans = [...new Set(stops.map((s) => s.van))];
+  for (const van of vans) {
+    const mine = stops.filter((s) => s.van === van).sort((a, b) => a.stop - b.stop);
+    const plan = routePoints(mine, shelters);
+    if (!plan) continue;
+    try {
+      const got = await road(plan.points);
+      if (got) out.set(van, { base: { code: plan.base.code, name: plan.base.name }, ...got });
+    } catch {
+      // No line for this van. The plan itself does not depend on it.
+    }
+  }
+  return out;
+}
+
 // ---------- the workflow step ----------
 
 export interface PlanDeps {
@@ -270,6 +376,8 @@ export async function buildPlan(deps: PlanDeps, input: PlanInput) {
     drive: routeMatrixDrive(deps.routes),
   });
 
+  const routes = await vanRoutes(stops, shelters, routesRoad(deps.routes));
+
   const run = await deps.ddb.send(
     new QueryCommand({
       TableName: table,
@@ -319,6 +427,8 @@ export async function buildPlan(deps: PlanDeps, input: PlanInput) {
           crew: v.crew,
           stops: mine.length,
           state: "planned",
+          // The road the van drives tonight, from Amazon Location.
+          route: routes.get(v.van) ?? null,
           tag,
         },
       }),

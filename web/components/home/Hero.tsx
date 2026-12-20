@@ -13,10 +13,10 @@ import {
 import { CONTAINER } from "../Page";
 import { Arrow } from "../Arrow";
 import { buttonClass } from "../Buttons";
-import { RoleLinks } from "../Roles";
 import { T } from "../T";
 import { StarField } from "./Space";
 import { Snow } from "./Snow";
+import { Icon } from "../icons/Icon";
 import { ColdNight } from "./ColdNight";
 import { WarmGift } from "./WarmGift";
 
@@ -173,12 +173,15 @@ function HelpCard({
   art,
   title,
   body,
+  corner,
   children,
 }: {
   id: string;
   art: React.ReactNode;
   title: React.ReactNode;
   body: React.ReactNode;
+  // Phones only: a small action in the top right of the drawing.
+  corner?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -187,8 +190,9 @@ function HelpCard({
       className="flex flex-col rounded-window bg-surface p-3 shadow-[var(--highlight),0_32px_64px_-36px_rgba(4,8,11,0.5)] max-sm:p-2"
     >
       {/* The drawing sits in its own soft well, so the card needs no lines. */}
-      <div className="grid h-[clamp(220px,34svh,300px)] place-items-center overflow-hidden rounded-[calc(var(--radius-window)-10px)] bg-brand-tint px-6 py-4 max-sm:h-[172px] max-sm:px-3 max-sm:py-1">
+      <div className="relative grid h-[clamp(220px,34svh,300px)] place-items-center overflow-hidden rounded-[calc(var(--radius-window)-10px)] bg-brand-tint px-6 py-4 max-sm:h-[172px] max-sm:px-3 max-sm:py-1">
         {art}
+        {corner}
       </div>
       <div className="flex flex-1 flex-col px-6 pt-6 pb-5 max-lg:px-4 max-sm:px-3.5 max-sm:pt-4 max-sm:pb-2.5">
         <h2
@@ -231,12 +235,12 @@ export function Hero() {
               <Arrow />
             </Link>
             {/* Phones keep one button here. */}
-            <Link href="/night" className={`${buttonClass("frame-secondary", "lg")} max-sm:hidden`}>
-              <T en="Watch a night replay" hi="एक रात का रीप्ले देखें" />
+            <Link
+              href="/signin"
+              className={`${buttonClass("frame-secondary", "lg")} max-sm:hidden`}
+            >
+              <T en="Sign in" hi="साइन इन" />
             </Link>
-          </Rise>
-          <Rise i={2} className="mt-[clamp(20px,3.6svh,36px)] flex justify-center max-sm:hidden">
-            <RoleLinks center />
           </Rise>
         </div>
       </NightSky>
@@ -250,6 +254,15 @@ export function Hero() {
               art={<ColdNight className="block h-full w-auto max-w-full scale-[1.32]" />}
               title={
                 <T en="Seen someone sleeping outside tonight?" hi="आज रात किसी को बाहर सोते देखा?" />
+              }
+              corner={
+                <a
+                  href="tel:112"
+                  className="type-label absolute top-2 right-2 inline-flex h-9 items-center gap-1.5 rounded-full bg-surface pr-3.5 pl-2.5 text-escalated shadow-[var(--sh-xs)] active:scale-[0.96] sm:hidden"
+                >
+                  <Icon name="phone" size={16} />
+                  <T en="Call 112" hi="112 पर कॉल करें" />
+                </a>
               }
               body={
                 <T
@@ -267,9 +280,10 @@ export function Hero() {
               </Link>
               <a
                 href="tel:112"
-                className="type-label inline-flex h-11 items-center gap-1.5 rounded-control whitespace-nowrap text-brand hover:text-brand-hover max-sm:h-9"
+                className="type-label inline-flex h-11 items-center gap-2 rounded-control bg-escalated-tint px-4 whitespace-nowrap text-escalated transition-transform duration-150 active:scale-[0.97] max-sm:hidden"
               >
-                <T fixed en="Call 112" hi="112 पर कॉल करें" />
+                <Icon name="phone" size={16} />
+                <T en="Call 112" hi="112 पर कॉल करें" />
               </a>
             </HelpCard>
             <HelpCard
@@ -292,7 +306,7 @@ export function Hero() {
               </Link>
               <Link
                 href="/blankets"
-                className="group type-label inline-flex h-11 items-center gap-1.5 rounded-control whitespace-nowrap text-brand hover:text-brand-hover max-sm:h-9"
+                className="group type-label inline-flex h-11 items-center gap-1.5 rounded-control whitespace-nowrap text-brand hover:text-brand-hover max-sm:hidden"
               >
                 <T fixed en="See what shelters need" hi="देखें रैन बसेरों को क्या चाहिए" />
                 <Arrow />

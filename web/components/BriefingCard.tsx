@@ -7,12 +7,14 @@ import { DataTag } from "./DataTag";
 import { Snowflake } from "./Snowflake";
 import { T } from "./T";
 import { useLang } from "@/lib/lang";
-import { StateIcon } from "./StateGlyph";
 import { PANEL, WELL } from "./field/Screen";
 
 type Playing = "idle" | "playing" | "paused" | "error";
 
 const BARS = [8, 16, 10, 20, 12];
+
+// The audio link is signed again on every poll. Its path names the file.
+const fileOf = (url: string | null) => url?.split("?")[0] ?? null;
 
 // The crew's Hindi briefing. The model writes it, code checks every number,
 // and the template stands in when the check fails.
@@ -20,6 +22,14 @@ export function BriefingCard({ briefing }: { briefing: Briefing }) {
   const lang = useLang();
   const audio = useRef<HTMLAudioElement>(null);
   const [state, setState] = useState<Playing>("idle");
+  // Keep one link while the briefing plays or sits paused, or every poll
+  // would swap the source and the pause button would lose the audio. A new
+  // file, or an idle player, takes the fresh link.
+  const [src, setSrc] = useState(briefing.audioUrl);
+  const idle = state === "idle" || state === "error";
+  if (src !== briefing.audioUrl && (idle || fileOf(src) !== fileOf(briefing.audioUrl))) {
+    setSrc(briefing.audioUrl);
+  }
   const model = briefing.source === "model";
   const playing = state === "playing";
 
@@ -44,7 +54,7 @@ export function BriefingCard({ briefing }: { briefing: Briefing }) {
       data-source={briefing.source}
     >
       <div className="flex items-center gap-3">
-        {briefing.audioUrl && (
+        {src && (
           <>
             <button
               type="button"
@@ -59,7 +69,7 @@ export function BriefingCard({ briefing }: { briefing: Briefing }) {
             </button>
             <audio
               ref={audio}
-              src={briefing.audioUrl}
+              src={src}
               preload="none"
               data-testid="briefing-audio"
               onPlaying={() => setState("playing")}
@@ -82,11 +92,9 @@ export function BriefingCard({ briefing }: { briefing: Briefing }) {
               <T en="Checked against tonight's numbers" hi="आज रात की संख्याओं से जाँचा गया" />
             </p>
           ) : (
-            <p
-              className="type-caption mt-0.5 flex items-start gap-1.5 text-waiting"
-              data-testid="briefing-template"
-            >
-              <StateIcon state="waiting" size={16} />
+            // Screen readers only. The crew needs the briefing, not how it
+            // was written.
+            <p className="sr-only" data-testid="briefing-template">
               <span>
                 <T
                   en={`Template used. ${briefing.why ?? "The written briefing had a wrong number."}`}

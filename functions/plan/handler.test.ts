@@ -1,4 +1,13 @@
-import { assignVans, clusterReports, planNight, takesReports, type ShelterIn } from "./handler";
+import {
+  assignVans,
+  clusterReports,
+  planNight,
+  routePoints,
+  takesReports,
+  thinLine,
+  vanRoutes,
+  type ShelterIn,
+} from "./handler";
 
 const shelter = (
   code: string,
@@ -107,5 +116,48 @@ describe("BuildPlan", () => {
   it("only uses General shelters for reports", () => {
     expect(takesReports({ purpose: "General" })).toBe(true);
     expect(takesReports({ purpose: "Women" })).toBe(false);
+  });
+});
+
+describe("Van routes", () => {
+  const reports = [
+    { id: "a", lat: 28.7012, lng: 77.2034, people: 1 },
+    { id: "b", lat: 28.5023, lng: 77.2511, people: 2 },
+  ];
+
+  it("leaves from the General shelter nearest the first stop, then goes stop, shelter, stop, shelter", async () => {
+    const stops = await planNight({ reports, shelters: SHELTERS, vans: [VANS[0]!], drive });
+    const plan = routePoints(stops, SHELTERS)!;
+    // Never the women's shelter, even where it is just as near.
+    expect(plan.base.code).toBe("N1");
+    expect(plan.points).toHaveLength(5);
+    // Stops are drawn at their rounded spot, never the exact pin.
+    expect(plan.points[1]).toEqual({ lat: 28.7, lng: 77.2 });
+    expect(plan.points[3]).toEqual({ lat: 28.5, lng: 77.25 });
+  });
+
+  it("keeps the plan when a route cannot be fetched", async () => {
+    const stops = await planNight({ reports, shelters: SHELTERS, vans: VANS, drive });
+    const routes = await vanRoutes(stops, SHELTERS, async (points) => {
+      if (points[1]!.lat > 28.6) throw new Error("no route");
+      return {
+        line: [
+          [77.25, 28.5],
+          [77.26, 28.51],
+        ],
+        minutes: 9,
+        km: 3.1,
+      };
+    });
+    expect([...routes.keys()]).toEqual([2]);
+    expect(routes.get(2)?.base.code).toBe("S1");
+  });
+
+  it("thins a long line and keeps both ends", () => {
+    const line = Array.from({ length: 1001 }, (_, i) => [77 + i / 1e4, 28.6]);
+    const thin = thinLine(line, 100);
+    expect(thin.length).toBeLessThanOrEqual(101);
+    expect(thin[0]).toEqual([77, 28.6]);
+    expect(thin.at(-1)).toEqual([77.1, 28.6]);
   });
 });

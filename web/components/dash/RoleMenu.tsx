@@ -109,7 +109,7 @@ export function RoleMenu({ label }: { label: ReactNode }) {
             }}
             className="type-label flex h-10 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-text-2 transition-colors duration-150 hover:bg-surface-sunken hover:text-text"
           >
-            <Icon name="arrow-right" size={20} />
+            <Icon name="sign-out" size={20} />
             <T en="Sign out" hi="साइन आउट" />
           </button>
         </div>

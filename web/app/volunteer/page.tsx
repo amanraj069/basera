@@ -115,16 +115,19 @@ function Volunteer() {
     if (!data)
       return (
         <>
-          <Skeleton className="h-[420px] w-full rounded-panel max-lg:h-[140px]" />
+          <Skeleton className="h-[420px] w-full rounded-panel max-lg:h-[140px] lg:h-[calc(100svh-104px)]" />
           <div data-testid="loading">
-            <Skeleton className="h-[420px] w-full rounded-panel" />
+            <Skeleton className="h-[420px] w-full rounded-panel lg:h-[calc(100svh-104px)]" />
           </div>
         </>
       );
     return (
       <>
-        <aside className={`${PANEL} flex flex-col overflow-hidden lg:sticky lg:top-20`}>
-          <div className="grid place-items-center bg-brand-tint px-6 py-4 max-lg:hidden">
+        <aside
+          className={`${PANEL} flex flex-col overflow-hidden lg:sticky lg:top-20 lg:min-h-[calc(100svh-104px)]`}
+        >
+          {/* The drawing takes the room that is left, so the card fills the screen. */}
+          <div className="grid flex-1 place-items-center bg-brand-tint px-6 py-4 max-lg:hidden">
             <WarmGift className="h-auto w-full max-w-[300px]" />
           </div>
           <div className="p-5 max-sm:p-4">
@@ -171,7 +174,7 @@ function Volunteer() {
             ))}
           </ol>
         </aside>
-        <div className="flex min-w-0 flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5 lg:min-h-[calc(100svh-104px)]">
           {data.mine ? (
             <RunCard
               key={`${data.mine.bundle}-${data.mine.status}`}
@@ -180,8 +183,10 @@ function Volunteer() {
               act={act}
             />
           ) : open.length === 0 ? (
-            <div className={`${PANEL} flex flex-col items-center gap-4 px-6 py-10 text-center`}>
-              <WarmGift className="h-auto w-[240px]" />
+            <div
+              className={`${PANEL} flex flex-1 flex-col items-center justify-center gap-4 px-6 py-10 text-center`}
+            >
+              <WarmGift className="h-auto w-[240px] lg:w-[320px]" />
               <h2 className="type-title">
                 <T en="Nothing is waiting right now" hi="अभी कुछ इंतज़ार में नहीं है" />
               </h2>
@@ -236,7 +241,7 @@ function Volunteer() {
     <>
       {data?.points.some((p) => p.tag === "SIMULATED") && <StockBanner />}
       <TopBar night={data?.night} role={<T fixed en="Volunteer" hi="स्वयंसेवक" />} />
-      <main className={`${SHELL} pt-6 pb-24`}>
+      <main className={`${SHELL} pt-6 pb-24 lg:pb-6`}>
         <div className="mx-auto grid w-full max-w-[1152px] grid-cols-[360px_minmax(0,1fr)] items-start gap-6 max-lg:grid-cols-1 max-lg:gap-5">
           {body}
         </div>

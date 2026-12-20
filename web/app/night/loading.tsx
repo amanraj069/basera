@@ -1,5 +1,5 @@
 import { ScreenSkeleton } from "@/components/PageSkeleton";
 
 export default function Loading() {
-  return <ScreenSkeleton />;
+  return <ScreenSkeleton path="/night" />;
 }

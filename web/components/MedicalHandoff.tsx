@@ -1,6 +1,7 @@
 "use client";
 
 import { useLang } from "@/lib/lang";
+import { Icon } from "@/components/icons/Icon";
 import { Sheet } from "./Sheet";
 import { T } from "./T";
 
@@ -31,6 +32,9 @@ export function MedicalHandoff({
           href="tel:112"
           className="flex min-h-[72px] items-center rounded-control bg-escalated px-4 text-[19px] font-[600] text-on-state shadow-[var(--highlight),var(--sh-xs)]"
         >
+          <span className="mr-3 inline-flex">
+            <Icon name="phone" size={24} />
+          </span>
           <T en="Call 112" hi="112 पर कॉल करें" />
         </a>
         <p role="status" data-testid="medical-status" data-status={status ?? undefined}>
