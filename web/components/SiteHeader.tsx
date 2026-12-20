@@ -101,8 +101,8 @@ export function SiteHeader() {
             <T en="Team screens" hi="टीम स्क्रीन" />
           </p>
           <div className="grid grid-cols-2 gap-2">
-            {/* The longest name goes last and takes the whole row, so no
-                tile wraps onto two lines. */}
+            {/* The longest name goes last and takes the whole row, centred,
+                so no tile wraps onto two lines. */}
             {[
               ...ROLES.filter((r) => r.to !== "/shelter"),
               PASSERBY,
@@ -112,7 +112,7 @@ export function SiteHeader() {
                 key={r.to}
                 href={r.to}
                 onClick={() => setMenu(false)}
-                className={`card type-label flex items-center gap-2.5 p-3 ${r.to === "/shelter" ? "col-span-2" : ""}`}
+                className={`card type-label flex items-center gap-2.5 p-3 ${r.to === "/shelter" ? "col-span-2 justify-center" : ""}`}
               >
                 <Icon name={r.icon} size={20} className="text-text-2" />
                 <W w={r.name} />
