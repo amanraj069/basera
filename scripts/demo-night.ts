@@ -1,7 +1,7 @@
 // Plays one demo night on the real state machine, in the basera-test table.
 // Four SIMULATED reports at public places in Delhi. The script then answers
-// as the officer, the crews and a caretaker through the decision API:
-//   ISBT Kashmere Gate   picked up, bed given              sheltered
+// as the officer and the crews through the decision API:
+//   ISBT Kashmere Gate   picked up, dropped at shelter     sheltered
 //   Jama Masjid          refused (theft fear)              revisited on a severe night
 //   New Delhi station    needs a doctor                    medical handoff
 //   Nizamuddin station   nobody answers                    escalated by the timeout
@@ -114,14 +114,10 @@ function sameNumbers(a: Record<string, number>, b: Record<string, number>) {
   );
 }
 
-// caretaker1 as seeded, before the run moves the account between shelters.
-let home: Record<string, unknown> | undefined;
-
 async function main() {
   const night = nightOf(new Date());
   say(`demo night ${night}, ${severity}, table ${table}`);
   await seedTestTable((m) => say(m));
-  home = (await ddb.send(new GetCommand({ TableName: table, Key: keys.user("caretaker1") }))).Item;
 
   // The test table is fresh, so only this run's items exist tonight.
   for (const i of await nightItems(night)) {
@@ -195,11 +191,8 @@ async function main() {
         if (who.plan === "silent")
           say(`crew stays silent at van ${i.van} stop ${i.stop}, waiting for the timeout`);
       } else if (i.awaitKind === "confirm") {
-        const code = (i.shelter as { code: string }).code;
-        await ddb.send(
-          new PutCommand({ TableName: table, Item: { ...keys.user("caretaker1"), shelter: code } }),
-        );
-        await answer("caretaker1", "caretaker", key, "bed_given");
+        // The crew drops the person at the shelter.
+        await answer(i.crew as string, "crew", key, "bed_given");
       }
     }
   }
@@ -277,17 +270,7 @@ async function main() {
   if (expect.some(([, ok]) => !ok)) throw new Error("the demo night did not end as expected");
 }
 
-// The run stands caretaker1 in at each stop's shelter. Put the account back
-// at its own shelter afterwards, whether the run passed or not.
-async function withCaretakerRestored(run: () => Promise<void>) {
-  try {
-    await run();
-  } finally {
-    if (home) await ddb.send(new PutCommand({ TableName: table, Item: home }));
-  }
-}
-
-withCaretakerRestored(main).catch((err) => {
+main().catch((err) => {
   console.error(err);
   process.exitCode = 1;
 });

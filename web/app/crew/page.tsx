@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import useSWR from "swr";
 import { getAuthed, postAuthed } from "@/lib/session";
 import { displayOf, stopLabel, type CrewRun, type Display, type Stop } from "@/lib/night";
@@ -10,9 +10,8 @@ import { SHELL } from "@/components/Page";
 import { TopBar } from "@/components/TopBar";
 import { RoleGate } from "@/components/RoleGate";
 import { ColdCheckLine } from "@/components/ColdCheckLine";
-import { StepTrail } from "@/components/StepTrail";
-import { StateIcon, StateLabel } from "@/components/StateGlyph";
-import { BigPrimary, CrewDecisions } from "@/components/DecisionButtons";
+import { StateLabel } from "@/components/StateGlyph";
+import { BigPrimary, CrewDecisions, DropDecisions } from "@/components/DecisionButtons";
 import { RefusalReasons } from "@/components/RefusalReasons";
 import { MedicalHandoff, type MedicalStatus } from "@/components/MedicalHandoff";
 import { DataTag } from "@/components/DataTag";
@@ -22,22 +21,11 @@ import { DemoBanner } from "@/components/DemoBanner";
 import { ErrorState, Skeleton, StaleNote } from "@/components/States";
 import { Spinner } from "@/components/Buttons";
 import { Icon } from "@/components/icons/Icon";
-import { Scene } from "@/components/field/Scenes";
-import {
-  FieldToast,
-  ISLAND,
-  PANEL,
-  SceneEmpty,
-  ScreenHead,
-  ScreenHeadSkeleton,
-  usePhone,
-  WELL,
-} from "@/components/field/Screen";
+import { FieldToast, PANEL, SceneEmpty, WELL } from "@/components/field/Screen";
 import { T, W } from "@/components/T";
-import { useLang } from "@/lib/lang";
+import { useLang, type Words } from "@/lib/lang";
 
 const SpotMap = dynamic(() => import("@/components/field/SpotMap"), { ssr: false });
-import type { Words } from "@/lib/lang";
 
 export default function CrewPage() {
   return <RoleGate role="crew">{() => <Crew />}</RoleGate>;
@@ -54,9 +42,9 @@ interface Pin {
   photoUrl?: string | null;
 }
 
-type Pending = "accepted" | "picked_up" | "refused" | "medical";
+type Pending = "accepted" | "picked_up" | "refused" | "medical" | "bed_given" | "not_arrived";
 
-// One pip per stop in the head. The list below carries the words.
+// One bar per stop in the head. The route list carries the words.
 const PIP: Record<Display, string> = {
   sheltered: "bg-sheltered",
   waiting: "bg-waiting",
@@ -68,6 +56,14 @@ const PIP: Record<Display, string> = {
 };
 
 const ENDED: Display[] = ["sheltered", "refused", "medical", "escalated"];
+const people = (n: number): Words => ({
+  en: `${n} ${n === 1 ? "person" : "people"}`,
+  hi: `${n} ${n === 1 ? "व्यक्ति" : "लोग"}`,
+});
+
+// The action area of the Now card. On a phone it docks above the bottom bar.
+const DOCK =
+  "border-t border-line bg-panel p-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:rounded-t-sheet max-lg:border-t-0 max-lg:bg-surface/95 max-lg:pb-[max(16px,env(safe-area-inset-bottom))] max-lg:shadow-[0_0_0_1px_var(--line-strong),var(--sh-md)] max-lg:backdrop-blur-xl max-sm:bottom-[calc(60px+env(safe-area-inset-bottom))] max-sm:pb-4";
 
 function Crew() {
   const { data, error, mutate } = useSWR<CrewRun>("/crew/run", getAuthed, {
@@ -104,115 +100,15 @@ function Crew() {
   }
 
   const demo = data?.run?.demo === true;
-  const van = data?.van;
-  const current = data?.stops.find((s) => s.awaitKind === "atstop");
-  const confirming = data?.stops.find((s) => s.awaitKind === "confirm");
   const severe = data?.run?.planSeverity === "severe";
-
-  // What the crew can do right now. Decisions take the most room on a phone.
-  let sheet: React.ReactNode = null;
-  let tall = false;
-  if (van?.awaitKind === "accept" && van.awaitKey) {
-    sheet = (
-      <>
-        <div>
-          <h2 className="type-heading">
-            <T en="Start the run" hi="रन शुरू करें" />
-          </h2>
-          <p className="type-body-sm text-text-2">
-            <T en="Accept to hear tonight's briefing." hi="स्वीकार करें और आज रात की ब्रीफ़िंग सुनें।" />
-          </p>
-        </div>
-        <BigPrimary
-          hi="रन स्वीकार करें"
-          en="Accept run"
-          disabled={busy}
-          wait={pending === "accepted"}
-          onClick={() => void decide(van.awaitKey!, "accepted")}
-        />
-      </>
-    );
-  } else if (current?.awaitKey) {
-    tall = true;
-    sheet = (
-      <>
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="type-heading shrink-0">
-            <T
-              en={
-                <>
-                  At stop <span className="tabular-nums">{current.stop}</span>
-                </>
-              }
-              hi={
-                <>
-                  स्टॉप <span className="tabular-nums">{current.stop}</span> पर
-                </>
-              }
-            />
-          </h2>
-          <p className="type-body-sm truncate text-text-2">
-            {current.shelter ? (
-              <T
-                en={
-                  <>
-                    <span className="tabular-nums">{current.people}</span>{" "}
-                    {current.people === 1 ? "person" : "people"}, to {current.shelter.name}
-                  </>
-                }
-                hi={
-                  <>
-                    <span className="tabular-nums">{current.people}</span>{" "}
-                    {current.people === 1 ? "व्यक्ति" : "लोग"}, आश्रय: {current.shelter.name}
-                  </>
-                }
-              />
-            ) : (
-              <T en="No shelter with beds" hi="बिस्तर वाला कोई आश्रय नहीं" />
-            )}
-          </p>
-        </div>
-        <CrewDecisions
-          pending={pending === "accepted" ? null : pending}
-          pickedUp={{ disabled: busy, onClick: () => void decide(current.awaitKey!, "picked_up") }}
-          refused={{ disabled: busy, onClick: () => setReasonsFor(current) }}
-          doctor={{
-            disabled: busy,
-            onClick: () => {
-              setMedical("saving");
-              void decide(current.awaitKey!, "medical").then((ok) =>
-                setMedical((m) => (m ? (ok ? "logged" : "failed") : m)),
-              );
-            },
-          }}
-        />
-      </>
-    );
-  } else if (confirming) {
-    sheet = (
-      <div className="flex flex-col gap-1">
-        <p className="flex items-start gap-2">
-          <span className="mt-0.5">
-            <StateIcon state="waiting" size={20} />
-          </span>
-          <span>
-            <T
-              en={`Waiting for ${confirming.shelter?.name ?? "the shelter"} to confirm the bed.`}
-              hi={`${confirming.shelter?.name ?? "आश्रय"} से बिस्तर की पुष्टि का इंतज़ार।`}
-            />
-          </span>
-        </p>
-        {confirming.awaitDeadline && (
-          <span className="pl-7">
-            <Countdown
-              deadline={confirming.awaitDeadline}
-              label={{ en: "Reroutes in", hi: "आगे भेजने में" }}
-            />
-          </span>
-        )}
-      </div>
-    );
-  }
+  const van = data?.van;
+  const stops = data?.stops ?? [];
+  const base = stops.filter((s) => !s.revisit).sort((a, b) => a.stop - b.stop);
+  const atStop = stops.find((s) => s.awaitKind === "atstop");
+  const atShelter = stops.find((s) => s.awaitKind === "confirm");
+  const accepting = van?.awaitKind === "accept" && van.awaitKey ? van : null;
+  // The dock only shows while there is something to tap.
+  const docked = Boolean(accepting || atStop?.awaitKey || atShelter?.awaitKey);
 
   const oops = err && (
     <div className="row-in">
@@ -222,110 +118,76 @@ function Crew() {
     </div>
   );
 
-  // The dock sits in the right column on a wide screen and becomes a bottom
-  // sheet on a phone. A failed tap shows inside it, next to the buttons.
-  const dock = sheet && (
-    <div
-      className={`${ISLAND} max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:rounded-t-sheet max-lg:rounded-b-none max-lg:pb-[max(0px,env(safe-area-inset-bottom))] max-sm:bottom-[calc(60px+env(safe-area-inset-bottom))] max-sm:pb-6`}
-      data-testid="crew-sheet"
-    >
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3 p-4">
-        {oops}
-        {sheet}
-      </div>
-    </div>
-  );
-
   const body = (() => {
     if (error && !data)
       return (
-        <div className="mx-auto w-full max-w-[920px]">
-          <ErrorState>
-            <T
-              en="Your run did not load. Basera tries again every 5 seconds."
-              hi="आपका रन लोड नहीं हुआ। बसेरा हर 5 सेकंड में फिर कोशिश करता है।"
-            />
-          </ErrorState>
-        </div>
+        <ErrorState>
+          <T
+            en="Your run did not load. Basera tries again every 5 seconds."
+            hi="आपका रन लोड नहीं हुआ। बसेरा हर 5 सेकंड में फिर कोशिश करता है।"
+          />
+        </ErrorState>
       );
     if (!data)
       return (
         <div className="flex flex-col gap-6" data-testid="loading">
-          <ScreenHeadSkeleton />
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-7 w-56" />
+          </div>
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-            <div className="flex flex-col gap-3">
-              <Skeleton className="h-[140px] w-full rounded-panel" />
-              <Skeleton className="h-[140px] w-full rounded-panel" />
-              <Skeleton className="h-[140px] w-full rounded-panel" />
-            </div>
-            <div className="flex flex-col gap-4 max-lg:order-first">
-              <Skeleton className="h-[220px] w-full rounded-panel max-lg:h-[120px]" />
-              <Skeleton className="h-[160px] w-full rounded-panel max-lg:hidden" />
-            </div>
+            <Skeleton className="h-[420px] w-full rounded-panel max-lg:h-[320px]" />
+            <Skeleton className="h-[220px] w-full rounded-panel" />
           </div>
         </div>
       );
-    if (!data.van || data.stops.length === 0)
+    if (!data.van || base.length === 0)
       return (
-        <div className="flex w-full flex-1 flex-col gap-4">
-          <SceneEmpty
-            fill
-            scene="plan"
-            title={<T en="No run yet tonight" hi="आज रात अभी कोई रन नहीं" />}
-            points={[
-              <T
-                key="a"
-                en="The officer approves the night plan"
-                hi="अफ़सर रात की योजना मंज़ूर करते हैं"
-              />,
-              <T
-                key="b"
-                en="You accept the run on this screen"
-                hi="आप इसी स्क्रीन पर रन स्वीकार करते हैं"
-              />,
-              <T
-                key="c"
-                en="The briefing plays in Hindi in the van"
-                hi="ब्रीफ़िंग वैन में हिंदी में सुनाई देती है"
-              />,
-            ]}
-          >
+        <SceneEmpty
+          fill
+          scene="plan"
+          title={<T en="No run yet tonight" hi="आज रात अभी कोई रन नहीं" />}
+          points={[
+            <T key="a" en="The officer approves the night plan" hi="अफ़सर रात की योजना मंज़ूर करते हैं" />,
             <T
-              en="No run for your van yet tonight. It appears here when the officer approves the night plan."
-              hi="आज रात आपकी वैन का अभी कोई रन नहीं है। अफ़सर के रात की योजना मंज़ूर करते ही यह यहाँ आएगा।"
-            />
-          </SceneEmpty>
-          {dock || oops}
-        </div>
+              key="b"
+              en="You have 2 minutes to accept the run here"
+              hi="आपके पास यहाँ रन स्वीकार करने के लिए 2 मिनट हैं"
+            />,
+            <T
+              key="c"
+              en="The briefing plays in Hindi in the van"
+              hi="ब्रीफ़िंग वैन में हिंदी में सुनाई देती है"
+            />,
+          ]}
+        >
+          <T
+            en="No run for your van yet tonight. It appears here when the officer approves the night plan."
+            hi="आज रात आपकी वैन का अभी कोई रन नहीं है। अफ़सर के रात की योजना मंज़ूर करते ही यह यहाँ आएगा।"
+          />
+        </SceneEmpty>
       );
-    const base = data.stops.filter((s) => !s.revisit).sort((a, b) => a.stop - b.stop);
+
+    const total = base.reduce((n, s) => n + s.people, 0);
+    const shelters = new Set(base.map((s) => s.shelter?.code).filter(Boolean)).size;
+    const done = base.filter((s) => ENDED.includes(displayOf(s.state))).length;
     return (
       <>
-        <ScreenHead
-          scene="plan"
-          role={<T en="Van crew" hi="वैन क्रू" />}
-          title={
-            <div className="mt-1 flex items-center gap-3">
-              <h1 className="type-title text-balance" data-testid="van-title">
-                <T
-                  en={
-                    <>
-                      Van {data.van.van}, <span className="tabular-nums">{base.length}</span>{" "}
-                      {base.length === 1 ? "stop" : "stops"}
-                    </>
-                  }
-                  hi={
-                    <>
-                      वैन {data.van.van}, <span className="tabular-nums">{base.length}</span> स्टॉप
-                    </>
-                  }
-                />
-              </h1>
-              <DataTag tag={data.van.tag} align="end" source="Stops in tonight's approved plan" />
-            </div>
-          }
-          aside={
-            <>
+        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <p className="type-label text-text-3">
+              <T en="Van crew" hi="वैन क्रू" />
+            </p>
+            <h1 className="type-title mt-1 text-balance" data-testid="van-title">
+              <T
+                en={`Van ${data.van.van}, ${base.length} ${base.length === 1 ? "stop" : "stops"}`}
+                hi={`वैन ${data.van.van}, ${base.length} स्टॉप`}
+              />
+              <DataTag tag={data.van.tag} source="Stops in tonight's approved plan" />
+            </h1>
+          </div>
+          <div className="flex min-w-0 flex-col gap-2 sm:items-end">
+            <div className="flex items-center gap-3">
               <div className="flex gap-1" aria-hidden="true">
                 {base.map((s) => (
                   <span
@@ -334,38 +196,224 @@ function Crew() {
                   />
                 ))}
               </div>
-              {/* The compact line may wrap here instead of being cut short. */}
-              <div className="max-w-[440px] text-right [&_.truncate]:whitespace-normal">
-                <ColdCheckLine check={data.coldCheck} compact />
-              </div>
-            </>
-          }
-        />
-        <div className="lg:hidden">
-          <ColdCheckLine check={data.coldCheck} />
-        </div>
-        {!dock && oops}
+              <span className="type-caption text-text-2">
+                <T en={`${done} of ${base.length} done`} hi={`${base.length} में से ${done} पूरे`} />
+              </span>
+            </div>
+            <div className="max-w-[440px] [&_.truncate]:whitespace-normal sm:text-right">
+              <ColdCheckLine check={data.coldCheck} compact />
+            </div>
+          </div>
+        </header>
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <ol className="flex min-w-0 flex-col gap-3">
-            {base.map((s) => (
-              <StopCard
-                key={stopLabel(s)}
-                stop={s}
-                revisit={data.stops.find((r) => r.revisit && r.stop === s.stop)}
+          <section
+            className={`${PANEL} flex flex-col overflow-hidden lg:col-start-1`}
+            data-testid="crew-now"
+            aria-label="Now"
+          >
+            {accepting ? (
+              <>
+                <NowHead
+                  label={<T en="New run" hi="नया रन" />}
+                  title={<T en="Accept tonight's run" hi="आज रात का रन स्वीकार करें" />}
+                  status={
+                    accepting.awaitDeadline && (
+                      <Countdown
+                        deadline={accepting.awaitDeadline}
+                        label={{ en: "Backup crew in", hi: "बैकअप क्रू को" }}
+                      />
+                    )
+                  }
+                />
+                <div className="flex flex-col gap-4 p-4">
+                  <dl className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-tile border border-line bg-surface-sunken">
+                    {(
+                      [
+                        [{ en: "Stops", hi: "स्टॉप" }, base.length],
+                        [{ en: "People", hi: "लोग" }, total],
+                        [{ en: "Shelters", hi: "आश्रय" }, shelters],
+                      ] as const
+                    ).map(([k, v]) => (
+                      <div key={k.en} className="flex flex-col-reverse gap-0.5 px-4 py-3">
+                        <dt className="type-caption text-text-2">
+                          <W w={k} />
+                        </dt>
+                        <dd className="type-title tabular-nums">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="type-body-sm text-text-2">
+                    <T
+                      en="Accept to get the exact spots and the Hindi briefing. If nobody accepts in 2 minutes, the run goes to the backup crew."
+                      hi="सही जगहें और हिंदी ब्रीफ़िंग पाने के लिए स्वीकार करें। 2 मिनट में कोई स्वीकार न करे तो रन बैकअप क्रू को जाता है।"
+                    />
+                  </p>
+                </div>
+                <div className={DOCK} data-testid="crew-sheet">
+                  <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3 lg:max-w-none">
+                    {oops}
+                    <BigPrimary
+                      hi="रन स्वीकार करें"
+                      en="Accept run"
+                      disabled={busy}
+                      wait={pending === "accepted"}
+                      onClick={() => void decide(accepting.awaitKey!, "accepted")}
+                    />
+                  </div>
+                </div>
+              </>
+            ) : atStop ? (
+              <AtStop
+                stop={atStop}
+                of={base.length}
+                dock={
+                  atStop.awaitKey && (
+                    <div className={DOCK} data-testid="crew-sheet">
+                      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3 lg:max-w-none">
+                        {oops}
+                        <CrewDecisions
+                          pending={
+                            pending === "picked_up" ||
+                            pending === "refused" ||
+                            pending === "medical"
+                              ? pending
+                              : null
+                          }
+                          pickedUp={{
+                            disabled: busy,
+                            onClick: () => void decide(atStop.awaitKey!, "picked_up"),
+                          }}
+                          refused={{ disabled: busy, onClick: () => setReasonsFor(atStop) }}
+                          doctor={{
+                            disabled: busy,
+                            onClick: () => {
+                              setMedical("saving");
+                              void decide(atStop.awaitKey!, "medical").then((ok) =>
+                                setMedical((m) => (m ? (ok ? "logged" : "failed") : m)),
+                              );
+                            },
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )
+                }
               />
-            ))}
-          </ol>
-          {/* No transform or filter on this column, so the dock can pin to the
-              bottom of a phone screen. */}
-          <div className="flex min-w-0 flex-col gap-4 max-lg:order-first lg:sticky lg:top-20">
-            {dock}
+            ) : atShelter ? (
+              <>
+                <NowHead
+                  label={
+                    <T
+                      en={`Stop ${atShelter.stop}, picked up`}
+                      hi={`स्टॉप ${atShelter.stop}, गाड़ी में`}
+                    />
+                  }
+                  title={
+                    <T
+                      en={`Take ${people(atShelter.people).en} to ${atShelter.shelter?.name ?? "the shelter"}`}
+                      hi={`${people(atShelter.people).hi} को ${atShelter.shelter?.name ?? "आश्रय"} ले जाएँ`}
+                    />
+                  }
+                  status={
+                    atShelter.awaitDeadline && (
+                      <Countdown
+                        deadline={atShelter.awaitDeadline}
+                        label={{ en: "Reroutes in", hi: "आगे भेजने में" }}
+                      />
+                    )
+                  }
+                />
+                <div className="flex flex-col gap-4 p-4">
+                  <ul className={`${WELL} divide-y divide-line`}>
+                    <li className="type-body-sm flex items-center gap-3 px-3 py-2.5">
+                      <Icon name="shelter" size={16} className="shrink-0 text-text-2" />
+                      <span className="min-w-0 flex-1">
+                        {atShelter.shelter?.name}
+                        {atShelter.shelter?.zone && (
+                          <span className="text-text-2">, {atShelter.shelter.zone}</span>
+                        )}
+                      </span>
+                      {atShelter.shelter && (
+                        <span className="shrink-0 font-mono text-text-2">
+                          {atShelter.shelter.driveMinutes} <T en="min" hi="मिनट" />
+                          <DataTag tag="ESTIMATE" source="Drive time by car from Amazon Location" />
+                        </span>
+                      )}
+                    </li>
+                    <li className="type-body-sm flex items-center gap-3 px-3 py-2.5">
+                      <Icon name="people" size={16} className="shrink-0 text-text-2" />
+                      <span>
+                        <W w={people(atShelter.people)} />
+                        <DataTag tag={atShelter.tag} source="Counted by the crew at the stop" />
+                      </span>
+                    </li>
+                  </ul>
+                  <p className="type-body-sm text-text-2">
+                    <T
+                      en="Picked up is not sheltered yet. Tap Dropped at shelter once they are inside. That takes one of the shelter's free beds."
+                      hi="गाड़ी में बैठना अभी आश्रय नहीं है। अंदर पहुँचते ही आश्रय पहुँचाया दबाएँ। इससे आश्रय का एक खाली बिस्तर लगता है।"
+                    />
+                  </p>
+                </div>
+                {atShelter.awaitKey && (
+                  <div className={DOCK} data-testid="crew-sheet">
+                    <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3 lg:max-w-none">
+                      {oops}
+                      <DropDecisions
+                        pending={
+                          pending === "bed_given" || pending === "not_arrived" ? pending : null
+                        }
+                        dropped={{
+                          disabled: busy,
+                          onClick: () =>
+                            void decide(atShelter.awaitKey!, "bed_given").then(
+                              (ok) =>
+                                ok &&
+                                setToast({
+                                  msg: {
+                                    en: "Dropped at the shelter. Counted as sheltered.",
+                                    hi: "आश्रय पहुँचाया। आश्रय में गिना गया।",
+                                  },
+                                  state: "sheltered",
+                                }),
+                            ),
+                        }}
+                        full={{
+                          disabled: busy,
+                          onClick: () => void decide(atShelter.awaitKey!, "not_arrived"),
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : done === base.length ? (
+              <Finished stops={base} />
+            ) : (
+              <>
+                <NowHead
+                  label={<T en="Run accepted" hi="रन स्वीकार" />}
+                  title={<T en="Getting your next stop" hi="अगला स्टॉप आ रहा है" />}
+                />
+                <p className="type-body-sm flex items-center gap-2.5 p-4 text-text-2">
+                  <Spinner />
+                  <T
+                    en="The next step shows here in a few seconds."
+                    hi="अगला कदम कुछ सेकंड में यहाँ दिखेगा।"
+                  />
+                </p>
+                {oops}
+              </>
+            )}
+          </section>
+
+          {/* The briefing sits beside the Now card on a desk, under it on a phone. */}
+          <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1">
             {data.briefing ? (
               <BriefingCard briefing={data.briefing} />
             ) : data.van.awaitKind === "accept" ? (
-              <section className={`${PANEL} flex items-center gap-4 p-4`}>
-                <div className="h-[63px] w-[112px] shrink-0 overflow-hidden rounded-tile bg-brand-tint shadow-[0_0_0_1px_var(--line)]">
-                  <Scene id="briefing" />
-                </div>
+              <section className={`${PANEL} flex items-start gap-3 p-4`}>
+                <Icon name="info" size={16} className="mt-[3px] shrink-0 text-text-2" />
                 <p className="type-body-sm text-text-2">
                   <T
                     en="The Hindi briefing for this run appears here after you accept it."
@@ -390,17 +438,20 @@ function Crew() {
               </section>
             )}
           </div>
+
+          <RouteList stops={base} all={stops} />
         </div>
       </>
     );
   })();
 
-  const room = !sheet ? "pb-6" : tall ? "pb-20 max-lg:pb-[260px]" : "pb-20 max-lg:pb-40";
   return (
     <>
       {demo && <DemoBanner />}
       <TopBar night={data?.night} role={<T fixed en="Crew" hi="क्रू" />} />
-      <main className={`${SHELL} flex min-h-[calc(100dvh-56px)] flex-col gap-6 pt-6 ${room}`}>
+      <main
+        className={`${SHELL} flex min-h-[calc(100dvh-56px)] flex-col gap-6 pt-6 ${docked ? "pb-6 max-lg:pb-[300px]" : "pb-6"}`}
+      >
         {body}
       </main>
       <StaleNote show={Boolean(error && data)} />
@@ -430,167 +481,243 @@ function Crew() {
         message={toast ? <W w={toast.msg} /> : null}
         state={toast?.state ?? "waiting"}
         onDone={clearToast}
-        className={!sheet ? "" : tall ? "max-lg:bottom-[248px]" : "max-lg:bottom-[148px]"}
+        className={docked ? "max-lg:bottom-[300px]" : ""}
       />
     </>
   );
 }
 
-function StopCard({ stop, revisit }: { stop: Stop; revisit?: Stop }) {
+// The head of the Now card: what this step is, and one status at the right.
+function NowHead({
+  label,
+  title,
+  status,
+}: {
+  label: ReactNode;
+  title: ReactNode;
+  status?: ReactNode;
+}) {
+  return (
+    <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line p-4">
+      <div className="min-w-0">
+        <p className="type-label text-text-3">{label}</p>
+        <h2 className="type-heading mt-1 text-balance">{title}</h2>
+      </div>
+      {status && <span className="shrink-0 rounded-full bg-waiting-tint px-3 py-1">{status}</span>}
+    </header>
+  );
+}
+
+// At a stop: the landmark note, the exact spot on a map and the photo.
+function AtStop({ stop, of, dock }: { stop: Stop; of: number; dock: ReactNode }) {
   const { data: pin, error } = useSWR<{ pins: Pin[] }>(
     `/stops/${stop.van}/${stop.stop}/pin`,
     getAuthed,
     { refreshInterval: 0 },
   );
-  const phone = usePhone();
-  const d = displayOf(stop.state);
-  const here = stop.awaitKind === "atstop";
-  const ended = ENDED.includes(d);
-  const shell = here
-    ? "rounded-panel bg-surface shadow-[var(--highlight),0_0_0_1px_var(--brand),var(--sh-md)]"
-    : ended
-      ? "rounded-panel bg-panel shadow-[0_0_0_1px_var(--line)]"
-      : PANEL;
+  const first = pin?.pins[0];
   return (
-    <li
-      className={`${shell} overflow-hidden transition-shadow duration-[240ms] ease-basera`}
-      data-testid="crew-stop"
-      data-stop={stopLabel(stop)}
-      data-state={d}
-    >
-      <div className="flex items-start gap-4 p-4 max-sm:gap-3">
-        <span
-          aria-hidden="true"
-          className={`type-heading grid size-10 shrink-0 place-items-center rounded-tile tabular-nums shadow-[var(--highlight),0_0_0_1px_var(--line)] ${
-            here ? "bg-brand text-on-brand" : "bg-brand-tint text-brand"
-          }`}
-        >
-          {stop.stop}
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <div className="flex items-center gap-2">
-              <h2 className="type-heading">
-                <T en="Stop" hi="स्टॉप" /> <span className="tabular-nums">{stop.stop}</span>
-              </h2>
-              {here && (
-                <span className="type-caption rounded-full bg-brand-tint px-2 py-0.5 text-brand">
-                  <T en="You are here" hi="आप यहाँ हैं" />
-                </span>
-              )}
-            </div>
-            <StateLabel state={d} />
-          </div>
-          {error ? (
-            <p className="type-body-sm flex items-start gap-2 text-text-2" role="alert">
-              <Icon name="info" size={16} className="mt-[3px]" />
-              <span>
-                <T
-                  en={`The exact pin did not load. The rounded spot is ${stop.lat.toFixed(2)}, ${stop.lng.toFixed(2)}.`}
-                  hi={`सही पिन लोड नहीं हुआ। गोल की हुई जगह ${stop.lat.toFixed(2)}, ${stop.lng.toFixed(2)} है।`}
-                />
-              </span>
-            </p>
-          ) : !pin ? (
-            <Skeleton className="h-8 w-56 max-w-full" />
+    <>
+      <NowHead
+        label={
+          stop.revisit ? (
+            <T en={`Revisit, stop ${stop.stop}`} hi={`दोबारा, स्टॉप ${stop.stop}`} />
           ) : (
-            pin.pins.map((p) => (
-              <div key={p.id} className="flex flex-col gap-1">
-                <p className="type-body-sm flex flex-wrap items-center gap-2">
-                  <a
-                    href={`geo:${p.lat},${p.lng}`}
-                    className="type-mono inline-flex h-8 items-center gap-1.5 rounded-control bg-surface-sunken px-2.5 text-brand shadow-[0_0_0_1px_var(--line)] hover:text-brand-hover"
-                  >
-                    <Icon name="pin" size={16} />
-                    {p.lat.toFixed(5)}, {p.lng.toFixed(5)}
-                  </a>
-                  <span className="text-text-2">
-                    <span className="tabular-nums">{p.people}</span>{" "}
-                    <T
-                      en={p.people === 1 ? "person" : "people"}
-                      hi={p.people === 1 ? "व्यक्ति" : "लोग"}
-                    />
-                  </span>
-                  <DataTag
-                    tag={p.tag}
-                    align="end"
-                    source="Reported on the public page tonight. Only your crew sees this pin."
-                  />
-                </p>
-                {p.note && (
-                  <p className="type-body-sm text-text" data-testid="landmark-note">
-                    {p.note}
-                  </p>
-                )}
-                <SpotLook pin={p} />
-              </div>
-            ))
-          )}
-          <p className="type-body-sm flex items-center gap-1.5 text-text-2">
-            <Icon name="shelter" size={16} />
-            <span className="min-w-0">
-              {stop.shelter ? (
-                <>
-                  <T en="To" hi="आश्रय:" /> {stop.shelter.name}{" "}
-                  <span className="tabular-nums">{stop.shelter.driveMinutes}</span>{" "}
-                  <T en="min" hi="मिनट" />
-                </>
-              ) : (
-                <T en="No shelter with beds" hi="बिस्तर वाला कोई आश्रय नहीं" />
-              )}
-            </span>
+            <T en={`Stop ${stop.stop} of ${of}`} hi={`${of} में से स्टॉप ${stop.stop}`} />
+          )
+        }
+        title={
+          <>
+            <W w={people(stop.people)} />
+            <DataTag tag={stop.tag} source="Counted from tonight's reports" />
+          </>
+        }
+        status={
+          stop.awaitDeadline && (
+            <Countdown
+              deadline={stop.awaitDeadline}
+              label={{ en: "Escalates in", hi: "ऊपर भेजने में" }}
+            />
+          )
+        }
+      />
+      <div className="flex flex-col gap-4 p-4">
+        {error ? (
+          <p className="type-body-sm flex items-start gap-2 text-text-2" role="alert">
+            <Icon name="info" size={16} className="mt-[3px] shrink-0" />
+            <T
+              en={`The exact pin did not load. The rounded spot is ${stop.lat.toFixed(2)}, ${stop.lng.toFixed(2)}.`}
+              hi={`सही पिन लोड नहीं हुआ। गोल की हुई जगह ${stop.lat.toFixed(2)}, ${stop.lng.toFixed(2)} है।`}
+            />
           </p>
-        </div>
+        ) : !pin ? (
+          <>
+            <Skeleton className="h-6 w-3/4" />
+            <Skeleton className="aspect-[16/10] w-full rounded-tile" />
+          </>
+        ) : (
+          <>
+            <ul className="flex flex-col gap-3">
+              {pin.pins.map((p) => (
+                <li key={p.id} className="flex flex-col gap-1.5">
+                  {p.note && (
+                    <p
+                      className="text-[19px] leading-[27px] font-[500]"
+                      data-testid="landmark-note"
+                    >
+                      {p.note}
+                    </p>
+                  )}
+                  <p className="type-body-sm flex flex-wrap items-center gap-2 text-text-2">
+                    <a
+                      href={`geo:${p.lat},${p.lng}`}
+                      className="type-mono inline-flex h-9 items-center gap-1.5 rounded-control bg-surface-sunken px-2.5 text-brand shadow-[0_0_0_1px_var(--line)] hover:text-brand-hover"
+                    >
+                      <Icon name="pin" size={16} />
+                      {p.lat.toFixed(5)}, {p.lng.toFixed(5)}
+                    </a>
+                    <W w={people(p.people)} />
+                    <DataTag
+                      tag={p.tag}
+                      source="Reported on the public page tonight. Only your crew sees this pin."
+                    />
+                  </p>
+                </li>
+              ))}
+            </ul>
+            {first && (
+              <div
+                className={`grid gap-3 ${pin.pins.some((p) => p.photoUrl) ? "sm:grid-cols-2" : ""}`}
+              >
+                <figure>
+                  <SpotMap lat={first.lat} lng={first.lng} />
+                  <figcaption className="type-caption mt-1 text-text-2">
+                    <T
+                      en="The exact pin. Only your crew sees it."
+                      hi="सटीक पिन। इसे सिर्फ़ आपकी क्रू देखती है।"
+                    />
+                  </figcaption>
+                </figure>
+                {pin.pins
+                  .filter((p) => p.photoUrl)
+                  .map((p) => (
+                    <SpotPhoto key={p.id} url={p.photoUrl!} />
+                  ))}
+              </div>
+            )}
+          </>
+        )}
+        {stop.shelter && (
+          <p className="type-body-sm flex items-center gap-2 text-text-2">
+            <Icon name="shelter" size={16} className="shrink-0" />
+            <T
+              en={`Then to ${stop.shelter.name}, ${stop.shelter.driveMinutes} min`}
+              hi={`फिर ${stop.shelter.name}, ${stop.shelter.driveMinutes} मिनट`}
+            />
+          </p>
+        )}
       </div>
-      <div
-        className={`border-t border-line px-4 py-3 ${ended ? "bg-surface-sunken/50" : "bg-panel"}`}
-      >
-        <StepTrail stop={stop} revisit={revisit} vertical={phone} />
-      </div>
-    </li>
+      {dock}
+    </>
   );
 }
 
-// What the crew needs to find the place: the exact pin on a map, beside the
-// reporter's photo when there is one. The map opens on a tap, so a run with
-// many stops does not load many maps at once.
-function SpotLook({ pin }: { pin: Pin }) {
-  const [open, setOpen] = useState(false);
+// Every stop done: what happened at each one.
+function Finished({ stops }: { stops: Stop[] }) {
+  const n = (d: Display) =>
+    stops.filter((s) => displayOf(s.state) === d).reduce((sum, s) => sum + s.people, 0);
   return (
-    <div className="mt-1.5 flex flex-col gap-2">
-      <div>
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-          className="type-label inline-flex h-9 items-center gap-1.5 rounded-control bg-surface px-3 text-text shadow-[var(--highlight),0_0_0_1px_var(--line-strong),var(--sh-xs)] transition-transform duration-150 active:scale-[0.97]"
-        >
-          <Icon name="map" size={16} />
-          {open ? (
-            <T en="Hide the map" hi="नक्शा छिपाएँ" />
-          ) : (
-            <T en="Show the exact spot on a map" hi="सटीक जगह नक्शे पर दिखाएँ" />
-          )}
-        </button>
-      </div>
-      {(open || pin.photoUrl) && (
-        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-          {pin.photoUrl && <SpotPhoto url={pin.photoUrl} />}
-          {open && (
-            <figure>
-              <SpotMap lat={pin.lat} lng={pin.lng} />
-              <figcaption className="type-caption mt-1 flex items-center gap-1.5 text-text-2">
-                <Icon name="pin" size={16} />
-                <T
-                  en="The exact pin. Only your crew sees it."
-                  hi="सटीक पिन। इसे सिर्फ़ आपकी क्रू देखती है।"
-                />
-              </figcaption>
-            </figure>
-          )}
-        </div>
-      )}
-    </div>
+    <>
+      <NowHead
+        label={<T en="Run finished" hi="रन पूरा हुआ" />}
+        title={<T en="Every stop is done. Thank you." hi="हर स्टॉप पूरा हुआ। धन्यवाद।" />}
+      />
+      <dl className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
+        {(
+          [
+            ["sheltered", { en: "Sheltered", hi: "आश्रय में" }],
+            ["refused", { en: "Refused", hi: "मना किया" }],
+            ["medical", { en: "Medical", hi: "मेडिकल" }],
+            ["escalated", { en: "Escalated", hi: "ऊपर भेजे" }],
+          ] as const
+        ).map(([d, w]) => (
+          <div key={d} className="flex flex-col-reverse gap-0.5 bg-surface px-4 py-3">
+            <dt className="type-caption text-text-2">
+              <W w={w} />
+            </dt>
+            <dd className="type-title tabular-nums">{n(d)}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
+}
+
+// Tonight's stops in driving order, each with where it goes and its state.
+function RouteList({ stops, all }: { stops: Stop[]; all: Stop[] }) {
+  return (
+    <section className={`${PANEL} overflow-hidden lg:col-start-1`} aria-labelledby="route-head">
+      <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <h2 id="route-head" className="type-heading">
+          <T en="Tonight's route" hi="आज रात का रास्ता" />
+        </h2>
+      </header>
+      <ol className="divide-y divide-line">
+        {stops.map((s) => {
+          const d = displayOf(s.state);
+          const now = s.awaitKind === "atstop" || s.awaitKind === "confirm";
+          const revisit = all.find((r) => r.revisit && r.stop === s.stop);
+          return (
+            <li
+              key={stopLabel(s)}
+              className={`flex items-center gap-3 px-4 py-3 ${now ? "bg-brand-tint/50" : ""}`}
+              data-testid="crew-stop"
+              data-stop={stopLabel(s)}
+              data-state={d}
+            >
+              <span
+                aria-hidden="true"
+                className={`type-label grid size-8 shrink-0 place-items-center rounded-tile tabular-nums shadow-[0_0_0_1px_var(--line)] ${
+                  now
+                    ? "bg-brand text-on-brand"
+                    : ENDED.includes(d)
+                      ? "bg-surface-sunken text-text-2"
+                      : "bg-surface text-text"
+                }`}
+              >
+                {s.stop}
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="type-body-sm font-[500]">
+                  <T en={`Stop ${s.stop}`} hi={`स्टॉप ${s.stop}`} />
+                  <span className="font-[400] text-text-2">
+                    {", "}
+                    <W w={people(s.people)} />
+                  </span>
+                  <DataTag tag={s.tag} source="Counted from tonight's reports" />
+                </span>
+                <span className="type-caption truncate text-text-2">
+                  {s.shelter ? (
+                    <T en={`To ${s.shelter.name}`} hi={`आश्रय: ${s.shelter.name}`} />
+                  ) : (
+                    <T en="No shelter with beds" hi="बिस्तर वाला कोई आश्रय नहीं" />
+                  )}
+                  {revisit && (
+                    <>
+                      {", "}
+                      <T en="revisit queued" hi="दोबारा जाना तय" />
+                    </>
+                  )}
+                </span>
+              </span>
+              <span className="shrink-0">
+                <StateLabel state={d} />
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 
@@ -614,8 +741,7 @@ function SpotPhoto({ url }: { url: string }) {
           className="aspect-[16/10] w-full rounded-tile bg-surface-sunken object-cover shadow-[0_0_0_1px_var(--line)]"
         />
       </a>
-      <figcaption className="type-caption mt-1 flex items-center gap-1.5 text-text-2">
-        <Icon name="camera" size={16} />
+      <figcaption className="type-caption mt-1 text-text-2">
         <T
           en="Photo of the spot. Faces were covered before it was saved."
           hi="जगह की फ़ोटो। सेव होने से पहले चेहरे ढक दिए गए।"

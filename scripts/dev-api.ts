@@ -8,7 +8,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { CognitoJwtVerifier } from "aws-jwt-verify";
 import * as publicApi from "../functions/public/handler";
-import { GetObjectCommand, type S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, type S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import * as pinApi from "../functions/pin/handler";
 import * as photoApi from "../functions/photo/handler";
@@ -61,6 +61,12 @@ const nightDeps = {
   sign: (key: string) => audioDeps.sign(audioDeps.bucket, key),
   // The officer's link to a report photo, 15 minutes like the crew's.
   signPhoto: pinDeps.sign,
+  // Removes a report photo when the officer deletes the report.
+  deletePhoto: async (key: string) => {
+    await (audioDeps.s3 as S3Client).send(
+      new DeleteObjectCommand({ Bucket: audioDeps.bucket, Key: key }),
+    );
+  },
 };
 const blanketDeps = blanketsApi.defaultDeps(table);
 const replayDeps = { ddb: pinDeps.ddb, s3: audioDeps.s3, table, bucket: audioDeps.bucket };

@@ -30,7 +30,7 @@ import {
   BED_BEATS,
   BRIEFING_BEATS,
   BriefingMock,
-  CaretakerMock,
+  DropMock,
   PLAN_BEATS,
   PlanMock,
   REPORT_BEATS,
@@ -104,20 +104,20 @@ const MOMENTS: Moment[] = [
   {
     id: "bed",
     at: "23:40",
-    tab: { en: "Bed given", hi: "बिस्तर दिया" },
-    role: { en: "Shelter caretaker", hi: "आश्रय देखभालकर्ता" },
-    title: { en: "One tap means one bed.", hi: "एक टैप, एक बिस्तर।" },
+    tab: { en: "Dropped", hi: "पहुँचाया" },
+    role: { en: "Van crew", hi: "वैन क्रू" },
+    title: { en: "One drop takes one bed.", hi: "एक बार पहुँचाया, एक बिस्तर।" },
     body: {
-      en: "Picked up is not sheltered. Only the caretaker's tap counts, and silence never goes unnoticed.",
-      hi: "गाड़ी में बैठना आश्रय नहीं है। सिर्फ़ देखभालकर्ता का टैप गिना जाता है, और चुप्पी कभी अनदेखी नहीं होती।",
+      en: "Picked up is not sheltered. Only the drop at the shelter counts, and silence never goes unnoticed.",
+      hi: "गाड़ी में बैठना आश्रय नहीं है। सिर्फ़ आश्रय पर पहुँचाना गिना जाता है, और चुप्पी कभी अनदेखी नहीं होती।",
     },
     link: {
       href: "/about#night",
       w: { en: "What happens on a timeout", hi: "समय सीमा पर क्या होता है" },
     },
-    window: { en: "Shelter caretaker", hi: "आश्रय देखभालकर्ता" },
+    window: { en: "Van crew", hi: "वैन क्रू" },
     beats: BED_BEATS,
-    Mock: CaretakerMock,
+    Mock: DropMock,
   },
   {
     id: "tally",
@@ -149,14 +149,28 @@ const BAR = 64;
 const PHONE_BAR = 57;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
+// The screen height with the browser bars shown. A phone browser slides its
+// address bar away while the page scrolls, which changes innerHeight. This
+// number stays the same, so nothing on the page flips in the middle of a
+// scroll.
+function smallHeight() {
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;top:0;height:100svh;visibility:hidden";
+  document.body.appendChild(probe);
+  const h = probe.offsetHeight;
+  probe.remove();
+  return h;
+}
+
 // Pinning needs room for the whole panel: a wide and tall enough screen, or
 // a phone tall enough for the drawing and its text between the two bars.
 function usePinned() {
   const [on, setOn] = useState<"wide" | "phone" | null>(null);
   useEffect(() => {
     const wide = matchMedia("(min-width: 1024px) and (min-height: 600px)");
-    const phone = matchMedia("(max-width: 639px) and (min-height: 660px)");
-    const set = () => setOn(wide.matches ? "wide" : phone.matches ? "phone" : null);
+    const phone = matchMedia("(max-width: 639px)");
+    const set = () =>
+      setOn(wide.matches ? "wide" : phone.matches && smallHeight() >= 600 ? "phone" : null);
     set();
     wide.addEventListener("change", set);
     phone.addEventListener("change", set);
@@ -353,7 +367,7 @@ export function HowItWorks() {
       if (innerWidth !== width) tallest = 0;
       width = innerWidth;
       tallest = Math.max(tallest, el.offsetHeight);
-      setLift(Math.max(0, Math.round((innerHeight - PHONE_BAR - 60 - tallest) / 2)));
+      setLift(Math.max(0, Math.round((smallHeight() - PHONE_BAR - 60 - tallest) / 2)));
     };
     measure();
     const ro = new ResizeObserver(measure);

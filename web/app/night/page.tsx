@@ -193,8 +193,8 @@ const SEVERITY: Record<string, { en: string; hi: string }> = {
 
 const POINTS = [
   {
-    en: "A bed counts only after the caretaker confirms",
-    hi: "बिस्तर तभी गिना जाता है जब देखभालकर्ता पक्का करे",
+    en: "Sheltered only once the crew drops them at the shelter",
+    hi: "आश्रय में तभी जब क्रू उन्हें आश्रय पहुँचा दे",
   },
   {
     en: "A medical handoff is never counted as sheltered",
@@ -454,33 +454,32 @@ function ReplayView({ replay, runs }: { replay: Replay; runs: SavedReplay[] }) {
               stops={stops}
               selected={selected}
               onSelect={select}
+              overlay={
+                // What the night has come to at this step.
+                <div aria-live="off" className={`${ISLAND} px-3.5 py-2.5`}>
+                  <p className="flex items-baseline gap-2">
+                    <span className="num-lg">{inside}</span>
+                    <span className="type-body-sm text-text-2">
+                      <T en="people inside so far" hi="लोग अब तक अंदर" />
+                    </span>
+                    <DataTag
+                      tag={replay.tag}
+                      source={
+                        replay.demo
+                          ? "A saved night replayed from its events. People and reports are simulated."
+                          : undefined
+                      }
+                    />
+                  </p>
+                  <p className="type-caption text-text-2">
+                    <T
+                      en={`Medical handoff ${medical}, not counted as sheltered`}
+                      hi={`मेडिकल मदद ${medical}, आश्रय में नहीं गिने गए`}
+                    />
+                  </p>
+                </div>
+              }
             />
-            {/* What the night has come to at this step. */}
-            <div
-              aria-live="off"
-              className={`${ISLAND} absolute top-3 left-3 z-10 max-w-[calc(100%-64px)] px-3.5 py-2.5`}
-            >
-              <p className="flex items-baseline gap-2">
-                <span className="num-lg">{inside}</span>
-                <span className="type-body-sm text-text-2">
-                  <T en="people inside so far" hi="लोग अब तक अंदर" />
-                </span>
-                <DataTag
-                  tag={replay.tag}
-                  source={
-                    replay.demo
-                      ? "A saved night replayed from its events. People and reports are simulated."
-                      : undefined
-                  }
-                />
-              </p>
-              <p className="type-caption text-text-2">
-                <T
-                  en={`Medical handoff ${medical}, not counted as sheltered`}
-                  hi={`मेडिकल मदद ${medical}, आश्रय में नहीं गिने गए`}
-                />
-              </p>
-            </div>
           </section>
 
           <aside

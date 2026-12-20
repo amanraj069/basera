@@ -1,8 +1,8 @@
 # Basera
 
-Basera gets a person sleeping outside in Delhi into a free night shelter bed, and counts that person as sheltered only when the shelter's caretaker confirms it.
+Basera gets a person sleeping outside in Delhi into a free night shelter bed, and counts that person as sheltered only when their crew drops them at the shelter, which takes one of the free beds the shelter set tonight.
 
-Delhi's rescue vans go out every winter night from 22:00 to 04:00. A pickup is not a bed. A van can drive someone to a shelter that is full, a person can refuse, or someone can need a doctor and not a bed. Basera follows each person from the first report to the caretaker's tap, and it never lets a stop go quiet.
+Delhi's rescue vans go out every winter night from 22:00 to 04:00. A pickup is not a bed. A van can drive someone to a shelter that is full, a person can refuse, or someone can need a doctor and not a bed. Basera follows each person from the first report to the drop at the shelter, and it never lets a stop go quiet.
 
 Basera is independent. It has no tie up with DUSIB or with any government body. It reads public pages only.
 
@@ -14,11 +14,11 @@ Live site: https://basera.aman-raj.me. The first visit after a quiet spell can t
 
 **The night.** Anyone can report a person sleeping outside with a pin, a short landmark note and a count. Basera picks the nearest shelter with free beds by drive time and groups the stops into vans. The night officer approves the plan. A crew accepts its van, or the van is offered to a backup crew. At each stop the crew taps one of three outcomes.
 
-| Crew taps              | What happens next                                                                                                                                        |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Picked up              | The caretaker confirms "Bed given" or "Not arrived". No answer in time sends the stop to the next shelter, and after two tries it is escalated by email. |
-| Refused, blanket given | The crew records a reason. On a severe night the workflow queues a revisit at 02:00.                                                                     |
-| Needs a doctor         | The screen shows Call 112. The stop is logged as a medical handoff and leaves the shelter flow. It is never counted as sheltered.                        |
+| Crew taps              | What happens next                                                                                                                                                                 |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Picked up              | At the shelter the crew taps "Dropped at shelter" or "Shelter full". Full, or no answer in time, sends the van to the next shelter, and after two tries it is escalated by email. |
+| Refused, blanket given | The crew records a reason. On a severe night the workflow queues a revisit at 02:00.                                                                                              |
+| Needs a doctor         | The screen shows Call 112. The stop is logged as a medical handoff and leaves the shelter flow. It is never counted as sheltered.                                                 |
 
 In the morning the officer sees where people refused and why, by area and reason.
 
@@ -30,7 +30,7 @@ In the morning the officer sees where people refused and why, by area and reason
 
 These are the places where the code has to be right, and where to read it.
 
-- **A person is sheltered only on a caretaker's tap.** Every human decision is a Step Functions task token wait with its own timeout. See `infra/lib/night-definition.ts` and `functions/decide/handler.ts`.
+- **A person is sheltered only when the crew drops them at the shelter.** Every human decision is a Step Functions task token wait with its own timeout. See `infra/lib/night-definition.ts` and `functions/decide/handler.ts`.
 - **No stop goes quiet.** A van nobody accepts is reassigned and then escalated. A stop nobody answers is escalated. A shelter that does not confirm loses the stop to the next shelter.
 - **Late and repeated taps are safe.** Each wait is answered with one conditional write, so the second tap gets a clear "already answered". The tap deadline closes 2 seconds before the workflow's own timeout, so an accepted tap always reaches the workflow.
 - **One run per night.** Starting a night takes it with one conditional write before the execution starts. Two officers tapping at once start one run.
