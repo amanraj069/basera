@@ -1,5 +1,9 @@
 {
   "name": "basera",
+  "description": "Gets people sleeping outside in Delhi into a free night shelter bed, on AWS Step Functions and DynamoDB",
+  "license": "MIT",
+  "repository": "github:amanraj069/basera",
+  "homepage": "https://basera.aman-raj.me",
   "private": true,
   "packageManager": "pnpm@9.15.0",
   "engines": {
