@@ -226,7 +226,10 @@ export function Hero() {
               />
             </p>
           </Rise>
-          <Rise i={1} className="mt-[clamp(20px,3.6svh,36px)] flex flex-wrap justify-center gap-3 max-sm:mt-8">
+          <Rise
+            i={1}
+            className="mt-[clamp(20px,3.6svh,36px)] flex flex-wrap justify-center gap-3 max-sm:mt-8"
+          >
             <Link
               href="/report"
               className={`${buttonClass("frame-primary", "lg")} max-sm:h-11 max-sm:px-5 hover:shadow-[0_0_0_4px_rgba(191,224,245,0.16),0_10px_30px_-8px_rgba(140,192,224,0.5)]`}
