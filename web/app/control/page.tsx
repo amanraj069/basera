@@ -33,6 +33,7 @@ import { Icon, IconTile } from "@/components/icons/Icon";
 import { T, W } from "@/components/T";
 import { Vignette } from "@/components/home/Vignettes";
 import { StopRegister } from "@/components/control/StopRegister";
+import { ReportList } from "@/components/control/ReportList";
 import { NightTally } from "@/components/control/NightTally";
 import { WatchScene } from "@/components/control/WatchScene";
 import { useLang, type Words } from "@/lib/lang";
@@ -202,9 +203,16 @@ function Control() {
             />
           </section>
           <aside className={REGISTER} aria-label="Tonight's stops">
-            {data.stops.length === 0 ? (
+            {data.stops.length === 0 && data.reports.length > 0 ? (
+              // Before the plan exists the officer reads what came in.
+              <ReportList reports={data.reports} />
+            ) : data.stops.length === 0 ? (
               <>
-                <div className="flex items-center border-b border-line px-4 py-3">{stopsHead}</div>
+                <div className="flex items-center border-b border-line px-4 py-3">
+                  <h2 className="type-heading truncate">
+                    <T en="Tonight's reports" hi="आज रात की सूचनाएँ" />
+                  </h2>
+                </div>
                 <div className="flex items-center gap-4 p-4 max-sm:flex-col max-sm:items-stretch">
                   <div
                     className={`h-[84px] w-[148px] max-sm:aspect-[16/9] max-sm:h-auto max-sm:w-full ${TILE}`}
@@ -213,12 +221,12 @@ function Control() {
                   </div>
                   <div className="flex min-w-0 flex-col gap-1">
                     <p className="type-heading">
-                      <T en="No stops yet" hi="अभी कोई स्टॉप नहीं" />
+                      <T en="No reports yet tonight" hi="आज रात अभी कोई सूचना नहीं" />
                     </p>
                     <p className="type-body-sm max-w-[34em] text-text-2">
                       <T
-                        en="Stops appear here once a night run builds its plan from tonight's reports."
-                        hi="रात का रन आज की सूचनाओं से योजना बनाते ही स्टॉप यहाँ दिखेंगे।"
+                        en="When someone shares a location on the public page, it shows here with its area and count. The night run turns the reports into stops."
+                        hi="जब कोई सार्वजनिक पेज पर जगह बताता है, तो वह अपने इलाक़े और गिनती के साथ यहाँ दिखती है। रात का रन सूचनाओं को स्टॉप में बदलता है।"
                       />
                     </p>
                   </div>

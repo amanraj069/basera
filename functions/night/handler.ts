@@ -161,7 +161,13 @@ async function officerNight(deps: Deps, night: string) {
       people: r.people,
       tag: r.tag ?? "LIVE",
       planned: Boolean(r.plannedIn),
-    }));
+      // When it came in, and whether it has a note or a photo. The note and
+      // the photo themselves go only to the assigned crew.
+      at: (r.createdAt as string | undefined) ?? null,
+      hasNote: Boolean(r.note),
+      hasPhoto: Boolean(r.photoKey),
+    }))
+    .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
   const hotspots = items
     .filter((i) => i.type === "Hotspot")
     .map((h) => pick(h, ["zone", "reason", "refusals", "people", "tag"]));

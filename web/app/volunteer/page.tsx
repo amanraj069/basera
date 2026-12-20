@@ -61,8 +61,8 @@ const HOW: Words[] = [
     hi: "निकलने से पहले संग्रह केंद्र पर गिन लें।",
   },
   {
-    en: "Drop it at the shelter shown. It never gets more than it asked for.",
-    hi: "दिखाए गए रैन बसेरे पर दें। उसे माँग से ज़्यादा कभी नहीं मिलता।",
+    en: "Drop it at the shelter shown and mark it delivered.",
+    hi: "दिखाए गए रैन बसेरे पर दें और पहुँचा हुआ दर्ज करें।",
   },
 ];
 
