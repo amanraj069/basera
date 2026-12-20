@@ -59,6 +59,8 @@ const nightDeps = {
   stateMachineArn: process.env.STATE_MACHINE_ARN!,
   // Short lived links to the crew briefing audio in the raw bucket.
   sign: (key: string) => audioDeps.sign(audioDeps.bucket, key),
+  // The officer's link to a report photo, 15 minutes like the crew's.
+  signPhoto: pinDeps.sign,
 };
 const blanketDeps = blanketsApi.defaultDeps(table);
 const replayDeps = { ddb: pinDeps.ddb, s3: audioDeps.s3, table, bucket: audioDeps.bucket };

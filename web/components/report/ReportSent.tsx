@@ -29,6 +29,7 @@ export function ReportSent({
     <section
       data-testid="report-sent"
       aria-live="polite"
+      tabIndex={-1}
       className="card grid h-full min-h-[428px] place-items-center p-6 max-sm:min-h-0 max-sm:p-4"
     >
       <div className="flex w-full max-w-[420px] flex-col items-center text-center">

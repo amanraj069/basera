@@ -395,7 +395,8 @@ export function ReportMock({ stage }: { stage: number }) {
 export const PLAN_BEATS: Beat[] = [
   { hold: 1100 },
   { hold: 900 },
-  { target: "approve", hold: 2800 },
+  // Long enough for the slower van to wait at both stops and reach the bed.
+  { target: "approve", hold: 5200 },
 ];
 
 const PLAN = [
@@ -415,36 +416,85 @@ const PLAN = [
 ];
 
 // A van's run as a line: stops along the way, the shelter at the end. Once
-// the plan is approved the van drives it.
-function Route({ stops, go, delay }: { stops: number; go: boolean; delay: number }) {
-  const ease = [0.45, 0, 0.2, 1] as const;
+// the plan is approved the van drives it, waiting at each stop while the
+// people there get in.
+const DRIVE = 2.2;
+const WAIT = 0.8;
+
+function Route({ people, go, delay }: { people: number[]; go: boolean; delay: number }) {
+  const stops = people.length;
+  const at = (f: number) => `calc(12px + (100% - 24px) * ${f})`;
+  const marks = people.map((_, i) => (i + 1) / (stops + 1));
+  const total = DRIVE + stops * WAIT;
+  // When the van reaches each stop, in seconds from the start of the drive.
+  const reach = marks.map((_, i) => ((i + 1) * DRIVE) / (stops + 1) + i * WAIT);
+  // Each stop shows twice in the keyframes, so the van holds there.
+  const times = [0, ...reach.flatMap((t) => [t / total, (t + WAIT) / total]), 1];
+  const ease = [...reach.flatMap(() => ["easeInOut", "linear"] as const), "easeInOut" as const];
+  const drive = go
+    ? { duration: total, delay, times, ease }
+    : { duration: 0.2, ease: "easeOut" as const };
   return (
     <div className="relative mt-3 h-6" aria-hidden="true">
       <span className="absolute inset-x-3 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-line" />
       <motion.span
         className="absolute inset-x-3 top-1/2 h-[2px] origin-left -translate-y-1/2 rounded-full bg-brand"
         initial={false}
-        animate={{ scaleX: go ? 1 : 0 }}
-        transition={{ duration: go ? 2.2 : 0.2, delay: go ? delay : 0, ease }}
+        animate={{ scaleX: go ? [0, ...marks.flatMap((f) => [f, f]), 1] : 0 }}
+        transition={drive}
       />
-      {Array.from({ length: stops }, (_, i) => (
-        <span
-          key={i}
-          className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-brand bg-surface"
-          style={{ left: `calc(12px + (100% - 24px) * ${(i + 1) / (stops + 1)})` }}
-        />
+      {marks.map((f, i) => (
+        <span key={i}>
+          {/* The stop fills once its people are in the van. */}
+          <span
+            className={`absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-brand transition-colors duration-200 ${
+              go ? "bg-brand" : "bg-surface"
+            }`}
+            style={{
+              left: at(f),
+              transitionDelay: go ? `${delay + (reach[i] ?? 0) + WAIT}s` : "0s",
+            }}
+          />
+          {/* How many get in, shown while the van waits. */}
+          <motion.span
+            className="type-mono absolute -top-3 -translate-x-1/2 text-[11px] leading-none text-brand tabular-nums"
+            style={{ left: at(f) }}
+            initial={false}
+            animate={go ? { opacity: [0, 1, 1, 0], y: [4, 0, 0, -3] } : { opacity: 0, y: 4 }}
+            transition={
+              go
+                ? { duration: WAIT + 0.2, delay: delay + (reach[i] ?? 0), times: [0, 0.2, 0.8, 1] }
+                : { duration: 0.1 }
+            }
+          >
+            +{people[i]}
+          </motion.span>
+        </span>
       ))}
       <span className="absolute top-1/2 right-0 grid size-6 -translate-y-1/2 place-items-center rounded-full bg-sheltered-tint text-sheltered">
         <Icon name="bed" size={16} />
       </span>
-      <motion.span
-        className="absolute top-1/2 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-primary text-on-primary shadow-[0_2px_6px_-1px_rgba(13,19,24,0.3)]"
-        initial={false}
-        animate={{ left: go ? "calc(100% - 44px)" : "12px" }}
-        transition={{ duration: go ? 2.2 : 0.2, delay: go ? delay : 0, ease }}
-      >
-        <Icon name="van" size={16} />
-      </motion.span>
+      {/* The van rides a track the width of the line. Plain percentages and
+          pixels, so the drive animates cleanly between the stops. */}
+      <span className="absolute inset-x-3 inset-y-0">
+        <motion.span
+          className="absolute top-1/2 size-0"
+          initial={false}
+          animate={
+            go
+              ? {
+                  left: ["0%", ...marks.flatMap((f) => [`${f * 100}%`, `${f * 100}%`]), "100%"],
+                  x: [0, ...marks.flatMap(() => [0, 0]), -32],
+                }
+              : { left: "0%", x: 0 }
+          }
+          transition={drive}
+        >
+          <span className="absolute grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-primary text-on-primary shadow-[0_2px_6px_-1px_rgba(13,19,24,0.3)]">
+            <Icon name="van" size={16} />
+          </span>
+        </motion.span>
+      </span>
     </div>
   );
 }
@@ -521,7 +571,7 @@ export function PlanMock({ stage }: { stage: number }) {
               </li>
             ))}
           </ol>
-          <Route stops={v.stops.length} go={approved} delay={(v.van - 1) * 0.25} />
+          <Route people={v.stops.map((st) => st.n)} go={approved} delay={(v.van - 1) * 0.25} />
         </div>
       ))}
       <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-3">

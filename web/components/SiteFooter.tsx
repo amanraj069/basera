@@ -136,7 +136,8 @@ export function SiteFooter() {
           {FLAKES.map((f, i) => (
             <span
               key={i}
-              className="flake-turn footer-flake absolute max-sm:scale-50"
+              // Phones keep every other crystal, drawn much smaller.
+              className={`flake-turn footer-flake absolute max-sm:scale-[0.36] ${i % 2 ? "max-sm:hidden" : ""}`}
               style={{
                 left: f.x,
                 top: f.y,
