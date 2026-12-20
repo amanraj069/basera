@@ -44,8 +44,33 @@ describe("pin API", () => {
         note: "under the flyover pillar near gate 2",
         people: 2,
         tag: "LIVE",
+        photoUrl: null,
       },
     ]);
+  });
+
+  it("gives the assigned crew a link to the photo, and nobody else", async () => {
+    const deps = setup();
+    const table = deps.ddb as unknown as FakeTable;
+    table.put({
+      ...keys.report(NIGHT, "r1"),
+      type: "Report",
+      id: "r1",
+      exactLat: 28.661234,
+      exactLng: 77.229876,
+      people: 2,
+      photoKey: "photos/2026-12-17/r1.jpg",
+    });
+    deps.sign = async (key) => `https://signed.example/${key}`;
+    const mine = await route(deps, asUser("crew1", "[crew]"));
+    expect(JSON.parse(mine.body).pins[0].photoUrl).toBe(
+      "https://signed.example/photos/2026-12-17/r1.jpg",
+    );
+    for (const other of [asUser("crew2", "[crew]"), asUser("officer1", "[officer]")]) {
+      const res = await route(deps, other);
+      expect(res.statusCode).toBe(403);
+      expect(res.body).not.toContain("photos/");
+    }
   });
 
   it("keeps a simulated report tagged SIMULATED", async () => {

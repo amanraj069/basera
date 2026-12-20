@@ -8,7 +8,10 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { CognitoJwtVerifier } from "aws-jwt-verify";
 import * as publicApi from "../functions/public/handler";
+import { GetObjectCommand, type S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import * as pinApi from "../functions/pin/handler";
+import * as photoApi from "../functions/photo/handler";
 import * as audioApi from "../functions/audio/handler";
 import * as decideApi from "../functions/decide/handler";
 import * as demoApi from "../functions/demo/handler";
@@ -27,9 +30,23 @@ const allowedOrigins = (process.env.WEB_ORIGIN ?? "http://localhost:3000")
   .filter(Boolean);
 if (!table) throw new Error("Set TABLE_NAME and TEST_TABLE_NAME, see pnpm env:write");
 
-const publicDeps = publicApi.defaultDeps(table);
-const pinDeps = pinApi.defaultDeps(table);
-const audioDeps = { ...audioApi.defaultDeps(), data: publicDeps };
+const audioBase = audioApi.defaultDeps();
+// A report's photo has its faces covered here before it is saved.
+const publicDeps = {
+  ...publicApi.defaultDeps(table),
+  photos: photoApi.defaultDeps(audioBase.s3 as S3Client, audioBase.bucket),
+};
+const pinDeps = {
+  ...pinApi.defaultDeps(table),
+  // The photo link works for 15 minutes and only the assigned crew gets one.
+  sign: (key: string) =>
+    getSignedUrl(
+      audioBase.s3 as S3Client,
+      new GetObjectCommand({ Bucket: audioBase.bucket, Key: key }),
+      { expiresIn: 900 },
+    ),
+};
+const audioDeps = { ...audioBase, data: publicDeps };
 const decideDeps = {
   ddb: pinDeps.ddb,
   sfn: new SFNClient({ region: "ap-south-1" }),
@@ -59,9 +76,18 @@ function forwardedFor(req: IncomingMessage): string | undefined {
   return first || undefined;
 }
 
+// The largest body the server reads: a report with its photo.
+const MAX_BODY = 1_200_000;
+class TooLarge extends Error {}
+
 async function readBody(req: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
+  let size = 0;
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > MAX_BODY) throw new TooLarge();
+    chunks.push(chunk as Buffer);
+  }
   return Buffer.concat(chunks).toString("utf8");
 }
 
@@ -87,9 +113,15 @@ const server = createServer(async (req, res) => {
   const method = req.method ?? "GET";
   if (method === "OPTIONS") return send(res, { statusCode: 204, body: "" });
 
+  let body: string | null = null;
+  try {
+    if (method === "POST") body = await readBody(req);
+  } catch {
+    return send(res, { statusCode: 413, body: '{"error":"photo"}' });
+  }
   const event = {
     rawPath: url.pathname,
-    body: method === "POST" ? await readBody(req) : null,
+    body,
     queryStringParameters: Object.fromEntries(url.searchParams),
     requestContext: {
       // Behind a host's proxy the caller is the first forwarded address.

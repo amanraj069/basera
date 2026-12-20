@@ -269,6 +269,14 @@ const ICONS = {
   },
 
   // Privacy.
+  camera: {
+    body: (
+      <>
+        <path d="M5 7h2.5L9 5h6l1.5 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" />
+        <circle cx="12" cy="13" r="3" />
+      </>
+    ),
+  },
   "no-photo": {
     body: (
       <>

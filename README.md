@@ -36,7 +36,7 @@ These are the places where the code has to be right, and where to read it.
 - **One run per night.** Starting a night takes it with one conditional write before the execution starts. Two officers tapping at once start one run.
 - **One volunteer per bundle.** A claim is one conditional write. Stock is always the sum of bundles and never a separate counter. A drop is one transaction that moves the bundle and raises the shelter's received count only while it is below the ask. See `functions/blankets/store.ts`.
 - **Code decides every number.** Bedrock only writes the Hindi crew briefing. `functions/briefing/check.ts` compares every number in the text with the plan. A briefing with a wrong number is thrown away and a template is spoken in its place.
-- **Privacy by design.** A report keeps a pin, a note of up to 80 characters and a count, and it expires after 48 hours. Only the crew assigned to the stop sees the exact pin and the note. Every public view rounds the location to 2 decimals. No photos of people, no names and no phone numbers are stored, including caretaker contacts from the source pages.
+- **Privacy by design.** A report keeps a pin, a note of up to 80 characters, a count and an optional photo of the spot, and it expires after 48 hours. Only the crew assigned to the stop sees the exact pin, the note and the photo. Every public view rounds the location to 2 decimals. Before a photo is saved, Rekognition finds every face and code covers it, the camera data is dropped, and if the faces cannot be checked the photo is not saved at all. No names and no phone numbers are stored, including caretaker contacts from the source pages.
 
 ## What is real and what is simulated
 
@@ -63,6 +63,7 @@ There are no invented shelters. Simulated reports sit at well known public place
 | Amazon Location                       | A route matrix for drive time from each report to nearby shelters, Places for shelters with no usable coordinates, and the map tiles.                           |
 | Bedrock (Nova Micro) with a Guardrail | Writes the Hindi crew briefing from the plan's facts.                                                                                                           |
 | Polly                                 | Speaks the briefing in Hindi and the public summary in Hindi or English.                                                                                        |
+| Rekognition                           | Finds every face in a report photo so code can cover it before the photo is saved.                                                                              |
 | S3                                    | The frozen shelter board pages, climate normals, briefing audio and saved replays. The static site.                                                             |
 | CloudFront                            | Serves the site from S3 with origin access control.                                                                                                             |
 | EventBridge Scheduler                 | The 18:00 cold check, the 22:00 start and the 04:00 close, in Asia/Kolkata time.                                                                                |

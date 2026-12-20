@@ -33,6 +33,7 @@ import {
   WELL,
 } from "@/components/field/Screen";
 import { T, W } from "@/components/T";
+import { useLang } from "@/lib/lang";
 import type { Words } from "@/lib/lang";
 
 export default function CrewPage() {
@@ -46,6 +47,8 @@ interface Pin {
   note: string | null;
   people: number;
   tag: Tag;
+  // A short lived link to the photo of the spot, faces already covered.
+  photoUrl?: string | null;
 }
 
 type Pending = "accepted" | "picked_up" | "refused" | "medical";
@@ -516,6 +519,7 @@ function StopCard({ stop, revisit }: { stop: Stop; revisit?: Stop }) {
                     {p.note}
                   </p>
                 )}
+                {p.photoUrl && <SpotPhoto url={p.photoUrl} />}
               </div>
             ))
           )}
@@ -541,5 +545,36 @@ function StopCard({ stop, revisit }: { stop: Stop; revisit?: Stop }) {
         <StepTrail stop={stop} revisit={revisit} vertical={phone} />
       </div>
     </li>
+  );
+}
+
+// The reporter's photo of the spot. Faces were covered before it was saved,
+// and the link stops working after 15 minutes.
+function SpotPhoto({ url }: { url: string }) {
+  const [failed, setFailed] = useState(false);
+  const lang = useLang();
+  if (failed) return null;
+  return (
+    <figure className="mt-1.5 w-full max-w-[420px]" data-testid="spot-photo">
+      <a href={url} target="_blank" rel="noreferrer" className="block">
+        {/* A signed link from S3, so the image optimiser cannot fetch it. */}
+        <img
+          src={url}
+          alt={
+            lang === "hi" ? "सूचना देने वाले की भेजी जगह की फ़ोटो" : "The reporter's photo of the spot"
+          }
+          loading="lazy"
+          onError={() => setFailed(true)}
+          className="aspect-[16/10] w-full rounded-tile bg-surface-sunken object-cover shadow-[0_0_0_1px_var(--line)]"
+        />
+      </a>
+      <figcaption className="type-caption mt-1 flex items-center gap-1.5 text-text-2">
+        <Icon name="camera" size={16} />
+        <T
+          en="Photo of the spot. Faces were covered before it was saved."
+          hi="जगह की फ़ोटो। सेव होने से पहले चेहरे ढक दिए गए।"
+        />
+      </figcaption>
+    </figure>
   );
 }

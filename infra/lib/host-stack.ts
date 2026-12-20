@@ -53,6 +53,8 @@ export class HostStack extends Stack {
       allow(["s3:ListBucket"], [`arn:aws:s3:::${props.rawBucketName}`]),
       // Speech has no resource to name.
       allow(["polly:SynthesizeSpeech"], ["*"]),
+      // Finds faces in a report photo so they can be covered. No resource to name.
+      allow(["rekognition:DetectFaces"], ["*"]),
       allow(
         ["geo-routes:CalculateRouteMatrix"],
         [`arn:aws:geo-routes:${this.region}::provider/default`],

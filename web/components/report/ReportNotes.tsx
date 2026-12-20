@@ -9,8 +9,8 @@ const NOTES = [
   {
     t: { en: "Only the crew sees the exact spot", hi: "सटीक जगह सिर्फ़ क्रू देखती है" },
     b: {
-      en: "The pin and your note go to the one crew sent there.",
-      hi: "पिन और आपका नोट सिर्फ़ वहाँ भेजी गई क्रू को जाते हैं।",
+      en: "The pin, your note and the photo go to the one crew sent there.",
+      hi: "पिन, आपका नोट और फ़ोटो सिर्फ़ वहाँ भेजी गई क्रू को जाते हैं।",
     },
   },
   {
@@ -23,8 +23,8 @@ const NOTES = [
   {
     t: { en: "Gone in 48 hours", hi: "48 घंटे में मिट जाती है" },
     b: {
-      en: "The report deletes itself. No photos and no names are ever asked for.",
-      hi: "सूचना अपने आप मिट जाती है। कभी फ़ोटो या नाम नहीं माँगे जाते।",
+      en: "The report deletes itself. No names are asked for, and every face in a photo is covered before it is saved.",
+      hi: "सूचना अपने आप मिट जाती है। नाम नहीं माँगे जाते, और फ़ोटो का हर चेहरा सेव होने से पहले ढक दिया जाता है।",
     },
   },
 ];
