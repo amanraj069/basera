@@ -19,8 +19,12 @@ import { SFNClient } from "@aws-sdk/client-sfn";
 
 const useTest = process.argv.includes("--test");
 const table = useTest ? process.env.TEST_TABLE_NAME : process.env.TABLE_NAME;
-const port = Number(process.env.API_PORT ?? 4000);
-const allowedOrigin = process.env.WEB_ORIGIN ?? "http://localhost:3000";
+// A host sets PORT. WEB_ORIGIN may list more than one site, split by commas.
+const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4000);
+const allowedOrigins = (process.env.WEB_ORIGIN ?? "http://localhost:3000")
+  .split(",")
+  .map((o) => o.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 if (!table) throw new Error("Set TABLE_NAME and TEST_TABLE_NAME, see pnpm env:write");
 
 const publicDeps = publicApi.defaultDeps(table);
@@ -49,6 +53,12 @@ const verifier = CognitoJwtVerifier.create({
   tokenUse: "access",
 });
 
+function forwardedFor(req: IncomingMessage): string | undefined {
+  const header = req.headers["x-forwarded-for"];
+  const first = (Array.isArray(header) ? header[0] : header)?.split(",")[0]?.trim();
+  return first || undefined;
+}
+
 async function readBody(req: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(chunk as Buffer);
@@ -59,9 +69,13 @@ function send(
   res: ServerResponse,
   result: { statusCode: number; headers?: Record<string, string>; body: string },
 ) {
+  // Answer with the caller's own site when it is on the list.
+  const asked = res.req.headers.origin;
+  const origin = asked && allowedOrigins.includes(asked) ? asked : allowedOrigins[0]!;
   res.writeHead(result.statusCode, {
     ...result.headers,
-    "access-control-allow-origin": allowedOrigin,
+    "access-control-allow-origin": origin,
+    vary: "origin",
     "access-control-allow-headers": "authorization, content-type",
     "access-control-allow-methods": "GET, POST, OPTIONS",
   });
@@ -78,7 +92,8 @@ const server = createServer(async (req, res) => {
     body: method === "POST" ? await readBody(req) : null,
     queryStringParameters: Object.fromEntries(url.searchParams),
     requestContext: {
-      http: { method, sourceIp: req.socket.remoteAddress ?? "unknown" },
+      // Behind a host's proxy the caller is the first forwarded address.
+      http: { method, sourceIp: forwardedFor(req) ?? req.socket.remoteAddress ?? "unknown" },
     } as {
       http: { method: string; sourceIp: string };
       authorizer?: { jwt: { claims: Record<string, unknown> } };

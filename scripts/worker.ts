@@ -17,7 +17,13 @@ import {
 } from "@aws-sdk/client-sfn";
 import { PollyClient } from "@aws-sdk/client-polly";
 import { S3Client } from "@aws-sdk/client-s3";
-import { bedrockWriter, writeBriefing, type BriefingInput } from "../functions/briefing/handler";
+import {
+  bedrockWriter,
+  chatWriter,
+  firstToAnswer,
+  writeBriefing,
+  type BriefingInput,
+} from "../functions/briefing/handler";
 import { buildPlan, type PlanInput } from "../functions/plan/handler";
 import { saveReplay } from "../functions/replay/handler";
 import { tally, type TallyInput } from "../functions/tally/handler";
@@ -41,12 +47,16 @@ const briefingDeps = () => {
   if (!bucket) throw new Error("Set RAW_BUCKET, see pnpm env:write");
   const id = process.env.GUARDRAIL_ID;
   const version = process.env.GUARDRAIL_VERSION;
+  // Bedrock first. The second writer is only set while Bedrock is on hold.
+  const { WRITER_URL: url, WRITER_KEY: key, WRITER_MODEL: model } = process.env;
+  const writers = [bedrockWriter(id && version ? { id, version } : undefined)];
+  if (url && key && model) writers.push(chatWriter({ url, key, model }));
   return {
     ddb,
     s3: new S3Client({ region: REGION }),
     polly: new PollyClient({ region: REGION }),
     bucket,
-    write: bedrockWriter(id && version ? { id, version } : undefined),
+    write: firstToAnswer(writers),
     now,
   };
 };
@@ -158,7 +168,7 @@ async function poll(activityArn: string, name: "work" | "await") {
   }
 }
 
-if (process.argv[1]?.endsWith("worker.ts")) {
+export function startWorker() {
   const work = process.env.WORK_ACTIVITY_ARN;
   const wait = process.env.AWAIT_ACTIVITY_ARN;
   if (!work || !wait)
@@ -168,3 +178,5 @@ if (process.argv[1]?.endsWith("worker.ts")) {
   for (let i = 0; i < 2; i++) void poll(work, "work");
   for (let i = 0; i < 3; i++) void poll(wait, "await");
 }
+
+if (process.argv[1]?.endsWith("worker.ts")) startWorker();

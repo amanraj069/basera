@@ -1,6 +1,6 @@
 import { FakeTable } from "../testing/fakeTable";
 import { keys } from "../../shared/keys";
-import { writeBriefing, type Deps } from "./handler";
+import { chatWriter, firstToAnswer, writeBriefing, type Deps } from "./handler";
 
 const NIGHT = "2026-12-17";
 
@@ -106,5 +106,69 @@ describe("crew briefing", () => {
     const b = await writeBriefing(deps, input);
     expect(b.source).toBe("template");
     expect(b.problems).toContain("a severe night briefing must name the 2 AM revisit");
+  });
+
+  it("records which model wrote the briefing", async () => {
+    const { deps } = setup("mild", async () => ({ text: GOOD, model: "second-model" }));
+    const b = await writeBriefing(deps, input);
+    expect(b.source).toBe("model");
+    expect(b.model).toBe("second-model");
+    expect(b.tag).toBe("AI WRITTEN");
+  });
+
+  it("checks the second writer's numbers like any other", async () => {
+    const { deps } = setup("mild", async () => ({
+      text: GOOD.replace(/[0-9]+/, "97"),
+      model: "second-model",
+    }));
+    const b = await writeBriefing(deps, input);
+    expect(b.source).toBe("template");
+    expect(b.model).toBeUndefined();
+    expect(b.why).toBe("The written briefing had a wrong number.");
+  });
+});
+
+describe("the writers", () => {
+  const refused = async () => {
+    throw Object.assign(new Error("Operation not allowed"), { name: "ValidationException" });
+  };
+
+  it("falls to the second writer when the first does not answer", async () => {
+    const write = firstToAnswer([refused, async () => ({ text: "ok", model: "second-model" })]);
+    expect(await write("s", "u")).toEqual({ text: "ok", model: "second-model" });
+  });
+
+  it("never asks the second writer when the first answers", async () => {
+    const second = jest.fn();
+    const write = firstToAnswer([async () => "first", second]);
+    expect(await write("s", "u")).toBe("first");
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it("throws the last error when no writer answers", async () => {
+    await expect(firstToAnswer([refused, refused])("s", "u")).rejects.toThrow(
+      "Operation not allowed",
+    );
+  });
+
+  it("sends the prompts to the endpoint and reads the text back", async () => {
+    const fetcher = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: "नमस्ते" } }] }),
+    })) as unknown as typeof fetch;
+    const write = chatWriter({ url: "https://writer.test/v1", key: "k", model: "m" }, fetcher);
+    expect(await write("sys", "usr")).toEqual({ text: "नमस्ते", model: "m" });
+    const [url, init] = (fetcher as unknown as jest.Mock).mock.calls[0];
+    expect(url).toBe("https://writer.test/v1");
+    expect(JSON.parse(init.body).messages).toEqual([
+      { role: "system", content: "sys" },
+      { role: "user", content: "usr" },
+    ]);
+  });
+
+  it("treats a refusal from the endpoint as no answer", async () => {
+    const fetcher = (async () => ({ ok: false, status: 401 })) as unknown as typeof fetch;
+    const write = chatWriter({ url: "https://writer.test/v1", key: "k", model: "m" }, fetcher);
+    await expect(write("s", "u")).rejects.toThrow("writer answered 401");
   });
 });
