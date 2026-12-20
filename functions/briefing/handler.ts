@@ -10,7 +10,7 @@ import { SynthesizeSpeechCommand, type PollyClient } from "@aws-sdk/client-polly
 import { QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { ChatBedrockConverse } from "@langchain/aws";
 import { keys } from "../../shared/keys";
-import { allowedNumbers, checkBriefing } from "./check";
+import { allowedNumbers, checkBriefing, scriptProblems } from "./check";
 import { totalPeople, type BriefingFacts, type Severity } from "./facts";
 import { templateBriefing } from "./template";
 
@@ -73,7 +73,8 @@ export function prompts(f: BriefingFacts) {
     "You write a short spoken briefing in Hindi, in Devanagari, for a night shelter van crew in Delhi.",
     "Use only the facts given. Write every number as digits. Do not use number words.",
     "Do not add times, counts, temperatures or places that are not in the facts.",
-    "Write 4 to 6 short sentences, calm and plain, under 90 words. No greeting, no lists, no English.",
+    "Write 4 to 6 short sentences, calm and plain, under 90 words. No greeting and no lists.",
+    "Every word must be in Devanagari script, with no Latin letters at all. Write each shelter name by its sound in Devanagari and keep the digits in it, for example Mori Gate Terminal - 2 becomes मोरी गेट टर्मिनल - 2. Say रैन बसेरा for shelter.",
     f.severity === "severe" && f.revisits
       ? "Say that people who refuse get a blanket and the crew goes back to them at 2 बजे रात."
       : "Say that people who refuse get a blanket and their reason is recorded. Do not mention any return visit.",
@@ -145,10 +146,13 @@ export async function writeBriefing(deps: Deps, input: BriefingInput): Promise<B
     let drafted = (typeof out === "string" ? out : out.text).trim();
     if (planted) drafted = plantWrongCount(drafted, facts);
     const result = checkBriefing(drafted, facts);
-    if (result.ok) text = drafted;
+    const script = scriptProblems(drafted);
+    if (result.ok && script.length === 0) text = drafted;
     else {
-      problems = result.problems;
-      why = "The written briefing had a wrong number.";
+      problems = [...result.problems, ...script];
+      why = result.ok
+        ? "The written briefing was not fully in Hindi script."
+        : "The written briefing had a wrong number.";
     }
   } catch (err) {
     problems = [`model did not answer: ${(err as Error).name || "error"}`];

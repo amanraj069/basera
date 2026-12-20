@@ -56,7 +56,7 @@ function setup(severity: "mild" | "severe", write: Deps["write"], plant = false)
 
 const input = { table: "basera-test", night: NIGHT, runId: "run1", van: 1 };
 const GOOD =
-  "आज 2 स्टॉप हैं, कुल 3 लोग। स्टॉप 1 से Mori Gate Terminal - 2 तक 3 मिनट। जो मना करें उन्हें कंबल दें और कारण दर्ज करें। व्यक्ति तभी गिना जाएगा जब आप उन्हें शेल्टर पर छोड़ दें।";
+  "आज 2 स्टॉप हैं, कुल 3 लोग। स्टॉप 1 से मोरी गेट टर्मिनल - 2 तक 3 मिनट। जो मना करें उन्हें कंबल दें और कारण दर्ज करें। व्यक्ति तभी गिना जाएगा जब आप उन्हें शेल्टर पर छोड़ दें।";
 
 describe("crew briefing", () => {
   it("keeps a model briefing that passes the check, tagged AI WRITTEN", async () => {
@@ -66,6 +66,14 @@ describe("crew briefing", () => {
     expect(spoken).toEqual([GOOD]);
     expect(stored[0]).toMatch(/^audio\/2026-12-17\/briefing-van1-[0-9a-f]{12}\.mp3$/);
     expect(table.get(keys.van(NIGHT, 1))!.briefing).toMatchObject({ text: GOOD, source: "model" });
+  });
+
+  it("rejects a draft with a word outside Devanagari and uses the template", async () => {
+    const { deps } = setup("mild", async () => GOOD.replace("।", " shelter।"));
+    const b = await writeBriefing(deps, input);
+    expect(b.source).toBe("template");
+    expect(b.why).toBe("The written briefing was not fully in Hindi script.");
+    expect(b.problems).toEqual(["the briefing has words that are not in Devanagari"]);
   });
 
   it("rejects a planted wrong count and uses the template", async () => {
