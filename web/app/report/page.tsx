@@ -15,6 +15,8 @@ import { Skeleton } from "@/components/States";
 import { MAP_CHIP, MAP_HEIGHT, MapLoadingChip } from "@/components/report/MapChips";
 import { ReportNotes } from "@/components/report/ReportNotes";
 import { ReportSent } from "@/components/report/ReportSent";
+import { PhotoField } from "@/components/report/PhotoField";
+import type { Shrunk } from "@/lib/photo";
 import type { Centre } from "@/components/ReportMap";
 
 const ReportMap = dynamic(() => import("@/components/ReportMap").then((m) => m.ReportMap), {
@@ -47,6 +49,10 @@ const ERRORS: Record<string, Words> = {
     en: "Something in the report was not accepted. Check the count and the landmark.",
     hi: "सूचना में कुछ स्वीकार नहीं हुआ। संख्या और निशानी जाँचिए।",
   },
+  photo: {
+    en: "The photo was not accepted. Remove it or pick another, then send again.",
+    hi: "फ़ोटो स्वीकार नहीं हुई। उसे हटाइए या दूसरी चुनिए, फिर भेजिए।",
+  },
   offline: {
     en: "The report did not send. Check the connection and send it again.",
     hi: "सूचना नहीं गई। कनेक्शन जाँचिए और फिर भेजिए।",
@@ -61,6 +67,10 @@ export default function ReportPage() {
   const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "error">("loading");
   const [people, setPeople] = useState(1);
   const [note, setNote] = useState("");
+  const [photo, setPhoto] = useState<Shrunk | null>(null);
+  // What the server did with the photo: kept it, or dropped it because the
+  // faces could not be checked.
+  const [photoKept, setPhotoKept] = useState<"none" | "kept" | "dropped">("none");
   const [status, setStatus] = useState<Status>("editing");
   const [error, setError] = useState<Words | null>(null);
   const lang = useLang();
@@ -76,12 +86,14 @@ export default function ReportPage() {
     setStatus("sending");
     setError(null);
     try {
-      await postJson("/reports", {
+      const out = await postJson<{ photo?: "none" | "kept" | "dropped" }>("/reports", {
         lat: centre.lat,
         lng: centre.lng,
         people,
         note: note.trim() || undefined,
+        photo: photo?.base64,
       });
+      setPhotoKept(out.photo ?? "none");
       setStatus("sent");
     } catch (err) {
       setError(err instanceof ApiError ? (ERRORS[err.code] ?? ERRORS.invalid!) : ERRORS.offline!);
@@ -107,6 +119,8 @@ export default function ReportPage() {
     setStatus("editing");
     setPeople(1);
     setNote("");
+    setPhoto(null);
+    setPhotoKept("none");
     setError(null);
     setMapStatus("loading");
     setCentre(KASHMERE_GATE);
@@ -142,7 +156,12 @@ export default function ReportPage() {
           <div className="mt-5 grid flex-1 grid-cols-[minmax(0,1fr)_380px] items-stretch gap-5 max-lg:grid-cols-1">
             <div className="flex min-w-0 flex-col">
               {status === "sent" ? (
-                <ReportSent people={people} rounded={rounded} onAnother={another} />
+                <ReportSent
+                  people={people}
+                  rounded={rounded}
+                  photo={photoKept}
+                  onAnother={another}
+                />
               ) : (
                 <form
                   className="card flex flex-1 flex-col gap-3 p-3 max-sm:p-2.5"
@@ -351,6 +370,8 @@ export default function ReportPage() {
                       </p>
                     </div>
                   </div>
+
+                  <PhotoField photo={photo} onChange={setPhoto} disabled={sending} />
 
                   {error && (
                     <div

@@ -1,5 +1,6 @@
 // Pin API, signed in crew only.
-//   GET /stops/{van}/{stop}/pin   exact pins and landmark notes for one stop
+//   GET /stops/{van}/{stop}/pin   exact pins, landmark notes and a short lived
+//                                 link to the photo of the spot, for one stop
 // Only the crew member assigned to that stop tonight gets an answer. Anyone
 // else gets 403, including officers and other crews.
 
@@ -14,6 +15,8 @@ export interface Deps {
   ddb: Pick<DynamoDBDocumentClient, "send">;
   table: string;
   now: () => Date;
+  // Makes a short lived link to a saved photo. Without it no photo is shown.
+  sign?: (key: string) => Promise<string>;
 }
 
 // The shape API Gateway passes once the JWT authorizer has checked the token.
@@ -70,20 +73,25 @@ export async function route(deps: Deps, event: PinEvent) {
       RequestItems: {
         [deps.table]: {
           Keys: ids.map((id) => keys.report(night, id)),
-          ProjectionExpression: "id, exactLat, exactLng, note, people, tag",
+          ProjectionExpression: "id, exactLat, exactLng, note, people, tag, photoKey",
         },
       },
     }),
   );
-  const pins = (got.Responses?.[deps.table] ?? []).map((r) => ({
-    id: r.id as string,
-    lat: r.exactLat as number,
-    lng: r.exactLng as number,
-    note: (r.note as string | null) ?? null,
-    people: r.people as number,
-    // Demo reports stay SIMULATED all the way to the crew.
-    tag: (r.tag as string | undefined) ?? "LIVE",
-  }));
+  const rows = got.Responses?.[deps.table] ?? [];
+  const pins = await Promise.all(
+    rows.map(async (r) => ({
+      id: r.id as string,
+      lat: r.exactLat as number,
+      lng: r.exactLng as number,
+      note: (r.note as string | null) ?? null,
+      people: r.people as number,
+      // Demo reports stay SIMULATED all the way to the crew.
+      tag: (r.tag as string | undefined) ?? "LIVE",
+      // A photo of the spot with every face covered, if the reporter added one.
+      photoUrl: r.photoKey && deps.sign ? await deps.sign(r.photoKey as string) : null,
+    })),
+  );
   return json(200, { night, pins });
 }
 

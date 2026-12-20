@@ -366,7 +366,7 @@ export function ReportMock({ stage }: { stage: number }) {
               className="type-caption inline-flex items-center gap-1.5 text-text-2"
             >
               <Icon name="no-photo" size={16} />
-              <T en="No photos, no names" hi="न फ़ोटो, न नाम" />
+              <T en="No faces, no names" hi="न चेहरे, न नाम" />
             </motion.span>
           )}
         </AnimatePresence>

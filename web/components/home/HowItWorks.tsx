@@ -61,10 +61,10 @@ const MOMENTS: Moment[] = [
     at: "21:40",
     tab: { en: "Report", hi: "सूचना" },
     role: { en: "Passerby", hi: "राहगीर" },
-    title: { en: "Share a pin, not a photo.", hi: "पिन भेजिए, फ़ोटो नहीं।" },
+    title: { en: "Share a pin, not a person.", hi: "पिन भेजिए, पहचान नहीं।" },
     body: {
-      en: "A spot, a head count and a landmark note. No photos and no names, ever.",
-      hi: "एक जगह, लोगों की गिनती और एक पहचान नोट। कभी कोई फ़ोटो या नाम नहीं।",
+      en: "A spot, a head count and a landmark note. No names, and no faces in any photo.",
+      hi: "एक जगह, लोगों की गिनती और एक पहचान नोट। कोई नाम नहीं, और किसी फ़ोटो में कोई चेहरा नहीं।",
     },
     link: { href: "/report", w: { en: "Share a location", hi: "जगह बताइए" } },
     window: { en: "Share a location", hi: "जगह बताइए" },

@@ -83,6 +83,10 @@ const event = (method: string, path: string, body?: unknown, ip = "203.0.113.5")
   requestContext: { http: { method, sourceIp: ip } },
 });
 
+// A 1 pixel JPEG.
+const TINY_JPEG =
+  "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==";
+
 const report = {
   lat: 28.661234,
   lng: 77.229876,
@@ -181,6 +185,58 @@ describe("public API", () => {
     const body = JSON.parse((await route(deps, event("GET", "/tonight"))).body);
     expect(body.shelters).toEqual([]);
     expect(body.freeBedsNear.total).toBeNull();
+  });
+
+  it("saves a report's photo through the face check and never shows it publicly", async () => {
+    const { deps, table } = setup();
+    const seen: string[] = [];
+    deps.photos = {
+      faces: async () => [],
+      bucket: "raw",
+      s3: {
+        send: async (cmd: { input: { Key: string } }) => {
+          seen.push(cmd.input.Key);
+          return {};
+        },
+      } as unknown as NonNullable<Deps["photos"]>["s3"],
+    };
+    const res = await route(deps, event("POST", "/reports", { ...report, photo: TINY_JPEG }));
+    expect(res.statusCode).toBe(201);
+    const { id, photo } = JSON.parse(res.body);
+    expect(photo).toBe("kept");
+    expect(seen).toEqual([`photos/${NIGHT}/${id}.jpg`]);
+    const tonightBody = (await route(deps, event("GET", "/tonight"))).body;
+    expect(tonightBody).not.toContain("photo");
+    expect(JSON.stringify(table.all())).not.toContain(TINY_JPEG);
+  });
+
+  it("files the report without the photo when the faces cannot be checked", async () => {
+    const { deps, table } = setup();
+    const saved: unknown[] = [];
+    deps.photos = {
+      faces: async () => {
+        throw new Error("down");
+      },
+      bucket: "raw",
+      s3: { send: async (c: unknown) => saved.push(c) } as unknown as NonNullable<
+        Deps["photos"]
+      >["s3"],
+    };
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
+    const res = await route(deps, event("POST", "/reports", { ...report, photo: TINY_JPEG }));
+    quiet.mockRestore();
+    expect(res.statusCode).toBe(201);
+    expect(JSON.parse(res.body).photo).toBe("dropped");
+    expect(saved).toHaveLength(0);
+    expect(JSON.stringify(table.all())).not.toContain("photoKey");
+  });
+
+  it("refuses a photo that is not a picture", async () => {
+    const { deps } = setup();
+    deps.photos = { faces: async () => [], bucket: "raw", s3: { send: async () => ({}) } as never };
+    const res = await route(deps, event("POST", "/reports", { ...report, photo: "aGVsbG8=" }));
+    expect(res.statusCode).toBe(400);
+    expect(JSON.parse(res.body).error).toBe("photo");
   });
 
   it("limits each address to 5 reports an hour without storing the address", async () => {

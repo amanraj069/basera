@@ -13,14 +13,16 @@ function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
 }
 
 // Shown in place of the form once the report is in. It repeats only the
-// count and the rounded spot, never the exact pin or the note.
+// count and the rounded spot, never the exact pin, the note or the photo.
 export function ReportSent({
   people,
   rounded,
+  photo = "none",
   onAnother,
 }: {
   people: number;
   rounded: string;
+  photo?: "none" | "kept" | "dropped";
   onAnother: () => void;
 }) {
   return (
@@ -49,6 +51,15 @@ export function ReportSent({
           <Row label={<T en="Shown to the public as" hi="सबको ऐसे दिखेगा" />}>
             <span className="font-mono tabular-nums">{rounded}</span>
           </Row>
+          {photo !== "none" && (
+            <Row label={<T en="Photo of the spot" hi="जगह की फ़ोटो" />}>
+              {photo === "kept" ? (
+                <T en="saved with faces covered" hi="चेहरे ढककर सेव हुई" />
+              ) : (
+                <T en="not saved, the face check was down" hi="सेव नहीं हुई, चेहरों की जाँच बंद थी" />
+              )}
+            </Row>
+          )}
           <Row label={<T en="Deletes itself" hi="अपने आप मिटेगी" />}>
             <T en="in 48 hours" hi="48 घंटे में" />
           </Row>

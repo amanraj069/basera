@@ -1,6 +1,7 @@
 // Public API, no sign in.
 //   GET  /tonight   cold check, nearest shelters with free beds, tonight's reports (rounded)
-//   POST /reports   files a report with an exact pin, a landmark note and a count
+//   POST /reports   files a report with an exact pin, a landmark note, a count
+//                   and an optional photo of the spot with every face covered
 // Exact pins and notes never leave this API. They go only to the assigned crew
 // through the pin API.
 
@@ -15,6 +16,7 @@ import {
   ScanCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
+import { keepPhoto, MAX_PHOTO_BYTES, NotAPhoto, type PhotoDeps } from "../photo/handler";
 import { CalculateRouteMatrixCommand, GeoRoutesClient } from "@aws-sdk/client-geo-routes";
 import { z } from "zod";
 import {
@@ -36,6 +38,8 @@ const SHOWN = 5;
 export interface Deps {
   ddb: Pick<DynamoDBDocumentClient, "send">;
   routes: Pick<GeoRoutesClient, "send">;
+  // Where a report's photo is checked for faces and saved. Without it photos are ignored.
+  photos?: PhotoDeps;
   table: string;
   now: () => Date;
 }
@@ -83,9 +87,14 @@ export const reportInput = z.object({
     .max(80)
     .optional()
     .transform((s) => (s ? s : undefined)),
+  // A photo of the spot as base64. The page shrinks it before sending.
+  photo: z
+    .string()
+    .max(Math.ceil((MAX_PHOTO_BYTES * 4) / 3) + 64)
+    .optional(),
 });
 
-export type ReportError = "invalid" | "outside" | "contact" | "rate";
+export type ReportError = "invalid" | "outside" | "contact" | "rate" | "photo";
 
 export function checkReport(
   input: unknown,
@@ -182,9 +191,27 @@ async function postReport(deps: Deps, event: HttpEvent): Promise<HttpResult> {
   if (!(await underRateLimit(deps, event.requestContext.http.sourceIp))) {
     return json(429, { error: "rate" });
   }
-  const item = reportItem(checked.value, deps.now());
+  const { photo, ...input } = checked.value;
+  const item: ReturnType<typeof reportItem> & { photoKey?: string; photoFaces?: number } =
+    reportItem(input, deps.now());
+  // The report matters more than its photo. A photo that is not a picture is
+  // refused. A photo whose faces could not be checked is dropped and the
+  // report still goes in.
+  let kept: "none" | "kept" | "dropped" = "none";
+  if (photo && deps.photos) {
+    try {
+      const saved = await keepPhoto(deps.photos, item.night, item.id, photo);
+      item.photoKey = saved.key;
+      item.photoFaces = saved.faces;
+      kept = "kept";
+    } catch (err) {
+      if (err instanceof NotAPhoto) return json(400, { error: "photo" });
+      console.error("photo dropped", (err as Error).name);
+      kept = "dropped";
+    }
+  }
   await deps.ddb.send(new PutCommand({ TableName: deps.table, Item: item }));
-  return json(201, { id: item.id, night: item.night });
+  return json(201, { id: item.id, night: item.night, photo: kept });
 }
 
 // ---------- tonight ----------

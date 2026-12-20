@@ -40,7 +40,17 @@ export class DataStack extends Stack {
       enforceSSL: true,
       versioned: true,
       // A page saved again keeps its old copy for 90 days, then lets it go.
-      lifecycleRules: [{ noncurrentVersionExpiration: Duration.days(90) }],
+      lifecycleRules: [
+        { noncurrentVersionExpiration: Duration.days(90) },
+        // Report photos go with their reports. The bucket keeps versions, so
+        // the old version is removed a day after the photo itself.
+        {
+          id: "report-photos",
+          prefix: "photos/",
+          expiration: Duration.days(2),
+          noncurrentVersionExpiration: Duration.days(1),
+        },
+      ],
       serverAccessLogsBucket: logBucket,
       serverAccessLogsPrefix: "raw-pages/",
       removalPolicy: RemovalPolicy.RETAIN,
