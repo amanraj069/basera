@@ -8,6 +8,7 @@ import { shortDate } from "@/lib/api";
 import { SHELL } from "./Page";
 import { DashMenu, DashSide } from "./dash/DashNav";
 import { RoleMenu } from "./dash/RoleMenu";
+import { TabBar } from "./TabBar";
 
 // The bar on every working screen: who you are, which night, and the clock.
 export function TopBar({
@@ -56,6 +57,8 @@ export function TopBar({
           </span>
         </div>
       </header>
+      {/* The same bottom bar as the public pages, on a phone. */}
+      <TabBar />
     </>
   );
 }

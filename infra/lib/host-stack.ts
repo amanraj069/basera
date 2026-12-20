@@ -56,7 +56,7 @@ export class HostStack extends Stack {
       // Finds faces in a report photo so they can be covered. No resource to name.
       allow(["rekognition:DetectFaces"], ["*"]),
       allow(
-        ["geo-routes:CalculateRouteMatrix"],
+        ["geo-routes:CalculateRouteMatrix", "geo-routes:CalculateRoutes"],
         [`arn:aws:geo-routes:${this.region}::provider/default`],
       ),
       allow(

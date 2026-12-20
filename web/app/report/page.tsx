@@ -7,7 +7,7 @@ import { Icon } from "@/components/icons/Icon";
 import { ApiError, postJson } from "@/lib/api";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { PrimaryButton, SecondaryButton, Spinner, buttonClass } from "@/components/Buttons";
+import { PrimaryButton, SecondaryButton, Spinner } from "@/components/Buttons";
 import { T, W } from "@/components/T";
 import { useLang, type Words } from "@/lib/lang";
 import { CONTAINER } from "@/components/Page";
@@ -76,8 +76,6 @@ export default function ReportPage() {
   const [error, setError] = useState<Words | null>(null);
   const lang = useLang();
   const [locError, setLocError] = useState(false);
-  // The hint steps aside once the visitor has moved the map.
-  const [moved, setMoved] = useState(false);
   const sending = status === "sending";
   // Once the report is in, bring the confirmation into view. On a phone the
   // send button sits far below it.
@@ -138,7 +136,6 @@ export default function ReportPage() {
     setCentre(KASHMERE_GATE);
     setFlyTo(null);
     setLocError(false);
-    setMoved(false);
   }
 
   return (
@@ -154,14 +151,28 @@ export default function ReportPage() {
             </h1>
             <p className="type-body mt-2 max-w-[38em] text-text-2">
               <T
-                en="If someone looks unwell, call 112 first. This report goes into tonight's plan."
-                hi="अगर कोई बीमार लगे, तो पहले 112 पर कॉल करें। यह सूचना आज रात की योजना में जाती है।"
+                en="This report goes into tonight's plan."
+                hi="यह सूचना आज रात की योजना में जाती है।"
               />
             </p>
           </div>
-          <a href="tel:112" className={buttonClass("secondary", "sm")}>
-            <Icon name="medical" size={16} />
-            <T fixed en="Call 112" hi="112 पर कॉल करें" />
+          {/* The emergency call, as a red card: full width on a phone. */}
+          <a
+            href="tel:112"
+            className="flex items-center gap-3 rounded-panel bg-escalated-tint py-2 pr-3.5 pl-2 text-escalated shadow-[0_0_0_1px_color-mix(in_srgb,var(--escalated)_38%,transparent)] transition-[box-shadow,transform] duration-150 hover:shadow-[0_0_0_1.5px_var(--escalated)] active:scale-[0.98] max-sm:w-full sm:min-w-[320px]"
+          >
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-escalated text-on-state">
+              <Icon name="phone" size={16} />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="type-label">
+                <T en="Call 112" hi="112 पर कॉल करें" />
+              </span>
+              <span className="type-caption text-text-2">
+                <T en="If someone looks unwell, call first" hi="अगर कोई बीमार लगे, तो पहले कॉल करें" />
+              </span>
+            </span>
+            <Icon name="chevron-right" size={16} />
           </a>
         </header>
         <div className={`${CONTAINER} flex flex-1 flex-col pb-10 max-sm:pb-2`}>
@@ -206,18 +217,17 @@ export default function ReportPage() {
                   ) : (
                     <ReportMap
                       start={KASHMERE_GATE}
-                      onMove={(c) => {
-                        setCentre(c);
-                        setMoved(true);
-                      }}
+                      onMove={setCentre}
                       onStatus={setMapStatus}
                       flyTo={flyTo}
                       className={MAP_HEIGHT}
                     >
-                      {locError ? (
+                      {/* Only when location was refused. Moving the map
+                          to the spot needs no hint. */}
+                      {locError && (
                         <p
                           role="alert"
-                          className={`${MAP_CHIP} absolute top-2.5 left-2.5 max-w-[calc(100%-64px)] py-1.5 leading-tight`}
+                          className={`${MAP_CHIP} absolute top-[54px] left-2.5 max-w-[calc(100%-64px)] py-1.5 leading-tight max-sm:top-auto max-sm:bottom-[44px] max-sm:left-2 max-sm:max-w-[calc(100%-56px)]`}
                         >
                           <Icon name="info" size={16} />
                           <span>
@@ -227,30 +237,19 @@ export default function ReportPage() {
                             />
                           </span>
                         </p>
-                      ) : (
-                        <p
-                          className={`${MAP_CHIP} pointer-events-none absolute top-2.5 left-2.5 max-w-[calc(100%-64px)] py-1.5 leading-tight transition-opacity duration-300 ${
-                            moved ? "opacity-0" : ""
-                          }`}
-                        >
-                          <Icon name="pin" size={16} />
-                          <span>
-                            <T
-                              en="Move the map until the pin sits where the person is."
-                              hi="नक्शा तब तक खिसकाइए जब तक पिन उस व्यक्ति की जगह पर न आ जाए।"
-                            />
-                          </span>
-                        </p>
                       )}
-                      <div className="absolute bottom-2.5 left-2.5 flex max-w-[calc(100%-56px)] flex-wrap items-end gap-2">
-                        <button
-                          type="button"
-                          onClick={useMyLocation}
-                          className={`${MAP_CHIP} transition-[color,transform] duration-150 hover:text-text active:scale-[0.97] max-sm:h-11`}
-                        >
-                          <Icon name="locate" size={16} />
-                          <T en="Use my location" hi="मेरी जगह लें" />
-                        </button>
+                      {/* Top left: jump to where the reporter stands. */}
+                      <button
+                        type="button"
+                        onClick={useMyLocation}
+                        className={`${MAP_CHIP} absolute top-2.5 left-2.5 transition-[color,transform] duration-150 after:absolute after:-inset-2 after:content-[''] hover:text-text active:scale-[0.97] max-sm:top-2 max-sm:left-2`}
+                      >
+                        <Icon name="locate" size={16} />
+                        <T en="Use my location" hi="मेरी जगह लें" />
+                      </button>
+                      {/* Bottom left: the spot the public sees. Bottom right:
+                          the service behind the map and the map data credit. */}
+                      <div className="absolute inset-x-2.5 bottom-2.5 flex items-end justify-between gap-2 max-sm:inset-x-2 max-sm:bottom-2">
                         <span className={MAP_CHIP} data-testid="pin-rounded">
                           <Icon name="pin-rounded" size={16} />
                           <span className="max-sm:sr-only">
@@ -258,6 +257,22 @@ export default function ReportPage() {
                           </span>{" "}
                           <span className="font-mono text-text tabular-nums">{rounded}</span>
                         </span>
+                        <a
+                          href="https://aws.amazon.com/location/"
+                          target="_blank"
+                          rel="noreferrer"
+                          className={`${MAP_CHIP} gap-1.5 pl-1.5`}
+                        >
+                          <img
+                            src="/services/location.png"
+                            alt=""
+                            width={20}
+                            height={20}
+                            className="size-5 rounded-[4px] max-sm:size-3.5 max-sm:rounded-[3px]"
+                          />
+                          <span className="text-text max-sm:hidden">AWS</span>
+                          <span className="text-text-3">© HERE</span>
+                        </a>
                       </div>
                     </ReportMap>
                   )}
@@ -384,8 +399,8 @@ export default function ReportPage() {
                         </>
                       ) : (
                         <>
-                          <Icon name="pin" size={16} />
                           <T en="Send report" hi="सूचना भेजें" />
+                          <Icon name="send" size={16} />
                         </>
                       )}
                     </PrimaryButton>

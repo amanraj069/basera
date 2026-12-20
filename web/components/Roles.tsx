@@ -96,43 +96,6 @@ export function useRoleOpener() {
   return { open, busy, failed };
 }
 
-// The hero's row of team screens, as quiet links on the night frame.
-export function RoleLinks({ center = false }: { center?: boolean }) {
-  const { open, busy, failed } = useRoleOpener();
-  return (
-    <div
-      className={`flex flex-wrap items-center gap-x-4 gap-y-3 ${center ? "justify-center" : ""}`}
-    >
-      <p className="type-caption text-on-frame-2">
-        <T en="Open a team screen, no sign up" hi="टीम की स्क्रीन खोलें, साइन अप नहीं" />
-      </p>
-      <div className={`flex flex-wrap gap-2 max-sm:gap-1.5 ${center ? "justify-center" : ""}`}>
-        {ROLES.map((r) => (
-          <button
-            key={r.user}
-            type="button"
-            disabled={busy !== null}
-            onClick={() => void open(r.user, r.to)}
-            className="group type-body-sm inline-flex h-9 items-center gap-2 rounded-full border border-frame-line pr-3.5 pl-3 text-on-frame transition-[background-color,border-color,transform] max-sm:px-3 duration-150 hover:border-white/25 hover:bg-white/[0.07] active:scale-[0.97] disabled:opacity-50"
-          >
-            {busy === r.user ? (
-              <Spinner />
-            ) : (
-              <Icon name={r.icon} size={16} className="text-on-frame-2 max-sm:hidden" />
-            )}
-            <T fixed en={r.name.en} hi={r.name.hi} />
-          </button>
-        ))}
-      </div>
-      {failed && (
-        <p role="alert" className="type-caption text-on-frame-2">
-          <W w={FAILED} />
-        </p>
-      )}
-    </div>
-  );
-}
-
 // A 2 by 2 grid of role cards, for About and the sign in gate.
 export function RoleGrid({ testid }: { testid?: string }) {
   const { open, busy, failed } = useRoleOpener();

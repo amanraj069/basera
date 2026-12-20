@@ -14,6 +14,7 @@ import {
   type Display,
   type OfficerNight,
   type Stop,
+  type Outcome,
 } from "@/lib/night";
 import { TopBar } from "@/components/TopBar";
 import { RoleGate } from "@/components/RoleGate";
@@ -188,6 +189,7 @@ function Control() {
   const tabs = (
     <Switcher
       size="sm"
+      slide="control-lists"
       label={lang === "hi" ? "स्टॉप या सूचनाएँ" : "Stops or reports"}
       value={tab}
       onChange={setTab}
@@ -221,6 +223,7 @@ function Control() {
               reports={data.reports}
               focus={focus}
               onFocus={setFocus}
+              vans={data.vans}
             />
           </section>
           <aside className={REGISTER} aria-label="Tonight's stops">
@@ -444,6 +447,8 @@ function RightPanel({
         busy={busy}
         err={err}
         closed={closed}
+        cancelled={Boolean(run?.cancelledAt)}
+        outcome={run?.outcome}
         onStart={(body) =>
           act(() => postAuthed("/night/start", body), {
             en: "Night run started.",
@@ -492,6 +497,30 @@ function RightPanel({
             ))}
           </div>
         </div>
+        <footer className={FOOT}>
+          <ActionError err={err} />
+          <SecondaryButton
+            type="button"
+            className="w-full"
+            disabled={busy}
+            data-testid="cancel-run"
+            onClick={() =>
+              act(() => postAuthed("/night/cancel", {}), {
+                en: "Run cancelled. The reports are still here.",
+                hi: "रन रद्द हुआ। सूचनाएँ यहीं हैं।",
+              })
+            }
+          >
+            {busy && <Spinner />}
+            <T en="Cancel this run" hi="यह रन रद्द करें" />
+          </SecondaryButton>
+          <p className="type-caption text-center text-text-2">
+            <T
+              en="Stops the plan being built. No van has been sent yet."
+              hi="बन रही योजना रुक जाती है। अभी कोई वैन नहीं भेजी गई है।"
+            />
+          </p>
+        </footer>
       </div>,
     );
   }
@@ -514,7 +543,7 @@ function RightPanel({
           }
         />
         <div className={BODY}>
-          <dl className="grid shrink-0 grid-cols-4 divide-x divide-line rounded-tile border border-line bg-surface-sunken">
+          <dl className="grid shrink-0 grid-cols-4 divide-x divide-line overflow-hidden rounded-tile border border-line bg-surface-sunken">
             {(
               [
                 [{ en: "Vans", hi: "वैन" }, data.vans.length],
@@ -523,7 +552,7 @@ function RightPanel({
                 [{ en: "People", hi: "लोग" }, people],
               ] as const
             ).map(([k, v]) => (
-              <div key={k.en} className="flex flex-col-reverse px-3 py-2.5">
+              <div key={k.en} className="flex flex-col-reverse gap-0.5 px-3.5 py-3">
                 <dt className="type-caption text-text-2">
                   <W w={k} />
                 </dt>
@@ -553,7 +582,7 @@ function RightPanel({
                 />
               </span>
             </p>
-            <ul className="flex flex-col">
+            <ul className="flex flex-col gap-2">
               {stops.map((s) => {
                 const key = stopLabel(s);
                 return (
@@ -562,7 +591,7 @@ function RightPanel({
                       type="button"
                       aria-pressed={selected === key}
                       onClick={() => onSelect(key)}
-                      className={`flex min-h-11 w-full items-center gap-3 rounded-control px-2 py-2 text-left transition-colors duration-150 ${selected === key ? "bg-surface-sunken" : "hover:bg-panel"}`}
+                      className={`flex min-h-14 w-full items-center gap-3 rounded-tile border border-line px-3 py-2.5 text-left transition-colors duration-150 ${selected === key ? "bg-surface-sunken" : "hover:bg-panel"}`}
                     >
                       <span className="type-mono shrink-0 rounded-tag bg-surface-sunken px-1.5 py-0.5 shadow-[0_0_0_1px_var(--line)]">
                         {key}
@@ -593,6 +622,36 @@ function RightPanel({
               })}
             </ul>
           </div>
+          <div className="mt-auto flex shrink-0 flex-col gap-2.5 rounded-tile border border-line bg-surface-sunken px-4 py-3.5">
+            <h3 className="type-label text-text-2">
+              <T en="After you approve" hi="मंज़ूरी के बाद" />
+            </h3>
+            <ol className="flex flex-col gap-2">
+              {(
+                [
+                  {
+                    en: "Each crew gets its briefing and the exact spots.",
+                    hi: "हर दल को उसकी ब्रीफ़िंग और सही जगहें मिलती हैं।",
+                  },
+                  {
+                    en: "A bed is counted only when the caretaker confirms.",
+                    hi: "बिस्तर तभी गिना जाता है जब देखरेख करने वाला पुष्टि करे।",
+                  },
+                  {
+                    en: "A stop with no answer is rerouted, then escalated.",
+                    hi: "जवाब न मिले तो स्टॉप का रास्ता बदलता है, फिर ऊपर भेजा जाता है।",
+                  },
+                ] as const
+              ).map((w, i) => (
+                <li key={w.en} className="type-body-sm flex items-start gap-2.5 text-text-2">
+                  <span className="type-mono mt-px grid size-5 shrink-0 place-items-center rounded-full bg-surface text-[11px] shadow-[0_0_0_1px_var(--line)]">
+                    {i + 1}
+                  </span>
+                  <W w={w} />
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
         <footer className={FOOT}>
           {run.awaitDeadline && (
@@ -607,6 +666,7 @@ function RightPanel({
           <PrimaryButton
             type="button"
             className="w-full"
+            data-testid="approve-plan"
             disabled={busy || !run.awaitKey}
             onClick={() =>
               act(() => postAuthed("/decisions", { key: run.awaitKey, outcome: "approved" }), {
@@ -618,6 +678,20 @@ function RightPanel({
             {busy && <Spinner />}
             <T en="Approve plan" hi="योजना मंज़ूर करें" />
           </PrimaryButton>
+          <SecondaryButton
+            type="button"
+            className="w-full"
+            disabled={busy}
+            data-testid="turn-down-plan"
+            onClick={() =>
+              act(() => postAuthed("/night/cancel", {}), {
+                en: "Plan turned down. The reports are free for a new plan.",
+                hi: "योजना ठुकराई गई। सूचनाएँ नई योजना के लिए खाली हैं।",
+              })
+            }
+          >
+            <T en="Turn down and cancel the run" hi="ठुकराएँ और रन रद्द करें" />
+          </SecondaryButton>
         </footer>
       </section>,
     );
@@ -861,12 +935,16 @@ function StartRun({
   busy,
   err,
   closed,
+  cancelled = false,
+  outcome,
   onStart,
   children,
 }: {
+  outcome?: Outcome;
   busy: boolean;
   err: Words | null;
   closed: boolean;
+  cancelled?: boolean;
   onStart: (b: object) => void;
   children?: ReactNode;
 }) {
@@ -876,32 +954,57 @@ function StartRun({
   const [severity, setSeverity] = useState<"" | "mild" | "cold" | "severe">("");
   const [vans, setVans] = useState(2);
   const [plant, setPlant] = useState(false);
-  const title = <T en="Start tonight's run" hi="आज रात का रन शुरू करें" />;
+  // A closed run shows its outcome first. "New run" brings back the same
+  // start form as before the night, with the last run kept below it.
+  const [fresh, setFresh] = useState(!closed);
+  // The previous run is one short row until it is opened.
+  const [open, setOpen] = useState(false);
+  const total = outcome
+    ? outcome.sheltered + outcome.refused + outcome.medical + outcome.escalated
+    : 0;
   return (
     <section className={FILL} data-testid="start-run">
-      {closed ? (
-        <PanelHead
-          scene="tally"
-          eyebrow={<T en="Night closed" hi="रात पूरी हुई" />}
-          title={<T en="This run is closed" hi="यह रन पूरा हुआ" />}
-        />
-      ) : (
+      {fresh ? (
         <PanelHead
           scene="watch"
           eyebrow={<T en="Before the night" hi="रात से पहले" />}
-          title={title}
+          title={<T en="Start tonight's run" hi="आज रात का रन शुरू करें" />}
+        />
+      ) : (
+        <PanelHead
+          scene="tally"
+          eyebrow={
+            cancelled ? (
+              <T en="Nothing was sent" hi="कुछ नहीं भेजा गया" />
+            ) : (
+              <T en="Night closed" hi="रात पूरी हुई" />
+            )
+          }
+          title={
+            cancelled ? (
+              <T en="Run cancelled" hi="रन रद्द हुआ" />
+            ) : (
+              <T en="This run is closed" hi="यह रन पूरा हुआ" />
+            )
+          }
         />
       )}
       <div className={BODY}>
-        {children}
-        {closed && <hr className="shrink-0 border-line" />}
-        <div className="flex flex-col gap-1">
-          {closed && <h3 className="type-heading">{title}</h3>}
+        {!fresh && children}
+        {!fresh && cancelled && (
+          <p className="type-body-sm shrink-0 rounded-tile border border-line bg-surface-sunken px-4 py-3 text-text-2">
+            <T
+              en="No van left and nobody was counted. Tonight's reports are waiting for the next plan."
+              hi="कोई वैन नहीं निकली और किसी की गिनती नहीं हुई। आज रात की सूचनाएँ अगली योजना का इंतज़ार कर रही हैं।"
+            />
+          </p>
+        )}
+        {fresh && (
           <p className="type-body-sm text-text-2">
             <T en="Builds a plan from tonight's reports." hi="आज रात की सूचनाओं से योजना बनाता है।" />
           </p>
-        </div>
-        <div className={`shrink-0 ${WELL}`}>
+        )}
+        <div className={`shrink-0 ${WELL} ${fresh ? "" : "hidden"}`}>
           <label className={FIELD}>
             <Switch checked={demo} onChange={setDemo} />
             <span>
@@ -950,12 +1053,60 @@ function StartRun({
             </select>
           </label>
         </div>
+        {fresh && outcome && (
+          <div
+            className="flex shrink-0 flex-col overflow-hidden rounded-tile border border-line"
+            data-testid="previous-run"
+          >
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpen((o) => !o)}
+              className="flex min-h-14 w-full items-center gap-3 bg-surface-sunken px-4 py-2.5 text-left"
+            >
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="type-label text-text-2">
+                  <T en="Previous run" hi="पिछला रन" />
+                </span>
+                <span className="type-body-sm truncate">
+                  <T
+                    en={`${total} ${total === 1 ? "person" : "people"}, ${outcome.sheltered} sheltered, ${outcome.escalated} escalated`}
+                    hi={`${total} ${total === 1 ? "व्यक्ति" : "लोग"}, ${outcome.sheltered} आश्रय में, ${outcome.escalated} ऊपर भेजे गए`}
+                  />
+                </span>
+              </span>
+              <span className="type-label shrink-0 text-brand">
+                {open ? <T en="Hide" hi="छिपाएँ" /> : <T en="Expand" hi="खोलें" />}
+              </span>
+              <span
+                aria-hidden
+                className={`shrink-0 text-text-2 transition-transform duration-200 ${open ? "rotate-90" : ""}`}
+              >
+                <Icon name="chevron-right" size={16} />
+              </span>
+            </button>
+            {open && (
+              <div className="row-in flex flex-col gap-3 border-t border-line p-3">{children}</div>
+            )}
+          </div>
+        )}
       </div>
-      <footer className={FOOT}>
+      <footer className={`${FOOT} ${fresh ? "hidden" : ""}`}>
+        <PrimaryButton
+          type="button"
+          className="w-full"
+          data-testid="new-run"
+          onClick={() => setFresh(true)}
+        >
+          <T en="New run" hi="नया रन" />
+        </PrimaryButton>
+      </footer>
+      <footer className={`${FOOT} ${fresh ? "" : "hidden"}`}>
         <ActionError err={err} />
         <PrimaryButton
           type="button"
           className="w-full"
+          data-testid="start-night-run"
           disabled={busy}
           onClick={() =>
             onStart({

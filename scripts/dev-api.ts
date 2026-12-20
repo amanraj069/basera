@@ -107,6 +107,10 @@ function send(
     "access-control-allow-headers": "authorization, content-type",
     "access-control-allow-methods": "GET, POST, OPTIONS",
   });
+  // One line per write, so a failed send can be traced on this machine.
+  if (res.req.method === "POST") {
+    console.log(`${new Date().toISOString()} POST ${res.req.url} ${result.statusCode}`);
+  }
   res.end(result.body);
 }
 

@@ -182,6 +182,63 @@ describe("night API", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("cancels a run that is still planning, stops its workflow, and gives the night back", async () => {
+    const { table, deps, sent } = setup();
+    const start = () =>
+      route(deps, as("officer1", "officer", "POST", "/night/start", { demo: true, vans: 1 }));
+    const cancel = (who = "officer") =>
+      route(deps, as(`${who}1`, who, "POST", "/night/cancel", {}));
+    // Nothing is running yet.
+    expect((await cancel()).statusCode).toBe(409);
+    expect((await start()).statusCode).toBe(202);
+    expect((await cancel("crew")).statusCode).toBe(403);
+    expect((await cancel()).statusCode).toBe(200);
+    expect(table.get(keys.nightRun(NIGHT))?.planState).toBe("closed");
+    expect(sent[1]).toMatchObject({
+      executionArn: `arn:aws:states:ap-south-1:1:execution:basera-night:demo-${NIGHT}-${NOW.getTime()}`,
+    });
+    // A second cancel finds nothing to stop, and a new run can start.
+    expect((await cancel()).statusCode).toBe(409);
+    expect((await start()).statusCode).toBe(202);
+  });
+
+  it("turns a plan down at approval: its stops and vans go and its reports are free again", async () => {
+    const { table, deps } = setup();
+    table.put({
+      ...keys.nightRun(NIGHT),
+      type: "NightRun",
+      planState: "awaiting_approval",
+      runId: "run-1",
+      awaitKey: "k",
+    });
+    table.put({ ...keys.van(NIGHT, 1), type: "Van", runId: "run-1" });
+    table.put({ ...keys.stop(NIGHT, 1, 1), type: "Stop", runId: "run-1", state: "planned" });
+    table.put({ ...keys.stop(NIGHT, 2, 1), type: "Stop", runId: "older", state: "sheltered" });
+    table.put({ ...keys.report(NIGHT, "r1"), type: "Report", id: "r1", plannedIn: "run-1" });
+    table.put({ ...keys.report(NIGHT, "r0"), type: "Report", id: "r0", plannedIn: "older" });
+    const res = await route(deps, as("officer1", "officer", "POST", "/night/cancel", {}));
+    expect(res.statusCode).toBe(200);
+    const meta = table.get(keys.nightRun(NIGHT));
+    expect(meta?.planState).toBe("closed");
+    expect(meta?.awaitKey).toBeUndefined();
+    expect(table.get(keys.stop(NIGHT, 1, 1))).toBeUndefined();
+    expect(table.get(keys.van(NIGHT, 1))).toBeUndefined();
+    expect(table.get(keys.report(NIGHT, "r1"))?.plannedIn).toBeUndefined();
+    // An earlier run's stop and report are left alone.
+    expect(table.get(keys.stop(NIGHT, 2, 1))?.state).toBe("sheltered");
+    expect(table.get(keys.report(NIGHT, "r0"))?.plannedIn).toBe("older");
+  });
+
+  it("does not cancel once the plan is approved", async () => {
+    const { table, deps } = setup();
+    table.put({ ...keys.nightRun(NIGHT), type: "NightRun", planState: "approved", runId: "run-1" });
+    table.put({ ...keys.stop(NIGHT, 1, 1), type: "Stop", runId: "run-1", state: "planned" });
+    const res = await route(deps, as("officer1", "officer", "POST", "/night/cancel", {}));
+    expect(res.statusCode).toBe(409);
+    expect(table.get(keys.nightRun(NIGHT))?.planState).toBe("approved");
+    expect(table.get(keys.stop(NIGHT, 1, 1))).toBeDefined();
+  });
+
   it("starts one run when two officers tap start at the same moment", async () => {
     const { deps, sent } = setup();
     const start = () =>

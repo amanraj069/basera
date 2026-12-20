@@ -75,9 +75,9 @@
   --brand-hover: #184d72;
   --brand-tint: #e3edf6;
   --on-brand: #ffffff;
-  --primary: #0d1318;
-  --primary-hover: #1e262d;
-  --on-primary: #ffffff;
+  --primary: var(--brand);
+  --primary-hover: var(--brand-hover);
+  --on-primary: var(--on-brand);
   --on-state: #ffffff;
   --focus: #1f5f8b;
   --frame: #05080b;
@@ -137,9 +137,9 @@
     --brand-hover: #a7d0ea;
     --brand-tint: #0e2233;
     --on-brand: #0d1318;
-    --primary: #e9edf0;
-    --primary-hover: #ffffff;
-    --on-primary: #0d1318;
+    --primary: var(--brand);
+    --primary-hover: var(--brand-hover);
+    --on-primary: var(--on-brand);
     --on-state: #08111a;
     --focus: #a7d0ea;
     --frame: #030507;
@@ -181,9 +181,9 @@
   --brand-hover: #a7d0ea;
   --brand-tint: #0e2233;
   --on-brand: #0d1318;
-  --primary: #e9edf0;
-  --primary-hover: #ffffff;
-  --on-primary: #0d1318;
+  --primary: var(--brand);
+  --primary-hover: var(--brand-hover);
+  --on-primary: var(--on-brand);
   --on-state: #08111a;
   --focus: #a7d0ea;
   --frame: #030507;
@@ -392,13 +392,17 @@
 
 /* Fixed text: both languages share one grid cell and the other one is only
    invisible, so switching language never moves the layout. */
+/* The shorter language sits in the middle of the room, so a button label
+   stays centred when the language changes. Lists keep it at the start. */
 .t-fixed {
   display: inline-grid;
   align-items: center;
-}
-.t-center {
   justify-items: center;
   text-align: center;
+}
+.t-fixed.t-start {
+  justify-items: start;
+  text-align: start;
 }
 .t-fixed > [data-l] {
   grid-area: 1 / 1;
@@ -515,6 +519,12 @@
   }
   to {
     background-position: 140% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+    background: var(--surface-sunken);
   }
 }
 .live-dot {

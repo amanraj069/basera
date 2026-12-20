@@ -58,6 +58,14 @@ export interface Van {
   awaitKey?: string;
   awaitKind?: string;
   awaitDeadline?: string;
+  // The road the van drives tonight, from its base shelter through each
+  // stop and that stop's shelter. Null when no route came back.
+  route?: {
+    base: { code: string; name: string };
+    line: [number, number][];
+    minutes: number;
+    km: number;
+  } | null;
   tag: Tag;
 }
 
@@ -81,6 +89,7 @@ export interface Run {
   awaitKey?: string;
   awaitKind?: string;
   awaitDeadline?: string;
+  cancelledAt?: string;
   outcome?: Outcome;
   outcomeTag?: Tag;
 }

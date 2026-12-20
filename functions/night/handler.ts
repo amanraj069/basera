@@ -2,14 +2,16 @@
 //   GET  /night          officer   tonight's run, vans, stops, shelters, reports (rounded)
 //   GET  /night/reports/{id}/photo  officer  a short lived link to a report's photo of the spot
 //   POST /night/start    officer   starts a run, or a demo run with short waits
+//   POST /night/cancel   officer   stops a run before approval, and drops its plan
 //   GET  /crew/run       crew      the van this crew is on and its stops
 //   GET  /shelter/me     caretaker this caretaker's shelter, free beds and arrivals
 //   POST /shelter/beds   caretaker sets tonight's free beds, tagged LIVE from then
 // Exact pins and notes are not here. The crew gets them from the pin API.
 // The officer may open a report's photo, which has every face covered.
 
-import { StartExecutionCommand, type SFNClient } from "@aws-sdk/client-sfn";
+import { StartExecutionCommand, StopExecutionCommand, type SFNClient } from "@aws-sdk/client-sfn";
 import {
+  DeleteCommand,
   GetCommand,
   QueryCommand,
   ScanCommand,
@@ -104,6 +106,7 @@ function runOf(meta: Item | undefined) {
     "planSeverityTag",
     "plannedAt",
     "approvedAt",
+    "cancelledAt",
     "awaitKey",
     "awaitKind",
     "awaitDeadline",
@@ -156,7 +159,17 @@ async function officerNight(deps: Deps, night: string) {
   const vans = items
     .filter((i) => i.type === "Van" && (!runId || i.runId === runId))
     .map((i) =>
-      pick(i, ["van", "crew", "state", "stops", "awaitKey", "awaitKind", "awaitDeadline", "tag"]),
+      pick(i, [
+        "van",
+        "crew",
+        "state",
+        "stops",
+        "awaitKey",
+        "awaitKind",
+        "awaitDeadline",
+        "route",
+        "tag",
+      ]),
     );
   const reports = items
     .filter((i) => i.type === "Report")
@@ -333,6 +346,8 @@ async function startRun(deps: Deps, night: string, body: unknown) {
   const parsed = startInput.safeParse(body);
   if (!parsed.success) return json(400, { error: "invalid" });
   const { demo, severity, vans, plantWrongCount = false } = parsed.data;
+  // The run's name is kept with the night, so the run can be stopped later.
+  const name = `${demo ? "demo" : "night"}-${night}-${deps.now().getTime()}`;
   // Take the night with one conditional write before anything starts. Of
   // two taps at the same moment only one write succeeds, so only one
   // workflow run is ever started for a night.
@@ -342,13 +357,15 @@ async function startRun(deps: Deps, night: string, body: unknown) {
         TableName: deps.table,
         Key: keys.nightRun(night),
         ConditionExpression: "attribute_not_exists(planState) OR planState = :closed",
-        UpdateExpression: "SET #type = :t, night = :n, planState = :s, plantWrongCount = :p",
+        UpdateExpression:
+          "SET #type = :t, night = :n, planState = :s, plantWrongCount = :p, runName = :r REMOVE cancelledAt",
         ExpressionAttributeNames: { "#type": "type" },
         ExpressionAttributeValues: {
           ":t": "NightRun",
           ":n": night,
           ":s": "planning",
           ":p": demo && plantWrongCount,
+          ":r": name,
           ":closed": "closed",
         },
       }),
@@ -362,7 +379,7 @@ async function startRun(deps: Deps, night: string, body: unknown) {
     out = await deps.sfn.send(
       new StartExecutionCommand({
         stateMachineArn: deps.stateMachineArn,
-        name: `${demo ? "demo" : "night"}-${night}-${deps.now().getTime()}`,
+        name,
         input: JSON.stringify({ table: deps.table, demo, severity, vans, night }),
       }),
     );
@@ -380,6 +397,71 @@ async function startRun(deps: Deps, night: string, body: unknown) {
     throw err;
   }
   return json(202, { started: out.executionArn?.split(":").at(-1) });
+}
+
+// Stops a run before any van leaves: while the plan is being built, or when
+// the officer turns the plan down at the approval step. The night is given
+// back with one conditional write, so of two taps only one wins. After
+// approval this answers 409: vans may be on their way and the run goes on.
+async function cancelRun(deps: Deps, night: string) {
+  let before: Item | undefined;
+  for (const from of ["planning", "awaiting_approval"]) {
+    try {
+      const out = await deps.ddb.send(
+        new UpdateCommand({
+          TableName: deps.table,
+          Key: keys.nightRun(night),
+          ConditionExpression: "planState = :s",
+          UpdateExpression:
+            "SET planState = :closed, cancelledAt = :at REMOVE awaitKey, awaitKind, awaitDeadline, outcome, outcomeTag",
+          ExpressionAttributeValues: {
+            ":s": from,
+            ":closed": "closed",
+            ":at": deps.now().toISOString(),
+          },
+          ReturnValues: "ALL_OLD",
+        }),
+      );
+      before = { ...(out.Attributes as Item), planState: from };
+      break;
+    } catch (err) {
+      if ((err as { name?: string }).name !== "ConditionalCheckFailedException") throw err;
+    }
+  }
+  if (!before) return json(409, { error: "too late" });
+  const name = before.runName as string | undefined;
+  if (name) {
+    const arn = `${deps.stateMachineArn.replace(":stateMachine:", ":execution:")}:${name}`;
+    try {
+      await deps.sfn.send(
+        new StopExecutionCommand({ executionArn: arn, cause: "cancelled by the night officer" }),
+      );
+    } catch (err) {
+      // The night is already given back. A run that had ended needs no stop.
+      console.error("stop failed", (err as Error).name);
+    }
+  }
+  // A plan that was turned down leaves nothing behind: its stops and vans
+  // go, and its reports are free for the next plan. Nobody was visited.
+  if (before.planState === "awaiting_approval" && before.runId) {
+    for (const i of await nightItems(deps, night)) {
+      if ((i.type === "Stop" || i.type === "Van") && i.runId === before.runId) {
+        await deps.ddb.send(
+          new DeleteCommand({ TableName: deps.table, Key: { PK: i.PK, SK: i.SK } }),
+        );
+      }
+      if (i.type === "Report" && i.plannedIn === before.runId) {
+        await deps.ddb.send(
+          new UpdateCommand({
+            TableName: deps.table,
+            Key: { PK: i.PK, SK: i.SK },
+            UpdateExpression: "REMOVE plannedIn",
+          }),
+        );
+      }
+    }
+  }
+  return json(200, { cancelled: true });
 }
 
 // A link to the photo of the spot on one of tonight's reports. The photo
@@ -422,6 +504,8 @@ export async function route(deps: Deps, event: NightEvent) {
   if (method === "GET" && photo) return need("officer") ?? reportPhoto(deps, night, photo[1]!);
   if (method === "POST" && path === "/night/start")
     return need("officer") ?? startRun(deps, night, body);
+  if (method === "POST" && path === "/night/cancel")
+    return need("officer") ?? cancelRun(deps, night);
   if (method === "GET" && path === "/crew/run")
     return need("crew") ?? json(200, await crewRun(deps, night, username));
   if (method === "GET" && path === "/shelter/me") {

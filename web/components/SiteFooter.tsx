@@ -27,6 +27,7 @@ const COLS = [
       { href: "/tonight", en: "Free beds tonight", hi: "आज रात के खाली बिस्तर" },
       { href: "/blankets", en: "Blanket Run", hi: "कंबल सेवा" },
       { href: "/blankets/give", en: "Give a blanket", hi: "कंबल दीजिए" },
+      { href: "/night", en: "Watch a night replay", hi: "एक रात का रीप्ले देखें" },
     ],
   },
   {
@@ -75,7 +76,7 @@ export function SiteFooter() {
               className="type-body-sm flex flex-col items-start gap-2.5 max-sm:gap-2 max-sm:last:col-span-2 max-sm:last:flex-row max-sm:last:flex-wrap max-sm:last:items-center max-sm:last:gap-x-5 max-sm:last:border-t max-sm:last:border-line max-sm:last:pt-5 max-sm:[&:last-child>p]:w-full"
             >
               <p className="type-label text-text">
-                <T fixed en={c.head.en} hi={c.head.hi} />
+                <T fixed start en={c.head.en} hi={c.head.hi} />
               </p>
               {c.links.map((l) => (
                 <Link
@@ -83,7 +84,7 @@ export function SiteFooter() {
                   href={l.href}
                   className="rounded-control text-text-2 transition-colors duration-150 hover:text-text"
                 >
-                  <T fixed en={l.en} hi={l.hi} />
+                  <T fixed start en={l.en} hi={l.hi} />
                 </Link>
               ))}
             </div>

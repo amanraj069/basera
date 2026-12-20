@@ -57,7 +57,8 @@ export function ReportMap({
       style: styleUrl(isDark()),
       center: [start.lng, start.lat],
       zoom: 15,
-      attributionControl: { compact: true },
+      // The page draws the map credit itself, bottom right.
+      attributionControl: false,
     });
     map.current = m;
     m.addControl(new NavigationControl({ showCompass: false }), "top-right");

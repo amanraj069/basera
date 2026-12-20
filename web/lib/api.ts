@@ -50,10 +50,12 @@ export class ApiError extends Error {
 
 // A request that hangs gives up after this long, so a spinner never sticks.
 const TIMEOUT_MS = 15_000;
+// A post may carry a photo, and a sleeping server takes a while to wake.
+const POST_TIMEOUT_MS = 60_000;
 
-export function withTimeout(init: RequestInit = {}): RequestInit {
+export function withTimeout(init: RequestInit = {}, ms = TIMEOUT_MS): RequestInit {
   if (typeof AbortSignal === "undefined" || typeof AbortSignal.timeout !== "function") return init;
-  return { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) };
+  return { ...init, signal: AbortSignal.timeout(ms) };
 }
 
 // A reply that is not JSON, such as a gateway page, becomes a plain ApiError.
@@ -74,11 +76,14 @@ export async function getJson<T>(path: string): Promise<T> {
 export async function postJson<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(
     `${API_URL}${path}`,
-    withTimeout({
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    }),
+    withTimeout(
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      },
+      POST_TIMEOUT_MS,
+    ),
   );
   if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => ({}))).error ?? "");
   return readJson<T>(res);

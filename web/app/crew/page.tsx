@@ -226,7 +226,7 @@ function Crew() {
   // sheet on a phone. A failed tap shows inside it, next to the buttons.
   const dock = sheet && (
     <div
-      className={`${ISLAND} max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:rounded-t-sheet max-lg:rounded-b-none max-lg:pb-[max(0px,env(safe-area-inset-bottom))]`}
+      className={`${ISLAND} max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:rounded-t-sheet max-lg:rounded-b-none max-lg:pb-[max(0px,env(safe-area-inset-bottom))] max-sm:bottom-[calc(60px+env(safe-area-inset-bottom))] max-sm:pb-6`}
       data-testid="crew-sheet"
     >
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3 p-4">

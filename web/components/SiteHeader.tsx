@@ -50,7 +50,7 @@ export function SiteHeader() {
                 key={n.href}
                 href={n.href}
                 aria-current={path === n.href ? "page" : undefined}
-                className="nav-link type-body-sm relative inline-flex h-9 items-center rounded-control px-3.5 text-text-2 [&_.t-fixed]:justify-items-center aria-[current=page]:text-text aria-[current=page]:after:absolute aria-[current=page]:after:bottom-[3px] aria-[current=page]:after:left-1/2 aria-[current=page]:after:h-[2px] aria-[current=page]:after:w-3 aria-[current=page]:after:-translate-x-1/2 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-text"
+                className="nav-link type-body-sm relative inline-flex h-9 items-center rounded-control px-3.5 text-text-2 aria-[current=page]:text-text aria-[current=page]:after:absolute aria-[current=page]:after:bottom-[3px] aria-[current=page]:after:left-1/2 aria-[current=page]:after:h-[2px] aria-[current=page]:after:w-3 aria-[current=page]:after:-translate-x-1/2 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-text"
               >
                 <T fixed en={n.en} hi={n.hi} />
               </Link>

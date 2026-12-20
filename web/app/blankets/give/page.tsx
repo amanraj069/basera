@@ -327,7 +327,7 @@ function GiveForm({ onSent }: { onSent: (code: string) => void }) {
                 className="type-label inline-flex items-center gap-1.5 rounded-control text-brand hover:text-brand-hover"
               >
                 {locating ? <Spinner /> : <Icon name="locate" size={16} />}
-                <T fixed en="Nearest to me" hi="मेरे सबसे पास" />
+                <T fixed start en="Nearest to me" hi="मेरे सबसे पास" />
               </button>
             </legend>
             {noLocation && (
