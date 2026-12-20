@@ -576,7 +576,7 @@ export function HowItWorks() {
           }}
         />
       </h2>
-      <div className="mt-7">
+      <div className="mt-7 max-sm:mt-6">
         <Tabs index={index} pick={pick} progress={pinned ? progress : null} countdown={countdown} />
       </div>
       <div
@@ -585,7 +585,7 @@ export function HowItWorks() {
         role="tabpanel"
         aria-labelledby={`moment-${m.id}`}
         onPointerDown={() => setRestart((r) => r + 1)}
-        className="mt-8 grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] items-center gap-14 max-lg:grid-cols-1 max-lg:gap-8 max-sm:mt-5 max-sm:gap-5"
+        className="mt-8 grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] items-center gap-14 max-lg:grid-cols-1 max-lg:gap-8 max-sm:mt-7 max-sm:gap-5"
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
@@ -599,16 +599,16 @@ export function HowItWorks() {
             <div className="aspect-[16/9] w-full max-w-[480px] overflow-hidden rounded-[20px] bg-brand-tint shadow-[var(--highlight),0_0_0_1px_var(--line)]">
               <Vignette id={m.id} />
             </div>
-            <p className="type-label mt-7 text-text-3 max-sm:mt-5">
+            <p className="type-label mt-7 text-text-3 max-sm:mt-6">
               <W w={m.role} />
             </p>
-            <h3 className="type-title mt-1.5">
+            <h3 className="type-title mt-1.5 max-sm:mt-2">
               <W w={m.title} />
             </h3>
-            <p className="type-body mt-2.5 max-w-[46ch] text-text-2">
+            <p className="type-body mt-2.5 max-w-[46ch] text-text-2 max-sm:mt-3">
               <W w={m.body} />
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 max-sm:mt-3">
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 max-sm:mt-5">
               <Link
                 href={m.link.href}
                 className="group type-label inline-flex items-center gap-1.5 rounded-control text-brand hover:text-brand-hover"

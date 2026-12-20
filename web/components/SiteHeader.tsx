@@ -123,7 +123,7 @@ export function SiteHeader() {
             onClick={() => setMenu(false)}
             className={buttonClass("primary", "lg")}
           >
-            <T en="Share where someone sleeps" hi="बताइए कोई कहाँ सो रहा है" />
+            <T en="Found someone homeless?" hi="किसी बेघर को देखा?" />
           </Link>
         </Sheet>
       </div>

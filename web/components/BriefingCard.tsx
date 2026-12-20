@@ -130,27 +130,17 @@ export function BriefingCard({ briefing }: { briefing: Briefing }) {
           }
         />
       </div>
-      {/* The briefing is written and spoken in Hindi. In English the text stays
-          one tap away instead of mixing scripts on the screen. */}
+      {/* The whole briefing is always on screen, in Hindi as the crew hears
+          it. Play reads the same text out loud. */}
       <div
-        className={`${WELL} p-3 focus-visible:outline-2 focus-visible:outline-brand lg:max-h-[168px] lg:overflow-y-auto`}
+        className={`${WELL} p-3`}
         data-testid="briefing-text"
-        // The text scrolls on a wide screen, so the keyboard must reach it.
-        tabIndex={0}
         role="group"
         aria-label={lang === "hi" ? "ब्रीफ़िंग का पाठ" : "Briefing text"}
       >
-        <p data-l="hi" lang="hi" className="type-body">
+        <p lang="hi" className="type-body whitespace-pre-line text-text">
           {briefing.text}
         </p>
-        <details data-l="en" className="type-body-sm text-text-2">
-          <summary className="type-label cursor-pointer rounded-control text-brand">
-            Show the Hindi text, as the crew hears it
-          </summary>
-          <p lang="hi" className="type-body mt-2 text-text">
-            {briefing.text}
-          </p>
-        </details>
       </div>
       {state === "error" && (
         <p role="alert" className="type-body-sm text-text-2">

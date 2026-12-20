@@ -43,7 +43,7 @@ describe("a night below zero", () => {
 describe("briefing check", () => {
   it("passes a briefing whose numbers all come from the facts", () => {
     const text =
-      "आज 3 स्टॉप हैं, कुल 4 लोग। स्टॉप 1 से Mori Gate Terminal - 2 तक 3 मिनट। जो मना करें उन्हें कंबल दें। बिस्तर तभी गिना जाएगा जब शेल्टर पुष्टि करे।";
+      "आज 3 स्टॉप हैं, कुल 4 लोग। स्टॉप 1 से Mori Gate Terminal - 2 तक 3 मिनट। जो मना करें उन्हें कंबल दें। व्यक्ति तभी गिना जाएगा जब आप उन्हें शेल्टर पर छोड़ दें।";
     expect(checkBriefing(text, facts("mild"))).toEqual({ ok: true, problems: [] });
   });
 

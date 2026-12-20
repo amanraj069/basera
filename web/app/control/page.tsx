@@ -49,7 +49,7 @@ const PANEL =
   "rounded-panel bg-surface shadow-[var(--highlight),0_0_0_1px_var(--line),var(--sh-xs),0_4px_12px_-6px_rgba(16,42,68,0.08)]";
 // The map fills the left side. The right side is one panel that follows the night.
 const GRID =
-  "mx-auto grid w-full max-w-[1600px] gap-3 p-3 max-lg:grid-cols-1 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)]";
+  "mx-auto grid w-full gap-3 p-3 max-lg:grid-cols-1 lg:px-6 lg:py-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)]";
 const MAP = `${PANEL} overflow-hidden max-lg:h-[300px] lg:min-h-0 [&>div]:min-h-0`;
 const SIDE = `${PANEL} flex min-h-0 flex-col overflow-hidden`;
 const WELL = "divide-y divide-line rounded-tile border border-line bg-surface-sunken";
@@ -216,7 +216,7 @@ function Shell({
     <div className="flex min-h-dvh flex-col lg:h-dvh">
       {demo && <DemoBanner />}
       <TopBar night={night} role={<T fixed en="Officer" hi="अफ़सर" />} centre={centre} wide />
-      <main data-wide className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col max-sm:pb-[60px]">
+      <main className="w-full lg:flex lg:min-h-0 lg:flex-1 lg:flex-col max-sm:pb-[60px]">
         {children}
       </main>
     </div>
