@@ -56,10 +56,10 @@ importers:
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0))
       '@langchain/aws':
         specifier: ^1.5.6
-        version: 1.5.6(@langchain/core@1.5.6)
+        version: 1.5.6(@langchain/core@1.5.7)
       '@langchain/core':
-        specifier: ^1.5.6
-        version: 1.5.6
+        specifier: ^1.5.7
+        version: 1.5.7
       '@types/jest':
         specifier: ^30.0.0
         version: 30.0.0
@@ -557,8 +557,8 @@ packages:
   '@cacheable/utils@2.5.0':
     resolution: {integrity: sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==}
 
-  '@cfworker/json-schema@4.1.9':
-    resolution: {integrity: sha512-H7IlKgkw7PsiKYpvVEPPZgQAv7kEKuobC4LWVdOW3REgcedGVx214jIwIOWlLSIrKl7497rUlr8upIZG5YqPRQ==}
+  '@cfworker/json-schema@4.2.0':
+    resolution: {integrity: sha512-k6JlpjyFdPKZt9C1FjL2DXIh8ntcPIaPOjlhjv/XvqF5usnJAFaHw3yXB8WOTO9OIjaw40S6Uzfhx7E0ILHzsw==}
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -1052,8 +1052,8 @@ packages:
     peerDependencies:
       '@langchain/core': ^1.5.6
 
-  '@langchain/core@1.5.6':
-    resolution: {integrity: sha512-A2EIz2ac+0uyZAqyuYw2eDA5U7y4qUTD7KkC59M5jEzESIL2ChzXc57ooPEfu1vlBcSfqi6yB7MHDHaEUJLDsw==}
+  '@langchain/core@1.5.7':
+    resolution: {integrity: sha512-xJRbQnoCqRsgZSL5DxKoyGVyA3KCIPEIiUJBzY69Wi9sJiMTQD1WJje8AflMsxRKq0NOv1RCwU+XzAj8GY3jUw==}
     engines: {node: '>=20'}
 
   '@mapbox/jsonlint-lines-primitives@2.0.3':
@@ -2289,8 +2289,8 @@ packages:
   keyv@5.6.0:
     resolution: {integrity: sha512-CYDD3SOtsHtyXeEORYRx2qBtpDJFjRTGXUtmNEMGyzYOKj1TE3tycdlho7kA1Ufx9OYWZzg52QFBGALTirzDSw==}
 
-  langsmith@0.15.0:
-    resolution: {integrity: sha512-JtSvEKsrDnIQiqEMc566tOD5kJay4bOm6OAFPLGdVCLCqmjLa8DU/x5MtAD2Pmv1nGHsC6pXtqDwWsHgfVBcNQ==}
+  langsmith@0.16.2:
+    resolution: {integrity: sha512-Ae3gC1NrryNalp+YkzBy1Ussc6xHK18NHSKop+adHE+e3h7lGM8hq41bprnhCE01s/eIQBd5HZZreBFk6M467Q==}
     peerDependencies:
       '@modelcontextprotocol/sdk': '*'
       '@opentelemetry/api': '*'
@@ -3726,7 +3726,7 @@ snapshots:
       hashery: 1.5.1
       keyv: 5.6.0
 
-  '@cfworker/json-schema@4.1.9': {}
+  '@cfworker/json-schema@4.2.0': {}
 
   '@emnapi/runtime@1.11.3':
     dependencies:
@@ -4194,20 +4194,20 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@langchain/aws@1.5.6(@langchain/core@1.5.6)':
+  '@langchain/aws@1.5.6(@langchain/core@1.5.7)':
     dependencies:
       '@aws-sdk/client-bedrock-agent-runtime': 3.1192.0
       '@aws-sdk/client-bedrock-runtime': 3.1192.0
       '@aws-sdk/client-kendra': 3.1192.0
       '@aws-sdk/credential-provider-node': 3.973.1
-      '@langchain/core': 1.5.6
+      '@langchain/core': 1.5.7
 
-  '@langchain/core@1.5.6':
+  '@langchain/core@1.5.7':
     dependencies:
-      '@cfworker/json-schema': 4.1.9
+      '@cfworker/json-schema': 4.2.0
       '@standard-schema/spec': 1.1.0
       js-tiktoken: 1.0.21
-      langsmith: 0.15.0
+      langsmith: 0.16.2
       mustache: 4.2.0
       p-queue: 6.6.2
       zod: 4.6.7
@@ -5569,7 +5569,7 @@ snapshots:
     dependencies:
       '@keyv/serialize': 1.1.1
 
-  langsmith@0.15.0:
+  langsmith@0.16.2:
     dependencies:
       p-queue: 6.6.2
 
