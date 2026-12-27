@@ -29,18 +29,18 @@
     "demo:blankets": "tsx --env-file-if-exists=.env scripts/demo-blankets.ts"
   },
   "devDependencies": {
-    "@aws-sdk/client-cloudformation": "^3.1192.0",
-    "@aws-sdk/client-cognito-identity-provider": "^3.1192.0",
-    "@aws-sdk/client-dynamodb": "^3.1192.0",
-    "@aws-sdk/client-geo-places": "^3.1192.0",
-    "@aws-sdk/client-geo-routes": "^3.1192.0",
-    "@aws-sdk/client-location": "^3.1192.0",
-    "@aws-sdk/client-polly": "^3.1192.0",
-    "@aws-sdk/client-s3": "^3.1192.0",
-    "@aws-sdk/client-sfn": "^3.1192.0",
-    "@aws-sdk/client-ssm": "^3.1192.0",
-    "@aws-sdk/lib-dynamodb": "^3.1192.0",
-    "@aws-sdk/s3-request-presigner": "^3.1192.0",
+    "@aws-sdk/client-cloudformation": "^3.1197.0",
+    "@aws-sdk/client-cognito-identity-provider": "^3.1197.0",
+    "@aws-sdk/client-dynamodb": "^3.1197.0",
+    "@aws-sdk/client-geo-places": "^3.1197.0",
+    "@aws-sdk/client-geo-routes": "^3.1197.0",
+    "@aws-sdk/client-location": "^3.1197.0",
+    "@aws-sdk/client-polly": "^3.1197.0",
+    "@aws-sdk/client-s3": "^3.1197.0",
+    "@aws-sdk/client-sfn": "^3.1197.0",
+    "@aws-sdk/client-ssm": "^3.1197.0",
+    "@aws-sdk/lib-dynamodb": "^3.1197.0",
+    "@aws-sdk/s3-request-presigner": "^3.1197.0",
     "@eslint/js": "^10.0.1",
     "@langchain/aws": "^1.5.6",
     "@langchain/core": "^1.5.6",
@@ -58,7 +58,7 @@
     "zod": "^4.6.7"
   },
   "dependencies": {
-    "@aws-sdk/client-rekognition": "^3.1194.0",
+    "@aws-sdk/client-rekognition": "^3.1197.0",
     "sharp": "^0.35.6"
   }
 }
